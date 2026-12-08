@@ -1,0 +1,14 @@
+@page "/not-found"
+@model EorProvider.Api.Features.Site.NotFound.NotFoundPageModel
+
+@if (Model.Status == StatusCodes.Status404NotFound)
+{
+    <h1 class="page-title">Page not found</h1>
+    <p class="lead page-lead">There is no page at this address. The provider may not be listed, or the link may be mistyped.</p>
+}
+else
+{
+    <h1 class="page-title">Request could not be completed</h1>
+    <p class="lead page-lead">The server could not answer this request (status @Model.Status).</p>
+}
+<p><a href="/">See all EOR providers compared</a> or read <a href="/about">about this site</a>.</p>

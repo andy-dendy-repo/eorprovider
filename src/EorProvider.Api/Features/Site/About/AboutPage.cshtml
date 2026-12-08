@@ -1,0 +1,41 @@
+@page "/about"
+@model EorProvider.Api.Features.Site.About.AboutPageModel
+
+<h1 class="page-title">About EOR Provider</h1>
+<p class="lead page-lead">@EorProvider.Api.Features.Site.About.AboutPageModel.Description</p>
+
+<section aria-labelledby="who">
+    <h2 id="who">Who runs this site</h2>
+    <p>
+        EOR Provider is an independent comparison of Employer of Record (EOR) providers. It is not owned by, or affiliated
+        with, any EOR provider.
+    </p>
+</section>
+
+<section aria-labelledby="neutral">
+    <h2 id="neutral">Neutrality</h2>
+    <ul>
+        <li>No provider pays for placement, ranking or inclusion.</li>
+        <li>There are no affiliate links and no commissions.</li>
+        <li>Providers are ordered only by a data field you choose (name, price, countries, founding year or directory listings).</li>
+        <li>Missing data is shown as "Not published"; it is never estimated.</li>
+    </ul>
+</section>
+
+<section aria-labelledby="data">
+    <h2 id="data">How the data is sourced and updated</h2>
+    <p>
+        Facts come from each provider's own published pages (pricing, coverage and terms pages) and from public EOR directories.
+        Every figure links to its source and shows the date it was checked. Data is re-imported regularly; each page shows when
+        its data last changed. The same data is available as JSON from the <a href="/api/providers">API</a>.
+    </p>
+</section>
+
+<section aria-labelledby="contact">
+    <h2 id="contact">Contact</h2>
+    <p>
+        For listing inquiries and corrections, email
+        <a href="mailto:@SiteSettings.ContactEmail">@SiteSettings.ContactEmail</a>.
+        Please include a link to the page that states the correct figure.
+    </p>
+</section>

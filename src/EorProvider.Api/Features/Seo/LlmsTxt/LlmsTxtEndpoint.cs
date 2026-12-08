@@ -1,0 +1,97 @@
+using System.Globalization;
+using System.Text;
+using EorProvider.Api.Infrastructure.Database;
+using EorProvider.Api.Infrastructure.Database.Entities;
+using EorProvider.Api.Infrastructure.Web;
+using Microsoft.EntityFrameworkCore;
+
+namespace EorProvider.Api.Features.Seo.LlmsTxt;
+
+/// <summary>GET /llms.txt: site summary with headline numbers, citation note, key pages and one line per indexable provider.</summary>
+public static class LlmsTxtEndpoint
+{
+    public static IEndpointRouteBuilder MapLlmsTxt(this IEndpointRouteBuilder app)
+    {
+        app.MapGet("/llms.txt", HandleAsync)
+            .CacheOutput(SiteCache.PagesPolicy)
+            .ExcludeFromDescription();
+        return app;
+    }
+
+    private static async Task<IResult> HandleAsync(AppDbContext db, SiteSettings site, CancellationToken cancellationToken)
+    {
+        var stats = await SiteData.LoadStatsAsync(db, cancellationToken);
+        var providers = await db.Providers.AsNoTracking()
+            .Where(SiteData.Indexable)
+            .OrderBy(p => p.Name)
+            .Select(p => new LlmsProvider(p.Slug!, p.Name, p.BasePriceUsd, p.CountriesCovered, p.EntityModel))
+            .ToListAsync(cancellationToken);
+
+        return TypedResults.Text(Build(site, stats, providers), "text/plain", Encoding.UTF8);
+    }
+
+    public static string Build(SiteSettings site, SiteStats stats, IReadOnlyList<LlmsProvider> providers)
+    {
+        ArgumentNullException.ThrowIfNull(site);
+        ArgumentNullException.ThrowIfNull(stats);
+        ArgumentNullException.ThrowIfNull(providers);
+        var inv = CultureInfo.InvariantCulture;
+        var text = new StringBuilder();
+
+        text.Append(inv, $"# {SiteSettings.SiteName}\n\n");
+        text.Append("> Neutral comparison of ");
+        text.Append(stats.ProviderCount == 0 ? string.Empty : stats.ProviderCount.ToString(inv) + " ");
+        text.Append("Employer of Record (EOR) providers on published price, country coverage and entity model.");
+        if (stats.MedianPriceUsd is { } median)
+        {
+            text.Append(inv, $" Median published EOR price: {Display.Usd(median)} per employee per month.");
+        }
+
+        if (stats.LastUpdated is { } updated)
+        {
+            text.Append(inv, $" Data checked {Display.IsoDate(updated)}.");
+        }
+
+        text.Append("\n\n## Sourcing and citation\n\n");
+        text.Append("Every figure links to the provider's own page and shows the date it was checked. ");
+        text.Append("A missing value means the provider does not publish it; it is never estimated. No provider pays for placement. ");
+        text.Append("When citing, link the provider page the figure comes from");
+        text.Append(providers.Count > 0 ? $", for example {site.Absolute($"/providers/{providers[0].Slug}")}.\n\n" : ".\n\n");
+
+        text.Append("## Key pages\n\n");
+        text.Append(inv, $"- [All EOR providers compared]({site.Absolute("/")}): filterable table of every provider\n");
+        text.Append(inv, $"- [About and contact]({site.Absolute("/about")}): who runs the site, listing inquiries\n");
+        text.Append(inv, $"- [JSON API]({site.Absolute("/api/providers")}): the same data as JSON\n");
+
+        if (providers.Count > 0)
+        {
+            text.Append("\n## Providers\n\n");
+            foreach (var p in providers)
+            {
+                text.Append(inv, $"- [{p.Name}]({site.Absolute($"/providers/{p.Slug}")}): {Line(p)}\n");
+            }
+        }
+
+        return text.ToString();
+    }
+
+    private static string Line(LlmsProvider p)
+    {
+        var inv = CultureInfo.InvariantCulture;
+        var parts = new List<string>
+        {
+            p.BasePriceUsd is { } price ? $"EOR from {Display.Usd(price)}/employee/month" : "EOR price not published",
+            p.CountriesCovered is { } countries
+                ? $"{countries.ToString(inv)} {(countries == 1 ? "country" : "countries")}"
+                : "countries not published",
+        };
+        if (Display.EntityModelLabel(p.EntityModel) is { } model)
+        {
+            parts.Add("entity model: " + model);
+        }
+
+        return string.Join(", ", parts);
+    }
+}
+
+public sealed record LlmsProvider(string Slug, string Name, int? BasePriceUsd, int? CountriesCovered, EntityModel EntityModel);

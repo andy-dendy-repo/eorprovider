@@ -1,0 +1,289 @@
+@page "/providers/{slug:regex(^[a-z0-9]+(-[a-z0-9]+)*$)}"
+@using System.Globalization
+@using EorProvider.Api.Features.Providers.GetProvider
+@model ProviderPageModel
+@{
+    var p = Model.Provider;
+    var inv = CultureInfo.InvariantCulture;
+    var website = Display.HttpUrl(p.Website);
+    var owned = p.Countries.Count(c => c.Coverage == "OwnedEntity");
+    var partner = p.Countries.Count(c => c.Coverage == "Partner");
+    var unspecified = p.Countries.Count - owned - partner;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/">EOR providers</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@p.Name</li>
+    </ol>
+</nav>
+
+<h1 class="page-title">@p.Name</h1>
+<p class="lead page-lead">@Model.Lead</p>
+
+<section aria-labelledby="glance">
+    <h2 id="glance">At a glance</h2>
+    <dl class="facts">
+        <dt>Website</dt>
+        <dd>
+            @if (website is not null)
+            {
+                <a href="@website" rel="nofollow noopener">@website</a>
+            }
+            else
+            {
+                @:Not published
+            }
+        </dd>
+        @if (p.Aliases.Count > 0)
+        {
+            <dt>Also known as</dt>
+            <dd>@string.Join(", ", p.Aliases)</dd>
+        }
+        <dt>Headquarters</dt>
+        <dd>@(p.HeadquartersCountry is { } hq ? Display.Country(hq) : "Not published")</dd>
+        <dt>Founded</dt>
+        <dd>@(p.FoundedYear?.ToString(inv) ?? "Not published")</dd>
+        <dt>Entity model</dt>
+        <dd>@(Display.EntityModelLabel(p.EntityModel) ?? "Not published")</dd>
+        <dt>Countries covered</dt>
+        <dd>@(p.CountriesCovered?.ToString(inv) ?? "Not published")</dd>
+        <dt>Owned entities</dt>
+        <dd>@(p.OwnedEntities is { } ownedEntities ? $"{ownedEntities.ToString(inv)} {(ownedEntities == 1 ? "country" : "countries")}" : "Not published")</dd>
+        <dt>Services</dt>
+        <dd>@(p.Services.Count == 0 ? "Not published" : string.Join(", ", p.Services.Select(Display.ServiceLabel)))</dd>
+        <dt>EOR from</dt>
+        <dd>@(p.BasePriceUsd is { } from ? $"{Display.Usd(from)} per employee per month" : "Not published")</dd>
+        <dt>Last updated</dt>
+        <dd><time datetime="@Display.IsoDate(Display.UtcDate(p.UpdatedAt))">@Display.Date(Display.UtcDate(p.UpdatedAt))</time></dd>
+    </dl>
+</section>
+
+<section aria-labelledby="pricing">
+    <h2 id="pricing">Pricing</h2>
+    @if (p.Prices.Count == 0)
+    {
+        <p>@p.Name does not publish prices we could verify.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table table-hover align-middle">
+                <caption class="visually-hidden">@p.Name prices by service, plan and country, with source and check date</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Service</th>
+                        <th scope="col">Plan</th>
+                        <th scope="col">Country</th>
+                        <th scope="col">Price</th>
+                        <th scope="col">Billing</th>
+                        <th scope="col">Source</th>
+                        <th scope="col">Checked</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var price in p.Prices)
+                    {
+                        <tr>
+                            <td>@Display.ServiceLabel(price.Service)</td>
+                            <td>@(price.Plan ?? "—")</td>
+                            <td>@(price.CountryCode is { } code ? Display.Country(code) : "Global")</td>
+                            <td>@ProviderCopy.PriceText(price)</td>
+                            <td>@ProviderCopy.Billing(price.Billing)</td>
+                            <td>@SourceLink(price.SourceUrl)</td>
+                            <td>@CheckedOn(price.VerifiedOn)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<section aria-labelledby="countries">
+    <h2 id="countries">Countries</h2>
+    @if (p.Countries.Count > 0)
+    {
+        <p>
+            @p.Name lists @p.Countries.Count @(p.Countries.Count == 1 ? "country" : "countries"): @owned through its own entities and @partner through partners@(unspecified > 0 ? $"; the entity type is not published for {unspecified.ToString(inv)}" : null).
+            @if (p.CountriesCovered is { } claimed && claimed != p.Countries.Count)
+            {
+                @:It says it covers @claimed.ToString(inv) countries in total.
+            }
+        </p>
+        <details>
+            <summary>All @p.Countries.Count countries</summary>
+            <ul class="country-list">
+                @foreach (var country in p.Countries.OrderBy(c => Display.Country(c.CountryCode), StringComparer.Ordinal))
+                {
+                    <li>@Display.Country(country.CountryCode) <span class="text-body-secondary">(@ProviderCopy.Coverage(country.Coverage))</span></li>
+                }
+            </ul>
+        </details>
+    }
+    else if (p.CountriesCovered is { } claimedOnly)
+    {
+        <p>@p.Name says it covers @claimedOnly.ToString(inv) @(claimedOnly == 1 ? "country" : "countries"); the country list is not published.</p>
+    }
+    else
+    {
+        <p>@p.Name does not publish its country coverage.</p>
+    }
+</section>
+
+<section aria-labelledby="terms">
+    <h2 id="terms">Fees and terms</h2>
+    @if (p.Terms.Count == 0)
+    {
+        <p>@p.Name does not publish fees or contract terms we could verify.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table table-hover align-middle">
+                <caption class="visually-hidden">@p.Name fees and contract terms with source and check date</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Term</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Details</th>
+                        <th scope="col">Source</th>
+                        <th scope="col">Checked</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var term in p.Terms)
+                    {
+                        <tr>
+                            <th scope="row">@ProviderCopy.TermName(term.Kind)</th>
+                            <td>@ProviderCopy.TermStatus(term.Status)</td>
+                            <td>@(term.Text ?? "—")</td>
+                            <td>@SourceLink(term.SourceUrl)</td>
+                            <td>@CheckedOn(term.VerifiedOn)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@if (p.Ratings.Count > 0)
+{
+    <section aria-labelledby="ratings">
+        <h2 id="ratings">Ratings</h2>
+        <div class="table-wrap">
+            <table class="table table-hover align-middle">
+                <caption class="visually-hidden">@p.Name ratings on review platforms</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Platform</th>
+                        <th scope="col" class="num">Score</th>
+                        <th scope="col" class="num">Reviews</th>
+                        <th scope="col">Source</th>
+                        <th scope="col">Checked</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var rating in p.Ratings)
+                    {
+                        <tr>
+                            <th scope="row">@rating.Platform</th>
+                            <td class="num">@rating.Score.ToString("0.0#", inv) / @rating.Scale.ToString("0.##", inv)</td>
+                            <td class="num">@rating.ReviewCount.ToString("N0", inv)</td>
+                            <td>@SourceLink(rating.SourceUrl)</td>
+                            <td>@CheckedOn(rating.VerifiedOn)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+@if (Model.Faq.Count > 0)
+{
+    <section class="faq" aria-labelledby="faq">
+        <h2 id="faq">Questions about @p.Name</h2>
+        @foreach (var entry in Model.Faq)
+        {
+            <h3>@entry.Question</h3>
+            <p>@entry.Answer</p>
+        }
+    </section>
+}
+
+@if (p.Alternatives.Count > 0)
+{
+    <section aria-labelledby="alternatives">
+        <h2 id="alternatives">Alternatives to @p.Name</h2>
+        <p>@(p.BasePriceUsd is null ? "Providers covering the most countries:" : "Providers with the closest published EOR price:")</p>
+        <ul>
+            @foreach (var alt in p.Alternatives)
+            {
+                <li>
+                    <a href="/providers/@alt.Slug">@alt.Name</a>:
+                    @(alt.BasePriceUsd is { } altPrice ? $"EOR from {Display.Usd(altPrice)} per employee per month" : "EOR price not published"),
+                    @(alt.CountriesCovered is { } altCountries ? $"{altCountries.ToString(inv)} {(altCountries == 1 ? "country" : "countries")}" : "countries not published")
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+<section aria-labelledby="sources">
+    <h2 id="sources">Sources</h2>
+    @if (Model.VendorSources.Count == 0 && p.Ratings.Count == 0 && p.Sources.Count == 0)
+    {
+        <p>No sources recorded yet.</p>
+    }
+    else
+    {
+        <ul class="source-list">
+            @foreach (var url in Model.VendorSources)
+            {
+                <li><a href="@url">@url</a> <span class="text-body-secondary">(@p.Name)</span></li>
+            }
+            @foreach (var rating in p.Ratings)
+            {
+                if (Display.HttpUrl(rating.SourceUrl) is { } ratingUrl)
+                {
+                    <li><a href="@ratingUrl" rel="nofollow">@ratingUrl</a> <span class="text-body-secondary">(@rating.Platform)</span></li>
+                }
+            }
+            @foreach (var source in p.Sources)
+            {
+                if (Display.HttpUrl(source.Url) is { } directoryUrl)
+                {
+                    <li><a href="@directoryUrl" rel="nofollow">@directoryUrl</a> <span class="text-body-secondary">(@source.SourceName)</span></li>
+                }
+            }
+        </ul>
+    }
+    <p>Last checked <time datetime="@Display.IsoDate(Model.LastChecked)">@Display.Date(Model.LastChecked)</time>.</p>
+</section>
+
+@functions {
+    private static Microsoft.AspNetCore.Html.IHtmlContent SourceLink(string? url)
+    {
+        if (Display.HttpUrl(url) is not { } safe)
+        {
+            return new Microsoft.AspNetCore.Html.HtmlString("—");
+        }
+
+        var builder = new Microsoft.AspNetCore.Html.HtmlContentBuilder();
+        return builder.AppendHtml("<a href=\"").Append(safe).AppendHtml("\">Source</a>");
+    }
+
+    private static Microsoft.AspNetCore.Html.IHtmlContent CheckedOn(DateOnly? date)
+    {
+        if (date is not { } value)
+        {
+            return new Microsoft.AspNetCore.Html.HtmlString("—");
+        }
+
+        var builder = new Microsoft.AspNetCore.Html.HtmlContentBuilder();
+        return builder.AppendHtml("<time datetime=\"").Append(Display.IsoDate(value)).AppendHtml("\">")
+            .Append(Display.Date(value)).AppendHtml("</time>");
+    }
+}

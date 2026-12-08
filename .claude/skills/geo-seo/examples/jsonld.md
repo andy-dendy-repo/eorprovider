@@ -14,7 +14,7 @@ Rule: JSON-LD only repeats what the visible page shows. Full templates: `assets/
     { "@type": "Organization", "@id": "https://eorprovider.com/providers/deel#org", "name": "Deel",
       "url": "https://www.deel.com/", "foundingDate": "2019",
       "address": { "@type": "PostalAddress", "addressCountry": "US" } },
-    { "@type": "Service", "name": "Deel Employer of Record", "serviceType": "Employer of Record",
+    { "@type": "Service", "name": "Employer of Record", "serviceType": "Employer of Record",
       "provider": { "@id": "https://eorprovider.com/providers/deel#org" },
       "offers": { "@type": "Offer", "price": 599, "priceCurrency": "USD",
         "priceSpecification": { "@type": "UnitPriceSpecification", "price": 599, "priceCurrency": "USD",

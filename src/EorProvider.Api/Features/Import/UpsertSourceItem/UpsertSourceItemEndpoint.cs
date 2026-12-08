@@ -3,7 +3,10 @@ using System.Text;
 using System.Text.Json;
 using EorProvider.Api.Infrastructure.Database;
 using EorProvider.Api.Infrastructure.OpenApi;
+using EorProvider.Api.Infrastructure.Web;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.OpenApi;
 
 namespace EorProvider.Api.Features.Import.UpsertSourceItem;
@@ -51,6 +54,7 @@ public static class UpsertSourceItemEndpoint
     private static async Task<Results<Ok<UpsertSourceItemResponse>, ValidationProblem>> HandleAsync(
         HttpRequest httpRequest,
         AppDbContext db,
+        [FromServices] IOutputCacheStore outputCache,
         CancellationToken cancellationToken)
     {
         if (!httpRequest.HasJsonContentType())
@@ -75,6 +79,11 @@ public static class UpsertSourceItemEndpoint
         }
 
         var response = await UpsertSourceItemHandler.HandleAsync(db, request, DateTimeOffset.UtcNow, cancellationToken);
+        if (response.Status != UpsertStatus.Unchanged)
+        {
+            await outputCache.EvictByTagAsync(SiteCache.ProvidersTag, cancellationToken); // pages and SEO files show the new data
+        }
+
         return TypedResults.Ok(response);
     }
 

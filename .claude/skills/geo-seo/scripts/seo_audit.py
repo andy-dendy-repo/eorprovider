@@ -146,7 +146,7 @@ def audit(url):
     if not p.jsonld:
         warns.append("no JSON-LD")
     info.append(f"JSON-LD types: {sorted(found)}")
-    missing = [n for n in ld_names if n not in text and n not in p.title][:5]
+    missing = [n for n in ld_names if n not in text and n not in p.title and n not in p.h1][:5]
     if missing:
         warns.append(f"JSON-LD names not in visible text (must match page): {missing}")
 

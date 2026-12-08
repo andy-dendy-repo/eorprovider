@@ -148,7 +148,11 @@ public static class UpsertSourceItemHandler
             provider.CountriesCovered = countries > 0 ? countries : null;
         }
 
-        provider.UpdatedAt = now;
+        if (status != UpsertStatus.Unchanged)
+        {
+            provider.UpdatedAt = now; // public "data updated" date and sitemap lastmod: only real changes move it
+        }
+
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 

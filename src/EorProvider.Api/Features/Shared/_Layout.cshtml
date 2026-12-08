@@ -1,0 +1,66 @@
+@inject SiteSettings Site
+@{
+    var meta = ViewData[PageMeta.ViewDataKey] as PageMeta
+        ?? new PageMeta(SiteSettings.SiteName, "Neutral comparison of Employer of Record (EOR) providers.", null) { Robots = PageMeta.NoIndexRobots };
+    var canonical = meta.CanonicalPath is null ? null : Site.Absolute(meta.CanonicalPath);
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@meta.Title</title>
+    <meta name="description" content="@meta.Description">
+    @if (canonical is not null)
+    {
+        <link rel="canonical" href="@canonical">
+    }
+    <meta name="robots" content="@meta.Robots">
+    <meta property="og:type" content="@meta.OgType">
+    <meta property="og:site_name" content="@SiteSettings.SiteName">
+    <meta property="og:title" content="@meta.OgTitle">
+    <meta property="og:description" content="@meta.Description">
+    @if (canonical is not null)
+    {
+        <meta property="og:url" content="@canonical">
+    }
+    <meta name="twitter:card" content="summary">
+    <link rel="stylesheet" href="/lib/bootstrap/5.3.9/bootstrap.min.css">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+    @if (meta.JsonLd is not null)
+    {
+        <!script type="application/ld+json">@Html.Raw(meta.JsonLd)</!script>
+    }
+    @await RenderSectionAsync("Head", required: false)
+</head>
+<body>
+    <a class="visually-hidden-focusable skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+        <div class="container site-container d-flex align-items-center justify-content-between">
+            <a class="site-name" href="/">@SiteSettings.SiteName</a>
+            <nav aria-label="Main">
+                <a class="site-nav-link" href="/about">About</a>
+            </nav>
+        </div>
+    </header>
+    <main id="main" class="container site-container" tabindex="-1">
+        @RenderBody()
+    </main>
+    <footer class="site-footer">
+        <div class="container site-container">
+            <p class="mb-1">
+                <a href="/about">About</a>
+                <span aria-hidden="true">·</span>
+                Listing inquiries: <a href="mailto:@SiteSettings.ContactEmail">@SiteSettings.ContactEmail</a>
+                <span aria-hidden="true">·</span>
+                <a href="/api/providers">JSON API</a>
+            </p>
+            @if (meta.DataUpdated is { } updated)
+            {
+                <p class="mb-0">Data updated <time datetime="@Display.IsoDate(updated)">@Display.Date(updated)</time>.</p>
+            }
+        </div>
+    </footer>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

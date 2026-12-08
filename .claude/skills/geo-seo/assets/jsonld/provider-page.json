@@ -19,7 +19,7 @@
     },
     {
       "@type": "Service",
-      "name": "{Name} Employer of Record",
+      "name": "Employer of Record",
       "serviceType": "Employer of Record",
       "provider": { "@id": "https://eorprovider.com/providers/{slug}#org" },
       "offers": {
