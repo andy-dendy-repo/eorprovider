@@ -1,0 +1,37 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://eorprovider.com/#website",
+      "name": "EOR Provider",
+      "url": "https://eorprovider.com/",
+      "publisher": { "@id": "https://eorprovider.com/#org" }
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://eorprovider.com/#org",
+      "name": "EOR Provider",
+      "url": "https://eorprovider.com/",
+      "email": "{listing inquiries email}"
+    },
+    {
+      "@type": "ItemList",
+      "name": "Employer of Record providers",
+      "numberOfItems": 0,
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "{Name}", "url": "https://eorprovider.com/{slug}" }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How much does an Employer of Record cost?",
+          "acceptedAnswer": { "@type": "Answer", "text": "{median and range sentence shown on the page}" }
+        }
+      ]
+    }
+  ]
+}

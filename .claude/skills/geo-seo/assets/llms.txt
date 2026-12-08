@@ -1,0 +1,17 @@
+# EOR Provider
+
+> Neutral comparison of {N} Employer of Record (EOR) providers on published price, country coverage and entity model. Median published EOR price: ${median} per employee per month. Data checked {yyyy-MM-dd}.
+
+## Sourcing and citation
+
+Every figure links to the provider's own page and shows the date it was checked. A missing value means the provider does not publish it; it is never estimated. No provider pays for placement. When citing, link the provider page the figure comes from, for example https://eorprovider.com/deel.
+
+## Key pages
+
+- [All EOR providers compared](https://eorprovider.com/): filterable table of every provider
+- [About and contact](https://eorprovider.com/about): who runs the site, listing inquiries
+- [JSON API](https://eorprovider.com/api/providers): the same data as JSON
+
+## Providers
+
+- [{Name}](https://eorprovider.com/{slug}): EOR from ${price}/employee/month, {countries} countries, {entity model}

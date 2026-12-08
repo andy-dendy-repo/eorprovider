@@ -1,0 +1,23 @@
+# eorprovider.com - neutral EOR provider comparison. Facts may be quoted with a link.
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
+
+User-agent: *
+Allow: /
+Disallow: /swagger/
+
+# AI search and training crawlers: explicitly welcome.
+User-agent: OAI-SearchBot
+User-agent: GPTBot
+User-agent: ChatGPT-User
+User-agent: Claude-SearchBot
+User-agent: ClaudeBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: CCBot
+Allow: /
+Disallow: /swagger/
+
+Sitemap: https://eorprovider.com/sitemap.xml
