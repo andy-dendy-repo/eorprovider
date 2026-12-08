@@ -82,6 +82,16 @@ public sealed class UpsertSourceItemTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Put_MissingKeyAndWrongContentType_Returns401()
+    {
+        using var content = new StringContent("url=https://besteor.example/deel", Encoding.UTF8, "text/plain");
+
+        var response = await _factory.CreateClient().PutAsync(ItemsUri, content, TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized); // the key check runs before any body handling
+    }
+
+    [Fact]
     public async Task Put_MissingUrl_Returns400WithUrlError()
     {
         var response = await Client().PutAsJsonAsync(ItemsUri, Item() with { Url = null }, TestContext.Current.CancellationToken);

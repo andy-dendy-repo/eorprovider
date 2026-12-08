@@ -10,5 +10,6 @@ metadata:
   **Why:** the 2026-12-08 import work had to make `Provider.Slug` nullable for this reason (unique index still fine: SQLite allows many NULLs).
 - A non-null enum-as-string column added to an existing table gets `defaultValue: ""` in the generated migration, which fails to parse when reading old rows. Add `.HasDefaultValue(TheEnum.Unknown)` before generating.
 - Minimal API binds the body before endpoint filters run; to make an auth filter run before JSON parsing, take `HttpRequest` and `ReadFromJsonAsync` in the handler.
+- OpenAPI (.NET 10, Microsoft.OpenApi 2.x): types live in namespace `Microsoft.OpenApi` (no `.Models`). An endpoint-level `AddOpenApiOperationTransformer` with `new OpenApiSecuritySchemeReference(id, context.Document)` serializes fine even though the scheme is added by a document transformer (which runs later). Smoke-check with `curl localhost:5080/openapi/v1.json`.
 
 **How to apply:** check these before schema changes, smoke runs and auth filters. Related: [[implementer-memory]]

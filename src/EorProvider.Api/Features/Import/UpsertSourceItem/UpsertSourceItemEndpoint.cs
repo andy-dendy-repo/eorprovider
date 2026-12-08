@@ -2,7 +2,9 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using EorProvider.Api.Infrastructure.Database;
+using EorProvider.Api.Infrastructure.OpenApi;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.OpenApi;
 
 namespace EorProvider.Api.Features.Import.UpsertSourceItem;
 
@@ -12,14 +14,36 @@ namespace EorProvider.Api.Features.Import.UpsertSourceItem;
 /// </summary>
 public static class UpsertSourceItemEndpoint
 {
-    private const string KeyHeader = "X-Import-Key";
+    private const string KeyHeader = OpenApiSetup.ImportKeyHeader;
     private const string KeySetting = "Import:ApiKey";
 
     public static IEndpointRouteBuilder MapUpsertSourceItem(this IEndpointRouteBuilder app)
     {
         app.MapPut("/api/import/items", HandleAsync)
             .AddEndpointFilter(RequireImportKeyAsync)
-            .WithName("UpsertSourceItem");
+            .WithName("UpsertSourceItem")
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status404NotFound)
+            .AddOpenApiOperationTransformer(async (operation, context, cancellationToken) =>
+            {
+                // Docs only. Not .Accepts<T>(): that makes routing answer 415 before the key filter runs.
+                operation.RequestBody = new OpenApiRequestBody
+                {
+                    Required = true,
+                    Content = new Dictionary<string, OpenApiMediaType>
+                    {
+                        ["application/json"] = new()
+                        {
+                            Schema = await context.GetOrCreateSchemaAsync(typeof(UpsertSourceItemRequest), cancellationToken: cancellationToken),
+                        },
+                    },
+                };
+                operation.Security ??= [];
+                operation.Security.Add(new OpenApiSecurityRequirement
+                {
+                    [new OpenApiSecuritySchemeReference(OpenApiSetup.ImportKeySchemeId, context.Document)] = [],
+                });
+            });
         return app;
     }
 
