@@ -4,7 +4,7 @@
 
 ## Sourcing and citation
 
-Every figure links to the provider's own page and shows the date it was checked. A missing value means the provider does not publish it; it is never estimated. No provider pays for placement. When citing, link the provider page the figure comes from, for example https://eorprovider.com/deel.
+Every figure links to the provider's own page and shows the date it was checked. A missing value means the provider does not publish it; it is never estimated. No provider pays for placement. When citing, link the provider page the figure comes from, for example https://eorprovider.com/providers/deel.
 
 ## Key pages
 
@@ -14,4 +14,4 @@ Every figure links to the provider's own page and shows the date it was checked.
 
 ## Providers
 
-- [{Name}](https://eorprovider.com/{slug}): EOR from ${price}/employee/month, {countries} countries, {entity model}
+- [{Name}](https://eorprovider.com/providers/{slug}): EOR from ${price}/employee/month, {countries} countries, {entity model}

@@ -1,4 +1,4 @@
-# Provider page `/{slug}` outline
+# Provider page `/providers/{slug}` outline
 
 - Breadcrumb: EOR providers > {Name}.
 - H1: {Name}.
@@ -11,5 +11,5 @@
 - H2 Questions about {Name}: H3 per question; only questions with data.
 - H2 Alternatives to {Name}: 5 providers, closest price, coverage >= this one.
 - H2 Sources: vendor URLs, then directories (`rel="nofollow"`), last checked date.
-- Head: title "{Name} EOR pricing and coverage ({year}) | EOR Provider"; description = lead's first sentence; canonical `https://eorprovider.com/{slug}`; `noindex` if no price and no country count.
+- Head: title "{Name} EOR pricing and coverage ({year}) | EOR Provider"; description = lead's first sentence; canonical `https://eorprovider.com/providers/{slug}`; `noindex` if no price and no country count.
 - JSON-LD: BreadcrumbList, Organization, Service + Offer (only with a published price), FAQPage.

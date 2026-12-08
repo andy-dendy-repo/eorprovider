@@ -5,12 +5,12 @@
       "@type": "BreadcrumbList",
       "itemListElement": [
         { "@type": "ListItem", "position": 1, "name": "EOR providers", "item": "https://eorprovider.com/" },
-        { "@type": "ListItem", "position": 2, "name": "{Name}", "item": "https://eorprovider.com/{slug}" }
+        { "@type": "ListItem", "position": 2, "name": "{Name}", "item": "https://eorprovider.com/providers/{slug}" }
       ]
     },
     {
       "@type": "Organization",
-      "@id": "https://eorprovider.com/{slug}#org",
+      "@id": "https://eorprovider.com/providers/{slug}#org",
       "name": "{Name}",
       "alternateName": ["{Alias}"],
       "url": "{Website}",
@@ -21,7 +21,7 @@
       "@type": "Service",
       "name": "{Name} Employer of Record",
       "serviceType": "Employer of Record",
-      "provider": { "@id": "https://eorprovider.com/{slug}#org" },
+      "provider": { "@id": "https://eorprovider.com/providers/{slug}#org" },
       "offers": {
         "@type": "Offer",
         "price": 0,

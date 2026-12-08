@@ -9,13 +9,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Deel EOR pricing and coverage (2026) | EOR Provider</title>
   <meta name="description" content="Deel EOR starts at $599 per employee per month (published, checked 1 Dec 2026) and covers 150 countries through a hybrid entity model.">
-  <link rel="canonical" href="https://eorprovider.com/deel">
+  <link rel="canonical" href="https://eorprovider.com/providers/deel">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="EOR Provider">
   <meta property="og:title" content="Deel EOR pricing and coverage (2026)">
   <meta property="og:description" content="Deel EOR starts at $599 per employee per month ...">
-  <meta property="og:url" content="https://eorprovider.com/deel">
+  <meta property="og:url" content="https://eorprovider.com/providers/deel">
   <meta name="twitter:card" content="summary">
   <link rel="stylesheet" href="/lib/bootstrap/5.3.9/bootstrap.min.css">
   <link rel="stylesheet" href="/css/site.css?v=abc123">

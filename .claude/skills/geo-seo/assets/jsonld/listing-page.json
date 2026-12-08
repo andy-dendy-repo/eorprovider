@@ -20,7 +20,7 @@
       "name": "Employer of Record providers",
       "numberOfItems": 0,
       "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "{Name}", "url": "https://eorprovider.com/{slug}" }
+        { "@type": "ListItem", "position": 1, "name": "{Name}", "url": "https://eorprovider.com/providers/{slug}" }
       ]
     },
     {
