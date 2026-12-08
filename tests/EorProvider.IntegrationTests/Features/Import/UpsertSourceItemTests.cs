@@ -392,11 +392,11 @@ public sealed class UpsertSourceItemTests : IAsyncLifetime
             EorPrice(9900) with { Service = "ContractorManagement", Period = "PerContractorMonth" },
         ])));
 
-        var providers = await _factory.CreateClient().GetFromJsonAsync<List<ProviderResponse>>(
+        var providers = await _factory.CreateClient().GetFromJsonAsync<ProviderListResponse>(
             new Uri("/api/providers", UriKind.Relative), TestContext.Current.CancellationToken);
 
         providers.ShouldNotBeNull();
-        providers.Single().BasePriceUsd.ShouldBe(500);
+        providers.Items.Single().BasePriceUsd.ShouldBe(500);
     }
 
     [Fact]
@@ -406,11 +406,11 @@ public sealed class UpsertSourceItemTests : IAsyncLifetime
 
         await PutOkAsync(Item(provider: Provider(prices: [EorPrice(null) with { Status = "QuoteOnly", Currency = null, AmountUsdMinor = null }])));
 
-        var providers = await _factory.CreateClient().GetFromJsonAsync<List<ProviderResponse>>(
+        var providers = await _factory.CreateClient().GetFromJsonAsync<ProviderListResponse>(
             new Uri("/api/providers", UriKind.Relative), TestContext.Current.CancellationToken);
 
         providers.ShouldNotBeNull();
-        providers.Single().BasePriceUsd.ShouldBe(599);
+        providers.Items.Single().BasePriceUsd.ShouldBe(599);
     }
 
     // ---- helpers ----
