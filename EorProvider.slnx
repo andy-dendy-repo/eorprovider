@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/EorProvider.Api/EorProvider.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/EorProvider.ArchTests/EorProvider.ArchTests.csproj" />
+    <Project Path="tests/EorProvider.IntegrationTests/EorProvider.IntegrationTests.csproj" />
+    <Project Path="tests/EorProvider.UnitTests/EorProvider.UnitTests.csproj" />
+  </Folder>
+</Solution>
