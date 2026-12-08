@@ -2,3 +2,4 @@
 
 Non-obvious lessons for this agent. One line each; edit rather than duplicate.
 - [Integration setup gotchas](integration_setup.md) — start Server before seeding; per-test factory; always UseSetting config keys
+- [OpenAPI metadata changes routing](openapi_metadata.md) — .Accepts<T>() causes 415 before filters; run full suite on docs changes

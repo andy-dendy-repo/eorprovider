@@ -11,4 +11,7 @@ metadata:
 - Accepted in the import upsert review (2026-12-08), don't report as Critical: `BasePriceUsd` keeps its old value when no qualifying imported price exists; fact `SourceItemId` FKs are SetNull.
   **Why:** the caller listed them as known and accepted.
   **How to apply:** mention them only with new reasons.
+- OpenAPI "docs-only" metadata can change runtime behaviour: `.Accepts<T>()` adds `IAcceptsMetadata` and routing answers 415 before endpoint filters (e.g. the import key filter). Body docs for `PUT /api/import/items` go through an operation transformer instead (accepted 2026-12-08).
+  **Why:** caught when it broke `Put_WrongContentType_Returns400`.
+  **How to apply:** in any OpenAPI/metadata diff, check for `Accepts`/`WithMetadata` on filtered endpoints and that the old status-code tests are untouched.
 - `deploy.yml` deploy job is gated by `github.event_name != 'pull_request'`; new secret steps belong in that job only.
