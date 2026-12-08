@@ -49,13 +49,17 @@ jobs:
     needs: build
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     environment: production
     env:
-      DROPLET_NAME: ${{ vars.DROPLET_NAME || 'eorprovider' }}
+      DROPLET_NAME: ${{ vars.DROPLET_NAME }}
       DOMAIN: ${{ vars.DOMAIN }}
-      DEPLOY_USER: deploy
+      SSHPASS: ${{ secrets.DO_VM_ADMIN_PASS }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: deploy
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: app
@@ -64,11 +68,28 @@ jobs:
         with:
           token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
 
+      # Uses the droplet named DROPLET_NAME, or the only droplet in the account when the variable is not set.
       - name: Find droplet IP
         run: |
-          ip=$(doctl compute droplet list --format Name,PublicIPv4 --no-header | awk -v n="$DROPLET_NAME" '$1 == n { print $2 }')
-          if [ -z "$ip" ]; then echo "::error::Droplet '$DROPLET_NAME' not found"; exit 1; fi
+          list=$(doctl compute droplet list --format Name,PublicIPv4 --no-header)
+          if [ -n "$DROPLET_NAME" ]; then
+            ip=$(echo "$list" | awk -v n="$DROPLET_NAME" '$1 == n { print $2 }')
+          elif [ "$(echo "$list" | grep -c .)" = 1 ]; then
+            ip=$(echo "$list" | awk '{ print $2 }')
+          fi
+          if [ -z "${ip:-}" ]; then echo "::error::Droplet not found. Set the DROPLET_NAME variable. Droplets: $(echo "$list" | awk '{ print $1 }' | xargs)"; exit 1; fi
           echo "DROPLET_IP=$ip" >> "$GITHUB_ENV"
+
+      - name: Set up SSH
+        run: |
+          if [ -z "$SSHPASS" ]; then echo "::error::Secret DO_VM_ADMIN_PASS is not set"; exit 1; fi
+          sudo apt-get install -y -q sshpass > /dev/null
+          install -m 700 -d ~/.ssh
+          ssh-keyscan -T 15 "$DROPLET_IP" > ~/.ssh/known_hosts
+          printf 'Host droplet\n  HostName %s\n  User root\n  PreferredAuthentications password\n  PubkeyAuthentication no\n' "$DROPLET_IP" > ~/.ssh/config
+
+      - name: Prepare droplet (idempotent)
+        run: sshpass -e ssh droplet 'bash -s' -- "$DOMAIN" < deploy/setup.sh
 
       - name: Point Cloudflare DNS at the droplet
         if: env.DOMAIN != ''
@@ -76,8 +97,13 @@ jobs:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_ZONE: ${{ secrets.CLOUDFLARE_ZONE_ID }}
         run: |
-          api="https://api.cloudflare.com/client/v4/zones/$CF_ZONE/dns_records"
           auth=(-H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json")
+          if [ -z "$CF_ZONE" ]; then
+            apex=$(echo "$DOMAIN" | awk -F. '{ print $(NF-1)"."$NF }')
+            CF_ZONE=$(curl -fsS "${auth[@]}" "https://api.cloudflare.com/client/v4/zones?name=$apex" | jq -r '.result[0].id // empty')
+            if [ -z "$CF_ZONE" ]; then echo "::error::Zone $apex not found: give the token Zone:Read or set secret CLOUDFLARE_ZONE_ID"; exit 1; fi
+          fi
+          api="https://api.cloudflare.com/client/v4/zones/$CF_ZONE/dns_records"
           body=$(jq -n --arg name "$DOMAIN" --arg ip "$DROPLET_IP" '{type:"A", name:$name, content:$ip, ttl:1, proxied:true}')
           id=$(curl -fsS "${auth[@]}" "$api?type=A&name=$DOMAIN" | jq -r '.result[0].id // empty')
           if [ -n "$id" ]; then
@@ -87,36 +113,21 @@ jobs:
           fi
           echo "A $DOMAIN -> droplet (proxied)"
 
-      - name: Set up SSH
-        env:
-          SSH_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
-          KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
-        run: |
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-          if [ -n "$KNOWN_HOSTS" ]; then
-            printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          else
-            ssh-keyscan -T 15 "$DROPLET_IP" > ~/.ssh/known_hosts
-          fi
-
       - name: Upload and restart
         run: |
-          target="$DEPLOY_USER@$DROPLET_IP"
-          scp app.tar.gz "$target:/tmp/app.tar.gz"
-          ssh "$target" 'set -e
+          sshpass -e scp app.tar.gz droplet:/tmp/app.tar.gz
+          sshpass -e ssh droplet 'set -e
             find /opt/eorprovider -mindepth 1 -delete
-            tar -xzf /tmp/app.tar.gz -C /opt/eorprovider
+            tar -xzf /tmp/app.tar.gz -C /opt/eorprovider --no-same-owner
             rm /tmp/app.tar.gz
-            sudo /usr/bin/systemctl restart eorprovider'
+            systemctl restart eorprovider'
 
       - name: Smoke test
         run: |
           for i in $(seq 1 10); do
-            if ssh "$DEPLOY_USER@$DROPLET_IP" 'curl -fsS http://127.0.0.1:5000/health'; then exit 0; fi
+            if sshpass -e ssh droplet 'curl -fsS http://127.0.0.1:5000/health'; then exit 0; fi
             sleep 3
           done
           echo "::error::Health check failed"
-          ssh "$DEPLOY_USER@$DROPLET_IP" 'journalctl -u eorprovider -n 50 --no-pager' || true
+          sshpass -e ssh droplet 'journalctl -u eorprovider -n 50 --no-pager' || true
           exit 1

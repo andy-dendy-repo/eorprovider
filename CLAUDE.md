@@ -19,7 +19,7 @@ One-page, fast, neutral comparison directory of Employer of Record (EOR) provide
 - `tests/EorProvider.UnitTests`: pure logic, no I/O.
 - `tests/EorProvider.IntegrationTests`: HTTP against the real app (`ApiFactory`) on a temp SQLite file.
 - `tests/EorProvider.ArchTests`: ArchUnitNET rules for slices. Rules and arch tests change together.
-- `deploy/`: droplet bootstrap (`cloud-init.yml`) and docs. `.github/workflows/deploy.yml`: CI/CD.
+- `deploy/`: idempotent droplet setup (`setup.sh`, run by the workflow) and docs. `.github/workflows/deploy.yml`: CI/CD.
 
 ## Commands
 
