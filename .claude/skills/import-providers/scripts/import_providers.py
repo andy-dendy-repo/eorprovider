@@ -94,6 +94,34 @@ def fetch(url: str, *, cache: bool = True, retries: int = 3, timeout: int = 60) 
     return None
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):  # noqa: D102 - keep the 3xx so its Location can be read
+        return None
+
+
+def redirect_target(url: str) -> str | None:
+    """Where a directory's 'Visit website' link (/go/vendor, /slug) points, without following it. Cached."""
+    if not allowed(url):
+        return None
+    key = CACHE_DIR / ("redirect-" + hashlib.sha256(url.encode()).hexdigest())
+    if key.exists():
+        return key.read_text(encoding="utf-8") or None
+    target = ""
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})  # GET: some sites answer HEAD differently
+        urllib.request.build_opener(_NoRedirect).open(req, timeout=30)
+    except urllib.error.HTTPError as e:
+        if e.code in (301, 302, 303, 307, 308):
+            target = urllib.parse.urljoin(url, e.headers.get("Location") or "")
+    except Exception as e:  # noqa: BLE001
+        log(f"  no redirect for {url}: {e}")
+        return None
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    key.write_text(target, encoding="utf-8")
+    time.sleep(0.3)
+    return target or None
+
+
 def sitemap_urls(url: str) -> list[str]:
     """All <loc> URLs of a sitemap, following sitemap indexes."""
     text = fetch(url) or ""
@@ -114,7 +142,12 @@ def log(message: str) -> None:
 GENERIC_HOSTS = {
     "linkedin.com", "google.com", "facebook.com", "twitter.com", "x.com", "youtube.com", "g2.com", "capterra.com",
     "trustpilot.com", "crunchbase.com", "wikipedia.org", "github.com", "instagram.com", "medium.com",
+    # affiliate trackers that directories' "Visit website" buttons point to
+    "partnerlinks.io", "sjv.io", "pxf.io", "prf.hn", "awin1.com", "shareasale.com", "linksynergy.com",
+    "impact.com", "tapfiliate.com", "firstpromoter.com", "rewardful.com",
 }
+# Campaign subdomains (try.employmenthero.com, get.papayaglobal.com) stand for the vendor's main site.
+MARKETING_SUBDOMAINS = {"get", "try", "book", "join", "go", "lp", "landing", "start", "info", "offers"}
 SUFFIXES = re.compile(
     r"[\s,]+(inc\.?|ltd\.?|llc|gmbh|limited|pte\.? ltd\.?|corp\.?|corporation|co\.?|s\.?a\.?|b\.?v\.?|plc)$", re.I)
 
@@ -126,7 +159,7 @@ def clean_name(name: str) -> str:
     n = re.sub(r"\s*[-–|,]\s*(formerly|previously)\b.*$", "", n, flags=re.I)
     # "Africa Deployments - Employer of Record & Payroll Solutions" -> "Africa Deployments"
     n = re.sub(r"\s+[-–|:]\s+.*\b(employer of record|eor|payroll|peo|hr|global|solutions?|services?)\b.*$", "", n, flags=re.I)
-    n = SUFFIXES.sub("", n).strip(" -–|,")
+    n = SUFFIXES.sub("", n).strip(" -–|,&")
     return re.sub(r"\s+", " ", n)
 
 
@@ -140,6 +173,9 @@ def host_of(url: str | None) -> str | None:
     if not host:
         return None
     host = host.lower().removeprefix("www.")
+    first, _, rest = host.partition(".")
+    if first in MARKETING_SUBDOMAINS and "." in rest:
+        host = rest
     return None if any(host == g or host.endswith("." + g) for g in GENERIC_HOSTS) else host
 
 
@@ -150,7 +186,11 @@ def website_of(url: str | None) -> str | None:
     parts = urllib.parse.urlsplit(url.strip())
     if parts.scheme not in ("http", "https"):
         return None
-    return f"https://{parts.hostname}/"
+    host = parts.hostname.lower()
+    first, _, rest = host.removeprefix("www.").partition(".")
+    if first in MARKETING_SUBDOMAINS and "." in rest:
+        host = rest
+    return f"https://{host}/"
 
 
 # Words that must never be an alias: the API merges any two providers that share one.
@@ -655,6 +695,157 @@ def generic_html(source: dict, sitemap: str | None, pattern: str, seed_pages: tu
     return run
 
 
+def reviewed_org(page: str) -> dict | None:
+    """The provider a review page is about: Review.itemReviewed (Organization or SoftwareApplication) in JSON-LD."""
+    for n in json_ld(page):
+        reviewed = n.get("itemReviewed")
+        if isinstance(reviewed, dict) and reviewed.get("name"):
+            return reviewed
+    return None
+
+
+COMPAREOR = {"key": "compareor", "name": "Compareor", "baseUrl": "https://www.compareor.com/", "format": "Html"}
+
+
+def compareor(limit=None):
+    """compareor.com provider reviews (177): Review.itemReviewed gives name, vendor URL and, when published, the EOR
+    price as a UnitPriceSpecification 'per employee per month'. llms.txt says which ones are 'on quote'."""
+    llms = fetch("https://www.compareor.com/llms.txt") or ""
+    on_quote = set(re.findall(r"\((https://www\.compareor\.com/providers/[^)]+)\)[^\n]*EOR price on quote", llms))
+    urls = [u for u in sitemap_urls("https://www.compareor.com/sitemap-reviews.xml")
+            if re.fullmatch(r"https://www\.compareor\.com/providers/[^/]+", u)]
+    for url in urls[:limit]:
+        org = reviewed_org(fetch(url) or "")
+        if not org:
+            continue
+        website = website_of(org.get("url"))
+        prices = []
+        offer = org.get("makesOffer") if isinstance(org.get("makesOffer"), dict) else {}
+        spec = offer.get("priceSpecification") if isinstance(offer.get("priceSpecification"), dict) else {}
+        unit = (spec.get("unitText") or "").lower()
+        if spec.get("price") and spec.get("priceCurrency") and unit in ("per employee per month", "per contractor per month"):
+            minor, currency = int(round(float(spec["price"]) * 100)), spec["priceCurrency"].upper()
+            prices.append({"service": "Eor", "status": "Published", "amountMinor": minor, "currency": currency,
+                           "amountUsdMinor": usd_minor(minor, currency),
+                           "period": "PerEmployeeMonth" if "employee" in unit else "PerContractorMonth",
+                           "billing": "Unknown", "isStartingPrice": True,
+                           "asStated": f"from {currency} {spec['price']} {unit}", "sourceUrl": url, "verifiedOn": TODAY})
+        elif url in on_quote:
+            prices.append(quote_only("Eor", source_url=url, verified=TODAY))
+        slug = url.rsplit("/", 1)[-1]
+        yield item(COMPAREOR, url, slug, "ProviderProfile", {
+            "name": clean_name(org["name"]), "aliases": aliases_for(org["name"], website), "website": website,
+            "services": ["Eor"], "prices": prices,
+        })
+
+
+EMPLOYSOME = {"key": "employsome", "name": "Employsome", "baseUrl": "https://employsome.com/", "format": "Html"}
+
+
+def employsome(limit=None):
+    """employsome.com provider reviews (/review/<slug>/, ~176, many local EORs). Name from the breadcrumb; the
+    'Visit Website' button is a same-site redirect (/<slug>) whose Location is the vendor's site. Identity only:
+    its 'From $X /month' figure has no stated unit."""
+    urls = [u for u in sitemap_urls("https://employsome.com/providers-sitemap.xml")
+            if re.fullmatch(r"https://employsome\.com/review/[^/]+/", u)]
+    for url in urls[:limit]:
+        page = fetch(url)
+        if not page:
+            continue
+        crumbs = next((n for n in json_ld(page) if n.get("@type") == "BreadcrumbList"), None)
+        name = crumbs and crumbs.get("itemListElement") and crumbs["itemListElement"][-1].get("name")
+        name = PAGE_WORDS.sub("", html.unescape(name or "")).strip()  # "Deel Review", "TriNet Review 2026: PEO ..."
+        if not name or len(name) > 80:
+            continue
+        title = html.unescape((re.search(r"<title>(.*?)</title>", page, re.S) or [None, ""])[1])
+        services = [svc for pattern, svc in SERVICE_WORDS if re.search(pattern, title, re.I)]  # PEO/payroll pages too
+        link = re.search(r'href="(/[^"/]+/?)"[^>]*>\s*Visit Website', page) or re.search(
+            r'href="(/[^"/]+/?)"\s+target="_blank"[^>]*>\s*Visit Website', page)
+        website = None
+        if link:
+            target = redirect_target(urllib.parse.urljoin(url, link.group(1)))
+            website = website_of(target) if target and host_of(target) != "employsome.com" else None
+        slug = url.rstrip("/").rsplit("/", 1)[-1]
+        yield item(EMPLOYSOME, url, slug, "ProviderProfile", {
+            "name": clean_name(name), "aliases": aliases_for(name, website), "website": website, "services": services,
+        })
+
+
+CAPTERRA = {"key": "capterra", "name": "Capterra", "baseUrl": "https://www.capterra.com/", "format": "Html"}
+
+
+def capterra(limit=None):
+    """Capterra's 'EOR (Employer of Record) Software' category (ItemList JSON-LD, 2 pages of 25) and each product's
+    AggregateRating. Name + Capterra rating only: Capterra links to vendors through a redirector robots.txt disallows."""
+    base = "https://www.capterra.com/eor-employer-of-record-software/"
+    entries = []
+    for page_url in (base, base + "?page=2"):
+        for n in json_ld(fetch(page_url) or ""):
+            if n.get("@type") == "ItemList":
+                entries += [e for e in n.get("itemListElement", []) if e.get("name") and e.get("url")]
+    entries = dedupe(entries, lambda x: x["url"])
+    names = {e["name"].lower() for e in entries}
+
+    def company(name: str) -> str:  # "Deel Hire", "remoting.work for Employers": the company's own name
+        return re.sub(r"\s+(hire|for employers)$", "", clean_name(name), flags=re.I)
+
+    # A second product of a listed company (Deel Hire next to Deel) would overwrite that company's Capterra rating.
+    entries = [e for e in entries if company(e["name"]).lower() == e["name"].lower() or company(e["name"]).lower() not in names]
+    for e in entries[:limit]:
+        url = urllib.parse.urljoin(base, e["url"])
+        app = next((n for n in json_ld(fetch(url) or "") if n.get("@type") == "SoftwareApplication"), {})
+        rating = app.get("aggregateRating") or {}
+        ratings = []
+        if rating.get("ratingValue") and rating.get("reviewCount"):
+            ratings.append({"platform": "Capterra", "score": float(rating["ratingValue"]),
+                            "scale": float(rating.get("bestRating") or 5), "reviewCount": int(rating["reviewCount"]),
+                            "sourceUrl": url, "verifiedOn": TODAY})
+        external_id = (re.search(r"/p/(\d+)/", url) or [None, None])[1]
+        yield item(CAPTERRA, url, external_id, "ProviderProfile", {
+            "name": clean_name(e["name"]), "services": ["Eor"], "aliases": aliases_for(e["name"], None, company(e["name"])),
+            "ratings": ratings,
+        })
+
+
+EMPLOYBORDERLESS = {"key": "employborderless", "name": "Employ Borderless", "baseUrl": "https://employborderless.com/",
+                    "format": "Html"}
+
+
+def employborderless(limit=None):
+    """employborderless.com provider reviews (/review/<slug>/; not -vs-, best-, -alternatives pages): itemReviewed
+    gives name + vendor URL. Prices from /eor/cost.md, the table of each provider's published starting EOR price
+    with the date it was checked."""
+    prices: dict[str, dict] = {}
+    for line in (fetch("https://employborderless.com/eor/cost.md") or "").splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) == 4 and cells[3].startswith("https://employborderless.com/review/") \
+                and "per employee per month" in cells[1]:
+            m = re.search(r"\b([A-Z]{3}) ([\d,]+(?:\.\d+)?)", cells[1])
+            checked = time.strptime(cells[2], "%B %d, %Y") if re.fullmatch(r"[A-Z][a-z]+ \d{1,2}, \d{4}", cells[2]) else None
+            if m:
+                minor, currency = int(round(float(m.group(2).replace(",", "")) * 100)), m.group(1)
+                plan = (re.search(r"\((.+?) plan\)", cells[1]) or [None, None])[1]
+                prices[cells[3]] = {"service": "Eor", "plan": plan, "status": "Published", "amountMinor": minor,
+                                    "currency": currency, "amountUsdMinor": usd_minor(minor, currency),
+                                    "period": "PerEmployeeMonth", "billing": "Unknown",
+                                    "isStartingPrice": cells[1].lower().startswith("from"), "asStated": cells[1],
+                                    "sourceUrl": cells[3],
+                                    "verifiedOn": time.strftime("%Y-%m-%d", checked) if checked else None}
+    urls = [u for u in sitemap_urls("https://employborderless.com/sitemap.xml")
+            if re.fullmatch(r"https://employborderless\.com/review/[^/]+/", u)
+            and not re.search(r"-vs-|/best-|-alternatives/|/cheapest-|/affordable-", u)]
+    for url in urls[:limit]:
+        org = reviewed_org(fetch(url) or "")
+        if not org:
+            continue
+        website = website_of(org.get("url"))
+        slug = url.rstrip("/").rsplit("/", 1)[-1]
+        yield item(EMPLOYBORDERLESS, url, slug, "ProviderProfile", {
+            "name": clean_name(org["name"]), "aliases": aliases_for(org["name"], website), "website": website,
+            "services": ["Eor"], "prices": [prices[url]] if url in prices else [],
+        })
+
+
 ADAPTERS = {
     # Order matters: the API keeps the first value it sees for most fields, so the richest sources go first.
     "besteor": besteor,
@@ -678,6 +869,10 @@ ADAPTERS = {
     "contractor-of-record": generic_html(
         {"key": "contractor-of-record", "name": "Contractor-of-Record.com", "baseUrl": "https://contractor-of-record.com/",
          "format": "Html"}, None, r"contractor-of-record\.com/companies/[^/]+/?$", ("https://contractor-of-record.com/",)),
+    "compareor": compareor,
+    "employborderless": employborderless,
+    "employsome": employsome,
+    "capterra": capterra,
     # eorhq.com: down ("back in early 2027"); add an adapter when it returns.
 }
 
