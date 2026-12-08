@@ -6,15 +6,15 @@ One-page, fast, neutral comparison directory of Employer of Record (EOR) provide
 |---|---|
 | Runtime | .NET 10, ASP.NET Core minimal APIs, one solution `EorProvider.slnx` |
 | Architecture | Vertical slices: `src/EorProvider.Api/Features/<Area>/<Slice>/` |
-| Data | SQLite + Dapper (no EF, no mapping libraries) |
+| Data | SQLite + EF Core (migrations applied on app start; no mapping libraries) |
 | Hosting | One DigitalOcean Ubuntu droplet (systemd + Caddy), DNS on Cloudflare |
 | CI/CD | GitHub Actions: build → deploy on push to `main`. **Tests never run in CI.** |
 
 ## Layout
 
 - `src/EorProvider.Api/`
-  - `Features/<Area>/<Slice>/`: everything one use case needs (endpoint, SQL, request/response types). A slice never references another slice.
-  - `Infrastructure/`: shared plumbing only (database connection, schema). Never references `Features`.
+  - `Features/<Area>/<Slice>/`: everything one use case needs (endpoint, query, request/response types). A slice never references another slice.
+  - `Infrastructure/`: shared plumbing only (`AppDbContext`, entities, migrations). Never references `Features`.
   - `wwwroot/`: the static page.
 - `tests/EorProvider.UnitTests`: pure logic, no I/O.
 - `tests/EorProvider.IntegrationTests`: HTTP against the real app (`ApiFactory`) on a temp SQLite file.
@@ -29,13 +29,15 @@ dotnet test --solution EorProvider.slnx             # ALL tests (xUnit v3, Micro
 dotnet test --project tests/EorProvider.ArchTests   # one project while iterating
 dotnet format EorProvider.slnx --verify-no-changes
 dotnet run --project src/EorProvider.Api            # http://localhost:5080
+dotnet tool restore                                 # dotnet-ef
 ```
 
 ## Conventions
 
 - One endpoint per slice file `XxxEndpoint.cs`: a static class with `MapXxx(this IEndpointRouteBuilder)`, registered in `Program.cs`.
-- SQL lives in the slice. Always parameterised; anything dynamic (sort, columns) goes through a whitelist.
-- Schema changes are idempotent statements in `Infrastructure/Database/DatabaseInitializer.cs`.
+- Queries live in the slice: `AsNoTracking()` + `Select` projection into the response record. Anything user-driven (sort, filters) maps through a whitelist; no raw SQL with user input.
+- Entities live in `Infrastructure/Database/Entities/`, configured in `AppDbContext.OnModelCreating`.
+- Schema changes: edit the entity, then `dotnet ef migrations add <Name> --project src/EorProvider.Api --output-dir Infrastructure/Database/Migrations`. Never hand-edit generated migrations. The app creates/migrates the DB on start (`MigrateDatabaseAsync`).
 - Packages: central versions in `Directory.Packages.props`. Never pick versions from memory; use `dotnet add package`.
 - Keep it minimal: no new projects, layers or libraries without a reason in the plan.
 

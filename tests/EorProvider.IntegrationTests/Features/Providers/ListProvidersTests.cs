@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using EorProvider.Api.Features.Providers.ListProviders;
+using EorProvider.Api.Infrastructure.Database.Entities;
 
 namespace EorProvider.IntegrationTests.Features.Providers;
 
@@ -10,12 +11,10 @@ public sealed class ListProvidersTests : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        _ = _factory.Server; // starts the app, which creates the schema
-        await _factory.ExecuteAsync("""
-            INSERT INTO providers (name, website, base_price_usd, countries_covered) VALUES
-                ('Beta EOR',  'https://beta.example',  599, 150),
-                ('Alpha EOR', 'https://alpha.example', 399, 100);
-            """);
+        _ = _factory.Server; // starts the app, which migrates the database
+        await _factory.SeedAsync(db => db.Providers.AddRange(
+            new Provider { Name = "Beta EOR", Website = "https://beta.example", BasePriceUsd = 599, CountriesCovered = 150 },
+            new Provider { Name = "Alpha EOR", Website = "https://alpha.example", BasePriceUsd = 399, CountriesCovered = 100 }));
     }
 
     public ValueTask DisposeAsync() => _factory.DisposeAsync();

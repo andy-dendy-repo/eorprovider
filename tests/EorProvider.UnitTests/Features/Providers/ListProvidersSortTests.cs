@@ -1,27 +1,34 @@
 using EorProvider.Api.Features.Providers.ListProviders;
+using EorProvider.Api.Infrastructure.Database.Entities;
 
 namespace EorProvider.UnitTests.Features.Providers;
 
 public sealed class ListProvidersSortTests
 {
-    [Theory]
-    [InlineData(null, "name ASC")]
-    [InlineData("", "name ASC")]
-    [InlineData(" Price ", "base_price_usd ASC, name ASC")]
-    [InlineData("-price", "base_price_usd DESC, name ASC")]
-    [InlineData("countries", "countries_covered DESC, name ASC")]
-    public void TryGetOrderBy_KnownSort_ReturnsWhitelistedClause(string? sort, string expected)
+    private static readonly IQueryable<Provider> Providers = new List<Provider>
     {
-        ListProvidersSort.TryGetOrderBy(sort, out var orderBy).ShouldBeTrue();
-        orderBy.ShouldBe(expected);
+        new() { Id = 1, Name = "Beta", Website = "https://beta.example", BasePriceUsd = 599, CountriesCovered = 150 },
+        new() { Id = 2, Name = "Alpha", Website = "https://alpha.example", BasePriceUsd = 399, CountriesCovered = 100 },
+        new() { Id = 3, Name = "Gamma", Website = "https://gamma.example", BasePriceUsd = 399, CountriesCovered = 180 },
+    }.AsQueryable();
+
+    [Theory]
+    [InlineData(null, new[] { "Alpha", "Beta", "Gamma" })]
+    [InlineData("", new[] { "Alpha", "Beta", "Gamma" })]
+    [InlineData(" Price ", new[] { "Alpha", "Gamma", "Beta" })]
+    [InlineData("-price", new[] { "Beta", "Alpha", "Gamma" })]
+    [InlineData("countries", new[] { "Gamma", "Beta", "Alpha" })]
+    public void Apply_KnownSort_OrdersProviders(string? sort, string[] expected)
+    {
+        var ordered = ListProvidersSort.Apply(Providers, sort);
+
+        ordered.ShouldNotBeNull();
+        ordered.Select(p => p.Name).ShouldBe(expected);
     }
 
     [Theory]
     [InlineData("name; DROP TABLE providers")]
     [InlineData("unknown")]
-    public void TryGetOrderBy_UnknownSort_ReturnsFalse(string sort)
-    {
-        ListProvidersSort.TryGetOrderBy(sort, out var orderBy).ShouldBeFalse();
-        orderBy.ShouldBeNull();
-    }
+    public void Apply_UnknownSort_ReturnsNull(string sort) =>
+        ListProvidersSort.Apply(Providers, sort).ShouldBeNull();
 }

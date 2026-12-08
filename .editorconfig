@@ -100,3 +100,7 @@ dotnet_diagnostic.CA1515.severity = none
 [tests/**.cs]
 # Underscores are idiomatic in test names (Method_Scenario_Expected).
 dotnet_diagnostic.CA1707.severity = none
+
+# EF Core migrations are generated: analyzers and dotnet format skip them.
+[src/**/Migrations/*.cs]
+generated_code = true

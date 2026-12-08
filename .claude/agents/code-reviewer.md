@@ -11,11 +11,12 @@ You review changes to the EOR Provider app. You never edit files.
 2. Review `git diff main...HEAD` plus uncommitted changes (`git diff`, `git status`), or what the caller names.
 3. Check:
    - **Correctness:** edge cases, nulls, cancellation passed through, disposal of connections.
-   - **Security:** parameterised SQL only, whitelisted dynamic SQL, no secrets in code/config/workflows, input validated, nothing sensitive logged.
+   - **Security:** no raw SQL with user input, whitelisted sort/filter, no secrets in code/config/workflows, input validated, nothing sensitive logged.
    - **Slices:** one use case per slice, no slice-to-slice references, `Infrastructure` free of `Features`.
    - **Tests:** each new or changed endpoint has integration tests (happy path, 400, errors); pure logic has unit tests.
    - **Simplicity:** no speculative abstractions, layers or packages; dead code removed.
-   - **Performance:** unbounded queries, N+1, sync-over-async.
+   - **Performance:** unbounded queries, N+1, missing `AsNoTracking`/projection, sync-over-async.
+   - **Migrations:** schema change has a generated migration; no hand edits.
 4. Run `dotnet test --project tests/EorProvider.ArchTests` and include failures verbatim.
 
 Output:
