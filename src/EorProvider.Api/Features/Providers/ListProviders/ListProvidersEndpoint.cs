@@ -1,10 +1,13 @@
 using EorProvider.Api.Infrastructure.Database;
 using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.EntityFrameworkCore;
 
 namespace EorProvider.Api.Features.Providers.ListProviders;
 
-/// <summary>GET /api/providers?sort=name|price|-price|countries</summary>
+/// <summary>
+/// GET /api/providers: filter (q, country, ownedEntity, service, entityModel, minPrice, maxPrice, hasPrice, minCountries),
+/// sort (name, price, countries, founded, sources; '-' for descending) and page (page, pageSize).
+/// <c>ownedEntity=true</c> narrows <c>country</c> to owned-entity coverage; <c>false</c> is the same as leaving it out.
+/// </summary>
 public static class ListProvidersEndpoint
 {
     public static IEndpointRouteBuilder MapListProviders(this IEndpointRouteBuilder app)
@@ -13,24 +16,18 @@ public static class ListProvidersEndpoint
         return app;
     }
 
-    private static async Task<Results<Ok<List<ProviderResponse>>, ValidationProblem>> HandleAsync(
-        string? sort,
+    private static async Task<Results<Ok<ProviderListResponse>, ValidationProblem>> HandleAsync(
+        [AsParameters] ListProvidersRequest request,
         AppDbContext db,
         CancellationToken cancellationToken)
     {
-        var ordered = ListProvidersSort.Apply(db.Providers.AsNoTracking(), sort);
-        if (ordered is null)
+        var (filter, errors) = ListProvidersQuery.Parse(request);
+        if (filter is null)
         {
-            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
-            {
-                ["sort"] = ["Use one of: name, price, -price, countries."],
-            });
+            return TypedResults.ValidationProblem(errors);
         }
 
-        var providers = await ordered
-            .Select(p => new ProviderResponse(p.Id, p.Name, p.Website, p.BasePriceUsd, p.CountriesCovered))
-            .ToListAsync(cancellationToken);
-
-        return TypedResults.Ok(providers);
+        var response = await ListProvidersHandler.HandleAsync(db, filter, cancellationToken);
+        return TypedResults.Ok(response);
     }
 }
