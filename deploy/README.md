@@ -5,7 +5,7 @@
 1. **build**: `dotnet build`, then a self-contained `linux-x64` publish (no .NET needed on the droplet). Pull requests stop here.
 2. **deploy** (GitHub environment `production`):
    - finds the droplet's IP with `doctl`;
-   - SSHes in as `root` with `DO_VM_ADMIN_PASS` and runs `deploy/setup.sh` (idempotent: Caddy, ufw, `eorprovider` system user, systemd unit);
+   - SSHes in as `root` with `DO_VM_ADMIN_PASS` and runs `deploy/setup.sh` (idempotent: Caddy, ufw, Fail2Ban for SSH, `eorprovider` system user, systemd unit);
    - if `DOMAIN` is set, points a proxied Cloudflare `A` record at the droplet;
    - uploads the build to `/opt/eorprovider`, restarts `eorprovider`, checks `/health`.
 
