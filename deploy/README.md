@@ -15,8 +15,6 @@ Tests never run in CI; run them locally before the PR.
 Browser ─https─▶ Cloudflare (proxy, SSL "Full") ─https─▶ Caddy :443 (self-signed) ─▶ Kestrel 127.0.0.1:5000 ─▶ SQLite /var/lib/eorprovider
 ```
 
-Without `DOMAIN`, Caddy serves plain HTTP on port 80 and the site is reachable at `http://<droplet-ip>/`.
-
 ## Secrets and variables (environment `production`)
 
 | Kind | Name | Needed for |
@@ -25,7 +23,7 @@ Without `DOMAIN`, Caddy serves plain HTTP on port 80 and the site is reachable a
 | Secret | `DO_VM_ADMIN_PASS` | Root SSH password of the droplet |
 | Secret | `CLOUDFLARE_API_TOKEN` | DNS record. Template **Edit zone DNS**, scoped to your zone; add **Zone · Zone · Read** so the workflow can look up the zone ID |
 | Secret (optional) | `CLOUDFLARE_ZONE_ID` | Skip the zone lookup (domain **Overview** page → **API** → Zone ID) |
-| Variable | `DOMAIN` | e.g. `eorprovider.com`. Empty = no DNS step, HTTP by IP |
+| Variable (optional) | `DOMAIN` | Defaults to `eorprovider.com` (set in the workflow); override here if it changes |
 | Variable (optional) | `DROPLET_NAME` | Needed only if the account has more than one droplet |
 
 ### Tokens
