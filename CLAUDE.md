@@ -1,0 +1,59 @@
+# EOR Provider
+
+One-page, fast, neutral comparison directory of Employer of Record (EOR) providers, built to be cited by AI search (ChatGPT, Perplexity, Claude).
+
+| Concern | Choice |
+|---|---|
+| Runtime | .NET 10, ASP.NET Core minimal APIs, one solution `EorProvider.slnx` |
+| Architecture | Vertical slices: `src/EorProvider.Api/Features/<Area>/<Slice>/` |
+| Data | SQLite + EF Core (migrations applied on app start; no mapping libraries) |
+| Hosting | One DigitalOcean Ubuntu droplet (systemd + Caddy), DNS on Cloudflare |
+| CI/CD | GitHub Actions: build → deploy on push to `main`. **Tests never run in CI.** |
+
+## Layout
+
+- `src/EorProvider.Api/`
+  - `Features/<Area>/<Slice>/`: everything one use case needs (endpoint, query, request/response types). A slice never references another slice.
+  - `Infrastructure/`: shared plumbing only (`AppDbContext`, entities, migrations). Never references `Features`.
+  - `wwwroot/`: the static page.
+- `tests/EorProvider.UnitTests`: pure logic, no I/O.
+- `tests/EorProvider.IntegrationTests`: HTTP against the real app (`ApiFactory`) on a temp SQLite file.
+- `tests/EorProvider.ArchTests`: ArchUnitNET rules for slices. Rules and arch tests change together.
+- `deploy/`: idempotent droplet setup (`setup.sh`, run by the workflow) and docs. `.github/workflows/deploy.yml`: CI/CD.
+
+## Commands
+
+```bash
+dotnet build EorProvider.slnx                       # warnings are errors
+dotnet test --solution EorProvider.slnx             # ALL tests (xUnit v3, Microsoft Testing Platform)
+dotnet test --project tests/EorProvider.ArchTests   # one project while iterating
+dotnet format EorProvider.slnx --verify-no-changes
+dotnet run --project src/EorProvider.Api            # http://localhost:5080
+dotnet tool restore                                 # dotnet-ef
+```
+
+## Conventions
+
+- One endpoint per slice file `XxxEndpoint.cs`: a static class with `MapXxx(this IEndpointRouteBuilder)`, registered in `Program.cs`.
+- Queries live in the slice: `AsNoTracking()` + `Select` projection into the response record. Anything user-driven (sort, filters) maps through a whitelist; no raw SQL with user input.
+- Entities live in `Infrastructure/Database/Entities/`, configured in `AppDbContext.OnModelCreating`.
+- Schema changes: edit the entity, then `dotnet ef migrations add <Name> --project src/EorProvider.Api --output-dir Infrastructure/Database/Migrations`. Never hand-edit generated migrations. The app creates/migrates the DB on start (`MigrateDatabaseAsync`).
+- Packages: central versions in `Directory.Packages.props`. Never pick versions from memory; use `dotnet add package`.
+- Keep it minimal: no new projects, layers or libraries without a reason in the plan.
+
+## Workflow (plan-first, every task)
+
+Use `/develop-feature`. In short:
+
+1. **Plan** (this session, plan mode): restate the task, research if needed (`microsoft-docs`, `context7`, web), write the plan, get the user's OK.
+2. **Implement**: delegate to the `implementer` subagent with the approved plan.
+3. **Test**: delegate to the `test-writer` subagent; it writes tests and runs ALL of them locally until green.
+4. **Review**: delegate to the `code-reviewer` subagent; fix Critical findings (back to 2–3).
+5. **PR**: branch, conventional commit, open a PR with the plan and the real test summary. **Never merge.** The user approves and merges.
+
+## Memory
+
+- Project facts and decisions for the main session: `.claude/memory/MEMORY.md` (imported below). Append a line when the user confirms a convention or decision; keep it short and current.
+- Subagents keep their own memory in `.claude/agent-memory/<agent>/` (`memory: project`).
+
+@.claude/memory/MEMORY.md
