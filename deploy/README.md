@@ -6,6 +6,8 @@
 2. **deploy** (GitHub environment `production`):
    - finds the droplet's IP with `doctl`;
    - SSHes in as `root` with `DO_VM_ADMIN_PASS` and runs `deploy/setup.sh` (idempotent: Caddy, ufw, Fail2Ban for SSH, `eorprovider` system user, systemd unit);
+   - if the `IMPORT_API_KEY` secret is set, writes it to `/etc/eorprovider/env` (read by the unit via `EnvironmentFile=-`); if not, removes that file, so deleting the secret closes the import endpoint on the next deploy;
+   - backs up the SQLite DB (if it exists) with `sqlite3 .backup` (or a copy while the service is stopped, if `sqlite3` is missing) to `/var/lib/eorprovider/eorprovider.db.<UTC timestamp>.bak`, keeping the 5 latest;
    - if `DOMAIN` is set, points a proxied Cloudflare `A` record at the droplet;
    - uploads the build to `/opt/eorprovider`, restarts `eorprovider`, checks `/health`.
 
@@ -25,6 +27,7 @@ Browser ─https─▶ Cloudflare (proxy, SSL "Full") ─https─▶ Caddy :443 
 | Secret (optional) | `CLOUDFLARE_ZONE_ID` | Skip the zone lookup (domain **Overview** page → **API** → Zone ID) |
 | Variable (optional) | `DOMAIN` | Defaults to `eorprovider.com` (set in the workflow); override here if it changes |
 | Variable (optional) | `DROPLET_NAME` | Needed only if the account has more than one droplet |
+| Secret (optional) | `IMPORT_API_KEY` | Opens `PUT /api/import/items` (header `X-Import-Key`). Written to `/etc/eorprovider/env` (root, mode 600) as `Import__ApiKey`; without it the file is removed and the endpoint returns 404. Use letters and digits only (e.g. `openssl rand -hex 32`) |
 
 ### Tokens
 
@@ -43,4 +46,4 @@ ssh root@<ip> systemctl status eorprovider caddy
 ssh root@<ip> sqlite3 /var/lib/eorprovider/eorprovider.db '.tables'
 ```
 
-The SQLite file lives outside the app folder, so deploys never touch it. Back it up with droplet backups or a cron `sqlite3 … ".backup …"`.
+The SQLite file lives outside the app folder, so deploys never touch it. Each deploy keeps a `.backup` copy next to it (latest 5); for off-droplet copies use droplet backups.

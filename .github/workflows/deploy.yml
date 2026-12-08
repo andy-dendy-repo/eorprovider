@@ -91,6 +91,24 @@ jobs:
       - name: Prepare droplet (idempotent)
         run: sshpass -e ssh droplet 'bash -s' -- "$DOMAIN" < deploy/setup.sh
 
+      # Optional: without the IMPORT_API_KEY secret the env file is removed, so the import endpoint is 404
+      # (deleting the secret revokes access on the next deploy). The key goes over SSH stdin, never on a command line or in logs.
+      - name: Write app secrets
+        env:
+          IMPORT_API_KEY: ${{ secrets.IMPORT_API_KEY }}
+        run: |
+          if [ -z "$IMPORT_API_KEY" ]; then
+            echo "IMPORT_API_KEY not set; removing /etc/eorprovider/env"
+            sshpass -e ssh droplet 'rm -f /etc/eorprovider/env'
+            exit 0
+          fi
+          printf 'Import__ApiKey=%s\n' "$IMPORT_API_KEY" | sshpass -e ssh droplet 'set -e
+            umask 077
+            cat > /etc/eorprovider/env.new
+            chown root:root /etc/eorprovider/env.new
+            chmod 600 /etc/eorprovider/env.new
+            mv /etc/eorprovider/env.new /etc/eorprovider/env'
+
       - name: Point Cloudflare DNS at the droplet
         if: env.DOMAIN != ''
         env:
@@ -112,6 +130,22 @@ jobs:
             curl -fsS -X POST "${auth[@]}" "$api" --data "$body" > /dev/null
           fi
           echo "A $DOMAIN -> droplet (proxied)"
+
+      # Keeps the 5 latest copies next to the DB; skipped on the first deploy (no DB yet).
+      - name: Back up the database
+        run: |
+          sshpass -e ssh droplet 'set -e
+            db=/var/lib/eorprovider/eorprovider.db
+            if [ ! -f "$db" ]; then echo "No database yet; skipping backup"; exit 0; fi
+            backup="$db.$(date -u +%Y%m%dT%H%M%SZ).bak"
+            if command -v sqlite3 > /dev/null; then
+              sqlite3 "$db" ".backup $backup"
+            else
+              systemctl stop eorprovider; cp "$db" "$backup"; systemctl start eorprovider
+            fi
+            chown eorprovider:eorprovider "$backup"
+            ls -1t "$db".*.bak | tail -n +6 | xargs -r rm -f
+            echo "Backed up to $backup"'
 
       - name: Upload and restart
         run: |

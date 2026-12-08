@@ -31,4 +31,24 @@ public sealed class ListProvidersSortTests
     [InlineData("unknown")]
     public void Apply_UnknownSort_ReturnsNull(string sort) =>
         ListProvidersSort.Apply(Providers, sort).ShouldBeNull();
+
+    private static readonly IQueryable<Provider> ProvidersWithNulls = new List<Provider>
+    {
+        new() { Id = 1, Name = "Alpha", BasePriceUsd = null, CountriesCovered = null },
+        new() { Id = 2, Name = "Beta", BasePriceUsd = 599, CountriesCovered = 150 },
+        new() { Id = 3, Name = "Gamma", BasePriceUsd = 399, CountriesCovered = 180 },
+        new() { Id = 4, Name = "Delta", BasePriceUsd = null, CountriesCovered = null },
+    }.AsQueryable();
+
+    [Theory]
+    [InlineData("price", new[] { "Gamma", "Beta", "Alpha", "Delta" })]
+    [InlineData("-price", new[] { "Beta", "Gamma", "Alpha", "Delta" })]
+    [InlineData("countries", new[] { "Gamma", "Beta", "Alpha", "Delta" })]
+    public void Apply_MissingValues_PutsThemLastByName(string sort, string[] expected)
+    {
+        var ordered = ListProvidersSort.Apply(ProvidersWithNulls, sort);
+
+        ordered.ShouldNotBeNull();
+        ordered.Select(p => p.Name).ShouldBe(expected);
+    }
 }

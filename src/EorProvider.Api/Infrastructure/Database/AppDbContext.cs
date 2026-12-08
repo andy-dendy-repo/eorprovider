@@ -6,14 +6,121 @@ namespace EorProvider.Api.Infrastructure.Database;
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
     public DbSet<Provider> Providers => Set<Provider>();
+    public DbSet<ProviderAlias> ProviderAliases => Set<ProviderAlias>();
+    public DbSet<ProviderPrice> ProviderPrices => Set<ProviderPrice>();
+    public DbSet<ProviderTerm> ProviderTerms => Set<ProviderTerm>();
+    public DbSet<ProviderCountry> ProviderCountries => Set<ProviderCountry>();
+    public DbSet<ProviderRating> ProviderRatings => Set<ProviderRating>();
+    public DbSet<Source> Sources => Set<Source>();
+    public DbSet<SourceItem> SourceItems => Set<SourceItem>();
+    public DbSet<SourceItemVersion> SourceItemVersions => Set<SourceItemVersion>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Provider>(provider =>
         {
-            provider.Property(p => p.Name).HasMaxLength(200);
-            provider.Property(p => p.Website).HasMaxLength(500);
+            provider.Property(p => p.Slug).HasMaxLength(FieldLengths.Slug);
+            provider.Property(p => p.Name).HasMaxLength(FieldLengths.Name);
+            provider.Property(p => p.Website).HasMaxLength(FieldLengths.Website);
+            provider.Property(p => p.HeadquartersCountry).HasMaxLength(FieldLengths.CountryCode);
+            provider.Property(p => p.EntityModel).HasConversion<string>().HasMaxLength(FieldLengths.Enum)
+                .HasDefaultValue(EntityModel.Unknown);
+            provider.HasIndex(p => p.Slug).IsUnique(); // SQLite allows many NULLs (pre-import rows)
             provider.HasIndex(p => p.Name).IsUnique();
+            provider.HasMany(p => p.Aliases).WithOne().HasForeignKey(a => a.ProviderId).OnDelete(DeleteBehavior.Cascade);
+            provider.HasMany(p => p.Prices).WithOne().HasForeignKey(f => f.ProviderId).OnDelete(DeleteBehavior.Cascade);
+            provider.HasMany(p => p.Terms).WithOne().HasForeignKey(f => f.ProviderId).OnDelete(DeleteBehavior.Cascade);
+            provider.HasMany(p => p.Countries).WithOne().HasForeignKey(f => f.ProviderId).OnDelete(DeleteBehavior.Cascade);
+            provider.HasMany(p => p.Ratings).WithOne().HasForeignKey(f => f.ProviderId).OnDelete(DeleteBehavior.Cascade);
         });
+
+        modelBuilder.Entity<ProviderAlias>(alias =>
+        {
+            alias.Property(a => a.Alias).HasMaxLength(FieldLengths.Name);
+            alias.HasIndex(a => a.Alias).IsUnique();
+        });
+
+        modelBuilder.Entity<Source>(source =>
+        {
+            source.Property(s => s.Key).HasMaxLength(FieldLengths.SourceKey);
+            source.Property(s => s.Name).HasMaxLength(FieldLengths.Name);
+            source.Property(s => s.BaseUrl).HasMaxLength(FieldLengths.Url);
+            source.Property(s => s.Format).HasConversion<string>().HasMaxLength(FieldLengths.Enum);
+            source.Property(s => s.Status).HasConversion<string>().HasMaxLength(FieldLengths.Enum);
+            source.Property(s => s.License).HasMaxLength(FieldLengths.License);
+            source.Property(s => s.Attribution).HasMaxLength(FieldLengths.Attribution);
+            source.HasIndex(s => s.Key).IsUnique();
+            source.HasMany(s => s.Items).WithOne(i => i.Source).HasForeignKey(i => i.SourceId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<SourceItem>(item =>
+        {
+            item.Property(i => i.Url).HasMaxLength(FieldLengths.Url);
+            item.Property(i => i.ExternalId).HasMaxLength(FieldLengths.ExternalId);
+            item.Property(i => i.Type).HasConversion<string>().HasMaxLength(FieldLengths.Enum);
+            item.Property(i => i.ContentHash).HasMaxLength(FieldLengths.ContentHash);
+            item.Property(i => i.State).HasConversion<string>().HasMaxLength(FieldLengths.Enum);
+            item.Property(i => i.ETag).HasMaxLength(FieldLengths.ETag);
+            item.HasIndex(i => new { i.SourceId, i.Url }).IsUnique();
+            item.HasIndex(i => i.ProviderId);
+            item.HasOne(i => i.Provider).WithMany().HasForeignKey(i => i.ProviderId).OnDelete(DeleteBehavior.SetNull);
+            item.HasMany(i => i.Versions).WithOne(v => v.SourceItem).HasForeignKey(v => v.SourceItemId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<SourceItemVersion>(version =>
+        {
+            version.Property(v => v.ContentHash).HasMaxLength(FieldLengths.ContentHash);
+            version.HasIndex(v => new { v.SourceItemId, v.FetchedAt });
+        });
+
+        modelBuilder.Entity<ProviderPrice>(price =>
+        {
+            ConfigureFactSource(price);
+            price.Property(p => p.Service).HasConversion<string>().HasMaxLength(FieldLengths.Enum);
+            price.Property(p => p.Plan).HasMaxLength(FieldLengths.Plan);
+            price.Property(p => p.CountryCode).HasMaxLength(FieldLengths.CountryCode);
+            price.Property(p => p.Status).HasConversion<string>().HasMaxLength(FieldLengths.Enum);
+            price.Property(p => p.Currency).HasMaxLength(FieldLengths.Currency);
+            price.Property(p => p.Period).HasConversion<string>().HasMaxLength(FieldLengths.Enum);
+            price.Property(p => p.Billing).HasConversion<string>().HasMaxLength(FieldLengths.Enum);
+            price.Property(p => p.AsStated).HasMaxLength(FieldLengths.AsStated);
+            // Not unique: CountryCode and Plan are nullable and SQLite treats NULLs as distinct, so a unique index would not
+            // enforce the natural key anyway; the import merge enforces it instead. This index only speeds up lookups.
+            price.HasIndex(p => new { p.ProviderId, p.Service, p.CountryCode, p.Plan });
+        });
+
+        modelBuilder.Entity<ProviderTerm>(term =>
+        {
+            ConfigureFactSource(term);
+            term.Property(t => t.Kind).HasConversion<string>().HasMaxLength(FieldLengths.Enum);
+            term.Property(t => t.Status).HasConversion<string>().HasMaxLength(FieldLengths.Enum);
+            term.Property(t => t.Text).HasMaxLength(FieldLengths.TermText);
+            term.HasIndex(t => new { t.ProviderId, t.Kind }).IsUnique();
+        });
+
+        modelBuilder.Entity<ProviderCountry>(country =>
+        {
+            ConfigureFactSource(country);
+            country.Property(c => c.CountryCode).HasMaxLength(FieldLengths.CountryCode);
+            country.Property(c => c.Coverage).HasConversion<string>().HasMaxLength(FieldLengths.Enum);
+            country.Property(c => c.LegalEntityName).HasMaxLength(FieldLengths.LegalEntityName);
+            country.HasIndex(c => new { c.ProviderId, c.CountryCode }).IsUnique();
+        });
+
+        modelBuilder.Entity<ProviderRating>(rating =>
+        {
+            ConfigureFactSource(rating);
+            rating.Property(r => r.Platform).HasConversion<string>().HasMaxLength(FieldLengths.Enum);
+            rating.HasIndex(r => new { r.ProviderId, r.Platform }).IsUnique();
+        });
+    }
+
+    /// <summary>Shared fact columns; deleting a source item keeps the fact (SourceItemId becomes null).</summary>
+    private static void ConfigureFactSource<TFact>(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TFact> fact)
+        where TFact : class, IProviderFact
+    {
+        fact.Property(f => f.SourceUrl).HasMaxLength(FieldLengths.Url);
+        fact.HasOne(typeof(SourceItem), nameof(ProviderPrice.SourceItem)).WithMany()
+            .HasForeignKey(nameof(IProviderFact.SourceItemId)).OnDelete(DeleteBehavior.SetNull);
     }
 }

@@ -10,8 +10,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 {
     private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"eorprovider-tests-{Guid.NewGuid():N}.db");
 
-    protected override void ConfigureWebHost(IWebHostBuilder builder) =>
+    /// <summary>Value for <c>Import:ApiKey</c>; null leaves the import endpoint closed (404).</summary>
+    public string? ImportApiKey { get; init; }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
         builder.UseSetting("ConnectionStrings:Default", $"Data Source={_databasePath};Pooling=False");
+        builder.UseSetting("Import:ApiKey", ImportApiKey ?? string.Empty);
+    }
 
     public async Task SeedAsync(Action<AppDbContext> seed)
     {
@@ -19,6 +25,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         seed(db);
         await db.SaveChangesAsync();
+    }
+
+    public async Task<T> QueryAsync<T>(Func<AppDbContext, Task<T>> query)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        await using var scope = Services.CreateAsyncScope();
+        return await query(scope.ServiceProvider.GetRequiredService<AppDbContext>());
     }
 
     public override async ValueTask DisposeAsync()
