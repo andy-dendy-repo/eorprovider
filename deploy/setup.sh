@@ -9,9 +9,9 @@ APP_DIR=/opt/eorprovider
 DATA_DIR=/var/lib/eorprovider
 
 export DEBIAN_FRONTEND=noninteractive
-if ! command -v caddy > /dev/null || ! command -v ufw > /dev/null; then
+if ! command -v caddy > /dev/null || ! command -v ufw > /dev/null || ! command -v fail2ban-client > /dev/null; then
   apt-get update -q
-  apt-get install -y -q caddy ufw sqlite3
+  apt-get install -y -q caddy ufw sqlite3 fail2ban
 fi
 
 id "$APP_USER" > /dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin "$APP_USER"
@@ -59,3 +59,21 @@ ufw allow OpenSSH > /dev/null
 ufw allow 80/tcp > /dev/null
 ufw allow 443/tcp > /dev/null
 ufw --force enable > /dev/null
+
+# Fail2Ban: ban an IP for 1 hour after 5 failed SSH logins in 10 minutes.
+# Deploys log in with the correct password, so they never count as failures.
+cat > /etc/fail2ban/jail.d/sshd.local.new <<JAIL
+[sshd]
+enabled  = true
+backend  = systemd
+maxretry = 5
+findtime = 10m
+bantime  = 1h
+JAIL
+if ! cmp -s /etc/fail2ban/jail.d/sshd.local.new /etc/fail2ban/jail.d/sshd.local; then
+  mv /etc/fail2ban/jail.d/sshd.local.new /etc/fail2ban/jail.d/sshd.local
+  systemctl enable fail2ban > /dev/null 2>&1
+  systemctl restart fail2ban
+else
+  rm /etc/fail2ban/jail.d/sshd.local.new
+fi
