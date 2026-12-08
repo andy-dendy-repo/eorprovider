@@ -1,3 +1,4 @@
+using EorProvider.Api.Features.Import.UpsertSourceItem;
 using EorProvider.Api.Features.Providers.ListProviders;
 using EorProvider.Api.Infrastructure.Database;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -19,5 +20,6 @@ app.UseStaticFiles();
 
 app.MapHealthChecks("/health");
 app.MapListProviders();
+app.MapUpsertSourceItem();
 
 await app.RunAsync();

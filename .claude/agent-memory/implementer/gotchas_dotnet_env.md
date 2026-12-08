@@ -1,0 +1,14 @@
+---
+name: gotchas-dotnet-env
+description: Environment and EF/SQLite gotchas hit while implementing in this repo (dotnet run port, required members vs existing tests, enum columns added to existing tables)
+metadata:
+  type: project
+---
+
+- `dotnet run --project src/EorProvider.Api` uses launchSettings: it listens on http://localhost:5080 regardless of ASPNETCORE_URLS. Override the DB with `ConnectionStrings__Default=...`; no `sqlite3` CLI in the sandbox (use python3's sqlite3 module).
+- Making a Provider property `required` breaks compilation of existing tests (they use object initializers) and the solution build fails; implementers may not edit tests. Prefer nullable/optional new members, or flag it in the plan.
+  **Why:** the 2026-12-08 import work had to make `Provider.Slug` nullable for this reason (unique index still fine: SQLite allows many NULLs).
+- A non-null enum-as-string column added to an existing table gets `defaultValue: ""` in the generated migration, which fails to parse when reading old rows. Add `.HasDefaultValue(TheEnum.Unknown)` before generating.
+- Minimal API binds the body before endpoint filters run; to make an auth filter run before JSON parsing, take `HttpRequest` and `ReadFromJsonAsync` in the handler.
+
+**How to apply:** check these before schema changes, smoke runs and auth filters. Related: [[implementer-memory]]

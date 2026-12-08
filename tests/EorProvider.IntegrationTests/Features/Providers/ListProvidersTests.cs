@@ -47,4 +47,19 @@ public sealed class ListProvidersTests : IAsyncLifetime
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
+
+    [Theory]
+    [InlineData("price")]
+    [InlineData("-price")]
+    [InlineData("countries")]
+    public async Task List_ProviderWithoutPriceOrCountries_IsSortedLast(string sort)
+    {
+        await _factory.SeedAsync(db => db.Providers.Add(new Provider { Name = "Aardvark EOR" }));
+
+        var providers = await _factory.CreateClient().GetFromJsonAsync<List<ProviderResponse>>(
+            new Uri($"/api/providers?sort={sort}", UriKind.Relative), TestContext.Current.CancellationToken);
+
+        providers.ShouldNotBeNull();
+        providers[^1].ShouldBe(new ProviderResponse(providers[^1].Id, "Aardvark EOR", null, null, null));
+    }
 }
