@@ -1,0 +1,225 @@
+@page "/"
+@using EorProvider.Api.Features.Providers.ListProviders
+@model ProvidersPageModel
+@{
+    var input = Model.Input;
+    var result = Model.Result;
+}
+
+<h1 class="page-title">Employer of Record (EOR) providers compared</h1>
+<p class="lead page-lead">@Model.Lead</p>
+
+<form id="filters" class="filters" method="get" action="/" aria-label="Filter providers">
+    <div class="filters-grid">
+        <div>
+            <label class="form-label" for="f-q">Search</label>
+            <input class="form-control" id="f-q" name="q" type="search" value="@input.Q" placeholder="Provider name"
+                   maxlength="@ListProvidersQuery.MaxTextLength" aria-invalid="@(Model.Error("q") is null ? null : "true")"
+                   aria-describedby="@(Model.Error("q") is null ? null : "e-q")">
+            @if (Model.Error("q") is { } qError)
+            {
+                <div class="field-error" id="e-q">@qError</div>
+            }
+        </div>
+        <div>
+            <label class="form-label" for="f-country">Country (ISO code)</label>
+            <input class="form-control" id="f-country" name="country" type="text" value="@input.Country" placeholder="e.g. DE"
+                   autocomplete="off" aria-invalid="@(Model.Error("country") is null ? null : "true")"
+                   aria-describedby="@(Model.Error("country") is null ? null : "e-country")">
+            @if (Model.Error("country") is { } countryError)
+            {
+                <div class="field-error" id="e-country">@countryError</div>
+            }
+        </div>
+        <div>
+            <label class="form-label" for="f-service">Service</label>
+            <select class="form-select" id="f-service" name="service" aria-invalid="@(Model.Error("service") is null ? null : "true")"
+                    aria-describedby="@(Model.Error("service") is null ? null : "e-service")">
+                <option value="">Any service</option>
+                @foreach (var service in ProvidersPageModel.ServiceOptions)
+                {
+                    <option value="@service" selected="@(string.Equals(input.Service?.Trim(), service, StringComparison.OrdinalIgnoreCase))">@Display.ServiceLabel(service)</option>
+                }
+            </select>
+            @if (Model.Error("service") is { } serviceError)
+            {
+                <div class="field-error" id="e-service">@serviceError</div>
+            }
+        </div>
+        <div>
+            <label class="form-label" for="f-entity">Entity model</label>
+            <select class="form-select" id="f-entity" name="entityModel" aria-invalid="@(Model.Error("entityModel") is null ? null : "true")"
+                    aria-describedby="@(Model.Error("entityModel") is null ? null : "e-entity")">
+                <option value="">Any model</option>
+                @foreach (var option in ProvidersPageModel.EntityModelOptions)
+                {
+                    <option value="@option" selected="@(string.Equals(input.EntityModel?.Trim(), option, StringComparison.OrdinalIgnoreCase))">@Display.EntityModelLabel(option)</option>
+                }
+            </select>
+            @if (Model.Error("entityModel") is { } entityError)
+            {
+                <div class="field-error" id="e-entity">@entityError</div>
+            }
+        </div>
+        <div>
+            <label class="form-label" for="f-max">Max price (USD/month)</label>
+            <input class="form-control" id="f-max" name="maxPrice" type="number" min="0" step="1" inputmode="numeric" value="@input.MaxPrice"
+                   aria-invalid="@(Model.Error("maxPrice") is null ? null : "true")"
+                   aria-describedby="@(Model.Error("maxPrice") is null ? null : "e-max")">
+            @if (Model.Error("maxPrice") is { } maxError)
+            {
+                <div class="field-error" id="e-max">@maxError</div>
+            }
+        </div>
+        <div class="filters-check">
+            <div class="form-check">
+                <input class="form-check-input" id="f-has-price" name="hasPrice" type="checkbox" value="true"
+                       checked="@(string.Equals(input.HasPrice?.Trim(), "true", StringComparison.OrdinalIgnoreCase))"
+                       aria-invalid="@(Model.Error("hasPrice") is null ? null : "true")"
+                       aria-describedby="@(Model.Error("hasPrice") is null ? null : "e-has-price")">
+                <label class="form-check-label" for="f-has-price">Published price only</label>
+            </div>
+            @if (Model.Error("hasPrice") is { } hasPriceError)
+            {
+                <div class="field-error" id="e-has-price">@hasPriceError</div>
+            }
+        </div>
+        <div class="filters-actions">
+            <button class="btn btn-dark" type="submit">Apply</button>
+            <a class="btn btn-link" href="/">Reset</a>
+        </div>
+    </div>
+    @{
+        var shownKeys = new[] { "q", "country", "service", "entityModel", "maxPrice", "hasPrice" };
+        var otherErrors = Model.Errors.Where(e => !shownKeys.Contains(e.Key)).ToList();
+    }
+    @if (otherErrors.Count > 0)
+    {
+        <div class="alert alert-warning mt-3 mb-0" role="alert">
+            <ul class="mb-0">
+                @foreach (var (key, messages) in otherErrors)
+                {
+                    <li><code>@key</code>: @string.Join(" ", messages)</li>
+                }
+            </ul>
+        </div>
+    }
+</form>
+
+@if (result is null)
+{
+    <p class="result-count" role="status">Fix the filters above to see providers.</p>
+}
+else
+{
+    <p class="result-count" role="status">@result.Total @(result.Total == 1 ? "provider matches" : "providers match")</p>
+
+    if (result.Items.Count > 0)
+    {
+        <div class="table-wrap">
+            <table class="table table-hover align-middle table-providers">
+                <caption class="visually-hidden">EOR providers with published price, countries covered, entity model, services, founding year, headquarters and number of directories listing them</caption>
+                <thead>
+                    <tr>
+                        <th scope="col" aria-sort="@Model.AriaSort("name")"><a href="@Model.SortUrl("name")">Provider</a></th>
+                        <th scope="col" class="num" aria-sort="@Model.AriaSort("price")"><a href="@Model.SortUrl("price")">From <span class="unit">(USD/employee/month)</span></a></th>
+                        <th scope="col" class="num" aria-sort="@Model.AriaSort("countries")"><a href="@Model.SortUrl("countries")">Countries</a></th>
+                        <th scope="col">Entity model</th>
+                        <th scope="col">Services</th>
+                        <th scope="col" class="num" aria-sort="@Model.AriaSort("founded")"><a href="@Model.SortUrl("founded")">Founded</a></th>
+                        <th scope="col">HQ</th>
+                        <th scope="col" class="num" aria-sort="@Model.AriaSort("sources")"><a href="@Model.SortUrl("sources")">Listed on</a></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in result.Items)
+                    {
+                        <tr>
+                            <th scope="row" class="provider-name">
+                                @if (p.Slug is not null)
+                                {
+                                    <a href="/providers/@p.Slug">@p.Name</a>
+                                }
+                                else
+                                {
+                                    @p.Name
+                                }
+                            </th>
+                            <td class="num">@(p.BasePriceUsd is { } price ? Display.Usd(price) : "Not published")</td>
+                            <td class="num">@(p.CountriesCovered?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "—")</td>
+                            <td>@(Display.EntityModelLabel(p.EntityModel) ?? "—")</td>
+                            <td>@(p.Services.Count == 0 ? "—" : string.Join(", ", p.Services.Select(Display.ServiceLabel)))</td>
+                            <td class="num">@(p.FoundedYear?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "—")</td>
+                            <td>@(p.HeadquartersCountry is { } hq ? Display.Country(hq) : "—")</td>
+                            <td class="num">@p.SourceCount @(p.SourceCount == 1 ? "directory" : "directories")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    var pages = Model.PageWindow();
+    if (pages.Count > 0)
+    {
+        <nav aria-label="Pages">
+            <ul class="pagination">
+                <li class="page-item @(result.Page <= 1 ? "disabled" : null)">
+                    @if (result.Page > 1)
+                    {
+                        <a class="page-link" href="@Model.PageUrl(result.Page - 1)" rel="prev">Previous</a>
+                    }
+                    else
+                    {
+                        <span class="page-link">Previous</span>
+                    }
+                </li>
+                @foreach (var number in pages)
+                {
+                    if (number == 0)
+                    {
+                        <li class="page-item disabled"><span class="page-link">…</span></li>
+                    }
+                    else if (number == result.Page)
+                    {
+                        <li class="page-item active"><span class="page-link" aria-current="page">@number</span></li>
+                    }
+                    else
+                    {
+                        <li class="page-item"><a class="page-link" href="@Model.PageUrl(number)">@number</a></li>
+                    }
+                }
+                <li class="page-item @(result.Page >= Model.TotalPages ? "disabled" : null)">
+                    @if (result.Page < Model.TotalPages)
+                    {
+                        <a class="page-link" href="@Model.PageUrl(result.Page + 1)" rel="next">Next</a>
+                    }
+                    else
+                    {
+                        <span class="page-link">Next</span>
+                    }
+                </li>
+            </ul>
+        </nav>
+    }
+}
+
+<section class="faq" aria-labelledby="faq-title">
+    <h2 id="faq-title">Questions about EOR providers</h2>
+    @foreach (var entry in Model.Faq)
+    {
+        <h3>@entry.Question</h3>
+        @if (entry.CoverageLeaders is { } leaders)
+        {
+            <p>@ProvidersPageModel.CoverageAnswerHtml(leaders)</p>
+        }
+        else
+        {
+            <p>@entry.Answer</p>
+        }
+    }
+</section>
+
+@section Scripts {
+    <script src="~/js/filters.js" asp-append-version="true" defer></script>
+}

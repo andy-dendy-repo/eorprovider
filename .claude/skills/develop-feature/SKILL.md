@@ -9,6 +9,7 @@ Follow the steps in order. Never say the work is done without a green `dotnet te
 
 ## 1. Plan (main session)
 - Restate the task. Read `CLAUDE.md` and the closest existing slice.
+- Public pages (Razor pages, layout, robots/sitemap/llms.txt): follow the `geo-seo` and `directory-site-structure` skills.
 - Research only if needed: `microsoft-docs` / `context7` for APIs, web search for facts that change (EOR pricing, coverage).
 - Write the plan:
   ```markdown

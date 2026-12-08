@@ -1,0 +1,195 @@
+using System.Globalization;
+using EorProvider.Api.Infrastructure.Database;
+using EorProvider.Api.Infrastructure.Database.Entities;
+using EorProvider.Api.Infrastructure.Web;
+using Microsoft.AspNetCore.Html;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
+
+namespace EorProvider.Api.Features.Providers.ListProviders;
+
+/// <summary>
+/// The listing at <c>/</c>: same filters, sort and paging as GET /api/providers (<see cref="ListProvidersQuery.Parse"/> and
+/// <see cref="ListProvidersHandler"/>). Invalid input answers 400 with the form and its errors but no table.
+/// </summary>
+public sealed class ProvidersPageModel(AppDbContext db, SiteSettings site) : PageModel
+{
+    /// <summary>Query keys the page reads and keeps in sort and page links (the same names as <see cref="ListProvidersRequest"/>).</summary>
+    private static readonly string[] QueryKeys =
+        ["q", "country", "ownedEntity", "service", "entityModel", "minPrice", "maxPrice", "hasPrice", "minCountries", "sort", "page", "pageSize"];
+
+    public static IReadOnlyList<string> ServiceOptions { get; } = Enum.GetNames<ProviderServices>()
+        .Where(name => name != nameof(ProviderServices.None)).ToArray();
+
+    public static IReadOnlyList<string> EntityModelOptions { get; } = Enum.GetNames<EntityModel>()
+        .Where(name => name != nameof(EntityModel.Unknown)).ToArray();
+
+    /// <summary>Raw query values, echoed back into the form.</summary>
+    public ListProvidersRequest Input { get; private set; } = new(null, null, null, null, null, null, null, null, null, null, null, null);
+
+    public IReadOnlyDictionary<string, string[]> Errors { get; private set; } = new Dictionary<string, string[]>();
+
+    /// <summary>Null when the input is invalid.</summary>
+    public ProviderListResponse? Result { get; private set; }
+
+    public SiteStats Stats { get; private set; } = new(0, 0, null, null, null, null);
+
+    public string Lead { get; private set; } = string.Empty;
+
+    public IReadOnlyList<ListingFaq> Faq { get; private set; } = [];
+
+    /// <summary>Normalized sort, e.g. <c>-price</c>.</summary>
+    public string CurrentSort { get; private set; } = ListProvidersSort.Default;
+
+    public int TotalPages => Result is null || Result.Total == 0 ? 0 : (int)Math.Ceiling(Result.Total / (double)Result.PageSize);
+
+    public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
+    {
+        Input = new ListProvidersRequest(
+            Query("q"), Query("country"), Query("ownedEntity"), Query("service"), Query("entityModel"), Query("minPrice"),
+            Query("maxPrice"), Query("hasPrice"), Query("minCountries"), Query("sort"), Query("page"), Query("pageSize"));
+
+        Stats = await SiteData.LoadStatsAsync(db, cancellationToken);
+        var leaders = await db.Providers.AsNoTracking()
+            .Where(p => p.CountriesCovered != null)
+            .OrderByDescending(p => p.CountriesCovered)
+            .ThenBy(p => p.Name)
+            .Take(3)
+            .Select(p => new CoverageLeader(p.Name, p.Slug, p.CountriesCovered!.Value))
+            .ToListAsync(cancellationToken);
+
+        var (filter, errors) = ListProvidersQuery.Parse(Input);
+        if (filter is null)
+        {
+            Errors = errors;
+            Response.StatusCode = StatusCodes.Status400BadRequest;
+        }
+        else
+        {
+            CurrentSort = filter.Sort;
+            Result = await ListProvidersHandler.HandleAsync(db, filter, cancellationToken);
+        }
+
+        Lead = ListingCopy.Lead(Stats);
+        Faq = ListingCopy.Faq(Stats, leaders);
+        ViewData[PageMeta.ViewDataKey] = new PageMeta(ListingCopy.Title(Stats.ProviderCount), ListingCopy.Description(Stats), "/")
+        {
+            Robots = Request.Query.Count > 0 ? PageMeta.NoIndexRobots : PageMeta.IndexRobots, // same input as the output-cache key ("/?" == "/")
+            DataUpdated = Stats.LastUpdated,
+            JsonLd = BuildJsonLd(),
+        };
+        return Page();
+    }
+
+    public string? Error(string key) => Errors.TryGetValue(key, out var messages) ? string.Join(" ", messages) : null;
+
+    /// <summary>Link that sorts by <paramref name="key"/>, toggling direction when it is already the sort; resets the page.</summary>
+    public string SortUrl(string key)
+    {
+        var next = CurrentSort == key ? "-" + key : key;
+        return BuildUrl(("sort", next == ListProvidersSort.Default ? null : next), ("page", null));
+    }
+
+    /// <summary><c>aria-sort</c> value for a column, or null when it is not the active sort.</summary>
+    public string? AriaSort(string key) =>
+        CurrentSort == key ? "ascending" : CurrentSort == "-" + key ? "descending" : null;
+
+    public string PageUrl(int page) => BuildUrl(("page", page == 1 ? null : page.ToString(CultureInfo.InvariantCulture)));
+
+    /// <summary>Pages to show: first, last and a window of two around the current page; 0 marks a gap.</summary>
+    public IReadOnlyList<int> PageWindow()
+    {
+        if (Result is null || TotalPages <= 1)
+        {
+            return [];
+        }
+
+        var pages = new List<int>();
+        for (var page = 1; page <= TotalPages; page++)
+        {
+            if (page == 1 || page == TotalPages || Math.Abs(page - Result.Page) <= 2)
+            {
+                if (pages.Count > 0 && page - pages[^1] > 1)
+                {
+                    pages.Add(0);
+                }
+
+                pages.Add(page);
+            }
+        }
+
+        return pages;
+    }
+
+    /// <summary>The coverage answer with provider names linked; the text is identical to <see cref="ListingCopy.CoverageAnswer"/>.</summary>
+    public static IHtmlContent CoverageAnswerHtml(IReadOnlyList<CoverageLeader> leaders)
+    {
+        ArgumentNullException.ThrowIfNull(leaders);
+        var html = new HtmlContentBuilder();
+        html.Append(ListingCopy.CoverageAnswerPrefix);
+        for (var i = 0; i < leaders.Count; i++)
+        {
+            html.Append(ListingCopy.Separator(i, leaders.Count));
+            if (leaders[i].Slug is { } slug)
+            {
+                html.AppendHtml("<a href=\"/providers/").Append(slug).AppendHtml("\">").Append(leaders[i].Name).AppendHtml("</a>");
+            }
+            else
+            {
+                html.Append(leaders[i].Name);
+            }
+
+            html.Append(ListingCopy.CoverageCount(leaders[i]));
+        }
+
+        return html.Append(".");
+    }
+
+    private string? Query(string key) => Request.Query.TryGetValue(key, out var values) ? values.ToString() : null;
+
+    /// <summary><c>/</c> plus the known non-empty query values, with <paramref name="overrides"/> applied (null removes a key).</summary>
+    private string BuildUrl(params (string Key, string? Value)[] overrides)
+    {
+        var pairs = new List<KeyValuePair<string, string?>>();
+        foreach (var key in QueryKeys)
+        {
+            var match = Array.FindIndex(overrides, o => o.Key == key);
+            var value = match >= 0 ? overrides[match].Value : Query(key);
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                pairs.Add(new(key, value));
+            }
+        }
+
+        return "/" + QueryString.Create(pairs).ToUriComponent();
+    }
+
+    private string BuildJsonLd()
+    {
+        var home = site.Absolute("/");
+        var orgId = home + "#org";
+        var items = Result?.Items ?? [];
+        var offset = Result is null ? 0 : (Result.Page - 1) * Result.PageSize;
+
+        return JsonLd.Graph(
+        [
+            JsonLd.Node("WebSite",
+                ("@id", home + "#website"), ("name", SiteSettings.SiteName), ("url", home),
+                ("publisher", new Dictionary<string, object?> { ["@id"] = orgId })),
+            JsonLd.Node("Organization",
+                ("@id", orgId), ("name", SiteSettings.SiteName), ("url", home), ("email", SiteSettings.ContactEmail)),
+            items.Count == 0 ? null : JsonLd.Node("ItemList",
+                ("name", "Employer of Record (EOR) providers compared"),
+                ("numberOfItems", items.Count),
+                ("itemListElement", items.Select((item, index) => JsonLd.Node("ListItem",
+                    ("position", offset + index + 1),
+                    ("name", item.Name),
+                    ("url", item.Slug is null ? null : site.Absolute($"/providers/{item.Slug}")))).ToList())),
+            JsonLd.Node("FAQPage",
+                ("mainEntity", Faq.Select(entry => JsonLd.Node("Question",
+                    ("name", entry.Question),
+                    ("acceptedAnswer", JsonLd.Node("Answer", ("text", entry.Answer))))).ToList())),
+        ]);
+    }
+}

@@ -1,0 +1,104 @@
+using EorProvider.Api.Infrastructure.Database;
+using EorProvider.Api.Infrastructure.Web;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+
+namespace EorProvider.Api.Features.Providers.GetProvider;
+
+/// <summary>
+/// The data sheet at <c>/providers/{slug}</c>, built from <see cref="GetProviderQuery"/> (same as GET /api/providers/{slug}).
+/// Unknown slugs answer 404 (rendered by the not-found page). Pages without a price and a country count are <c>noindex</c>.
+/// </summary>
+public sealed class ProviderPageModel(AppDbContext db, SiteSettings site, TimeProvider clock) : PageModel
+{
+    public ProviderDetails Provider { get; private set; } = null!;
+
+    public string Lead { get; private set; } = string.Empty;
+
+    public IReadOnlyList<ProviderFaq> Faq { get; private set; } = [];
+
+    /// <summary>Vendor pages cited by prices and terms (distinct, in order of appearance).</summary>
+    public IReadOnlyList<string> VendorSources { get; private set; } = [];
+
+    /// <summary>Latest fact check date, else the provider's last update.</summary>
+    public DateOnly LastChecked { get; private set; }
+
+    public string CanonicalPath => $"/providers/{Provider.Slug}";
+
+    public async Task<IActionResult> OnGetAsync(string slug, CancellationToken cancellationToken)
+    {
+        var provider = await GetProviderQuery.HandleAsync(db, slug, cancellationToken);
+        if (provider is null)
+        {
+            return NotFound();
+        }
+
+        Provider = provider;
+        Lead = ProviderCopy.Lead(
+            provider.Name, provider.HeadquartersCountry, provider.BasePriceUsd, provider.BasePriceCheckedOn, provider.CountriesCovered);
+        Faq = ProviderCopy.Faq(provider);
+        VendorSources = provider.Prices.Select(p => p.SourceUrl)
+            .Concat(provider.Terms.Select(t => t.SourceUrl))
+            .Select(Display.HttpUrl)
+            .OfType<string>()
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        var checkedDates = provider.Prices.Select(p => p.VerifiedOn)
+            .Concat(provider.Terms.Select(t => t.VerifiedOn))
+            .Concat(provider.Ratings.Select(r => r.VerifiedOn))
+            .OfType<DateOnly>()
+            .ToList();
+        LastChecked = checkedDates.Count > 0 ? checkedDates.Max() : Display.UtcDate(provider.UpdatedAt);
+
+        ViewData[PageMeta.ViewDataKey] = new PageMeta(
+            ProviderCopy.Title(provider.Name, clock.GetUtcNow().Year), ProviderCopy.Description(
+                provider.Name, provider.HeadquartersCountry, provider.BasePriceUsd, provider.BasePriceCheckedOn, provider.CountriesCovered), CanonicalPath)
+        {
+            Robots = SiteData.IsIndexable(provider.BasePriceUsd, provider.CountriesCovered) ? PageMeta.IndexRobots : PageMeta.NoIndexRobots,
+            DataUpdated = Display.UtcDate(provider.UpdatedAt),
+            JsonLd = BuildJsonLd(),
+        };
+        return Page();
+    }
+
+    private string BuildJsonLd()
+    {
+        var page = site.Absolute(CanonicalPath);
+        var orgId = page + "#org";
+        var p = Provider;
+
+        return JsonLd.Graph(
+        [
+            JsonLd.Node("BreadcrumbList",
+                ("itemListElement", new List<object>
+                {
+                    JsonLd.Node("ListItem", ("position", 1), ("name", "EOR providers"), ("item", site.Absolute("/"))),
+                    JsonLd.Node("ListItem", ("position", 2), ("name", p.Name), ("item", page)),
+                })),
+            JsonLd.Node("Organization",
+                ("@id", orgId),
+                ("name", p.Name),
+                ("alternateName", p.Aliases),
+                ("url", Display.HttpUrl(p.Website)),
+                ("foundingDate", p.FoundedYear?.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                ("address", p.HeadquartersCountry is { } hq ? JsonLd.Node("PostalAddress", ("addressCountry", hq)) : null)),
+            p.BasePriceUsd is not { } price ? null : JsonLd.Node("Service",
+                ("name", "Employer of Record"),
+                ("serviceType", "Employer of Record"),
+                ("provider", new Dictionary<string, object?> { ["@id"] = orgId }),
+                ("offers", JsonLd.Node("Offer",
+                    ("price", price),
+                    ("priceCurrency", "USD"),
+                    ("priceSpecification", JsonLd.Node("UnitPriceSpecification",
+                        ("price", price),
+                        ("priceCurrency", "USD"),
+                        ("unitText", "per employee per month"),
+                        ("referenceQuantity", JsonLd.Node("QuantitativeValue", ("value", 1), ("unitCode", "MON"))))),
+                    ("url", Display.HttpUrl(p.BasePriceSourceUrl))))),
+            Faq.Count == 0 ? null : JsonLd.Node("FAQPage",
+                ("mainEntity", Faq.Select(entry => JsonLd.Node("Question",
+                    ("name", entry.Question),
+                    ("acceptedAnswer", JsonLd.Node("Answer", ("text", entry.Answer))))).ToList())),
+        ]);
+    }
+}

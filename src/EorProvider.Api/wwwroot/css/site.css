@@ -1,0 +1,72 @@
+/* EOR Provider: minimal B2B look on top of Bootstrap 5.3 (CSS only). System fonts, no web fonts. */
+:root {
+  --site-max: 1200px;
+  --site-muted: #5c636a;
+  --site-border: #e3e6ea;
+  --site-accent: #0b5cad;
+  --bs-body-font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --bs-body-color: #1d2125;
+  --bs-link-color-rgb: 11, 92, 173;
+  --bs-link-hover-color-rgb: 8, 66, 125;
+}
+
+body { font-size: 1rem; line-height: 1.6; text-rendering: optimizeLegibility; }
+.site-container { max-width: var(--site-max); }
+
+.skip-link { position: absolute; left: 1rem; top: .5rem; z-index: 10; background: #fff; padding: .25rem .5rem; }
+
+.site-header { border-bottom: 1px solid var(--site-border); padding: .9rem 0; margin-bottom: 2rem; }
+.site-name { font-weight: 700; font-size: 1.1rem; color: inherit; text-decoration: none; letter-spacing: -.01em; }
+.site-nav-link { color: var(--site-muted); text-decoration: none; margin-left: 1.25rem; }
+.site-nav-link:hover { color: var(--bs-body-color); }
+
+.site-footer { border-top: 1px solid var(--site-border); margin-top: 4rem; padding: 1.5rem 0 2.5rem; color: var(--site-muted); font-size: .9rem; }
+
+.page-title { font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.25rem); font-weight: 700; letter-spacing: -.02em; margin-bottom: .75rem; }
+.page-lead { font-size: 1.125rem; color: #343a40; max-width: 70ch; margin-bottom: 2rem; }
+h2 { font-size: 1.35rem; font-weight: 650; margin-top: 2.5rem; margin-bottom: 1rem; }
+h3 { font-size: 1.05rem; font-weight: 650; margin-top: 1.5rem; margin-bottom: .4rem; }
+section > p, .faq p { max-width: 75ch; }
+
+.filters { border: 1px solid var(--site-border); border-radius: .5rem; padding: 1rem 1.25rem; margin-bottom: 1.25rem; background: #fafbfc; }
+.filters-grid { display: grid; gap: .75rem 1rem; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); align-items: end; }
+.filters .form-label { font-size: .85rem; color: var(--site-muted); margin-bottom: .25rem; }
+.filters-check { padding-bottom: .4rem; }
+.filters-actions { display: flex; gap: .25rem; align-items: center; }
+.field-error { color: #b02a37; font-size: .85rem; margin-top: .25rem; }
+
+.result-count { color: var(--site-muted); font-size: .95rem; margin-bottom: .5rem; }
+
+.table-wrap { overflow-x: auto; margin-bottom: 1.5rem; }
+.table { --bs-table-hover-bg: #f3f6f9; font-size: .95rem; }
+.table > :not(caption) > * > * { border-bottom-color: var(--site-border); padding: .6rem .75rem; }
+.table thead th { font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; color: var(--site-muted); font-weight: 600; background: #fff; white-space: nowrap; }
+.table thead th a { color: inherit; text-decoration: none; }
+.table thead th a:hover { color: var(--bs-body-color); text-decoration: underline; }
+.table thead th[aria-sort="ascending"] a::after { content: " \2191"; }
+.table thead th[aria-sort="descending"] a::after { content: " \2193"; }
+.table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.table .unit { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.table-providers .provider-name { font-weight: 600; }
+.table-providers .provider-name a { text-decoration: none; }
+.table-providers .provider-name a:hover { text-decoration: underline; }
+@media (min-width: 992px) {
+  .table-wrap { overflow: visible; }
+  .table-providers thead th { position: sticky; top: 0; z-index: 1; box-shadow: inset 0 -1px 0 var(--site-border); }
+}
+
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: .4rem 1.5rem; max-width: 60rem; }
+.facts dt { font-weight: 600; color: var(--site-muted); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 575.98px) { .facts { grid-template-columns: 1fr; } .facts dd { margin-bottom: .5rem; } }
+
+.country-list { columns: 3 14rem; padding-left: 1.1rem; margin-top: .75rem; }
+details > summary { cursor: pointer; color: var(--site-accent); }
+.source-list { overflow-wrap: anywhere; }
+.breadcrumb { font-size: .9rem; margin-bottom: 1rem; }
+.pagination .page-link { color: var(--site-accent); }
+.pagination .active .page-link { background: var(--site-accent); border-color: var(--site-accent); color: #fff; }
+
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
+  outline: 3px solid #86b7fe; outline-offset: 2px; box-shadow: none;
+}

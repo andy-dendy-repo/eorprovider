@@ -1,0 +1,50 @@
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "EOR providers", "item": "https://eorprovider.com/" },
+        { "@type": "ListItem", "position": 2, "name": "{Name}", "item": "https://eorprovider.com/providers/{slug}" }
+      ]
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://eorprovider.com/providers/{slug}#org",
+      "name": "{Name}",
+      "alternateName": ["{Alias}"],
+      "url": "{Website}",
+      "foundingDate": "{FoundedYear}",
+      "address": { "@type": "PostalAddress", "addressCountry": "{HQ ISO-2}" }
+    },
+    {
+      "@type": "Service",
+      "name": "Employer of Record",
+      "serviceType": "Employer of Record",
+      "provider": { "@id": "https://eorprovider.com/providers/{slug}#org" },
+      "offers": {
+        "@type": "Offer",
+        "price": 0,
+        "priceCurrency": "USD",
+        "priceSpecification": {
+          "@type": "UnitPriceSpecification",
+          "price": 0,
+          "priceCurrency": "USD",
+          "unitText": "per employee per month",
+          "referenceQuantity": { "@type": "QuantitativeValue", "value": 1, "unitCode": "MON" }
+        },
+        "url": "{price SourceUrl}"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How much does {Name} cost?",
+          "acceptedAnswer": { "@type": "Answer", "text": "{the same sentence the page shows}" }
+        }
+      ]
+    }
+  ]
+}

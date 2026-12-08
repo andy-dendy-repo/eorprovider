@@ -18,3 +18,9 @@ metadata:
   **Why:** found 2026-12-08: `aliases_for("Papaya Global (EOR)")` emits "EOR", `"Hire Now Global"` emits "Global"; the importer had already run against prod.
   **How to apply:** any change to the importer, a new adapter, or alias matching in `UpsertSourceItemHandler`.
 - `deploy.yml` deploy job is gated by `github.event_name != 'pull_request'`; new secret steps belong in that job only.
+- Output cache key (VaryByQuery "*") is built from the PARSED query, so `/?` and `/?&` share the key of `/`. Any page output that branches on `Request.QueryString.HasValue` (e.g. noindex for filtered views) can poison the clean URL's cached copy. Branch on `Request.Query.Count` (same input as the key) and test `/?` then `/`. Paths are case-insensitive in the key too (`/providers/DEEL` can be served the cached `/providers/deel`).
+  **Why:** found 2026-12-08 in the Razor pages review: one request to `/?` made `/` serve `noindex` for 10 minutes (verified with curl).
+  **How to apply:** any cached page/endpoint whose output depends on the raw URL, headers or anything not in the cache key.
+- `Provider.UpdatedAt` is set to `now` on every import PUT, even `Unchanged` items, yet the public pages/sitemap present it as "date the data changed". Flag any new consumer of `UpdatedAt` as a change date until the import only bumps it on real changes.
+  **Why:** reported 2026-12-08 (Razor pages review).
+  **How to apply:** sitemap lastmod, "Data updated"/"Last updated" UI, llms.txt dates.
