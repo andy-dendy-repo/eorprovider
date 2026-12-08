@@ -30,30 +30,28 @@ python3 -I $S --source all --api https://eorprovider.com    # production
 - Before production, do a local trial: `ConnectionStrings__Default="Data Source=/tmp/x.db" Import__ApiKey=k dotnet run --project src/EorProvider.Api`,
   run `--source all` against it, then look for duplicates (same website host, names that differ only by suffix).
 
-## Sources (checked 2026-12-08)
+## Sources
 
-| Key | Site | Way in | Data |
-|---|---|---|---|
-| besteor | besteor.co | `/data/eor-providers.json` + `/data/eor-fees-by-country.json` (CC BY 4.0) | price with USD figure, fees/terms, countries, owned entities |
-| eorselect | eorselect.com | `/data/providers.csv` + profile `.md` mirror | website, HQ, founded, services, every plan |
-| eorcompass | eorcompass.com | `/eor/eor-pricing-index.csv` (also an MCP server at `/mcp`) | EOR + contractor price, coverage |
-| eoroverview | eoroverview.com | `/sitemap-markdown.xml` → `/providers/*.md` | website, HQ, countries, pricing table |
-| eordirectory | employerofrecord.directory | `/eor-sitemap.xml` → `/provider/*` HTML (slow, 30–60 s) | name, website, founded |
-| employerrecords | employerrecords.com | WordPress `/wp-json/wp/v2/products` + page JSON-LD | name, website |
-| eorreviewhub, eorlens, eorprices, employer-of-record-io, contractor-of-record | | sitemap or listing page → JSON-LD | name, website |
+`references/sources.md` lists every imported site (key, way in, what is taken), site quirks, and the sites that were
+checked and rejected, with the reason. Read it before adding a site, and add the new site there (both tables).
 
-eorhq.com was down ("back in early 2027"). eorreviewhub.com drops browser-like user agents over HTTP/2; urllib's
-plain agent over HTTP/1.1 works.
+Imported, in `ADAPTERS` order: besteor, eorselect, eorcompass, eoroverview, eordirectory, employerrecords,
+eorreviewhub, eorlens, eorprices, employer-of-record-io, contractor-of-record, compareor, employborderless,
+employsome, capterra.
 
 ## Add a new site
 
-1. Probe it: `/robots.txt`, `/llms.txt`, `/llms-full.txt`, `/sitemap.xml`, `/openapi.json`, `/mcp`, `/.well-known/mcp`,
+1. Check `references/sources.md` first: it may have been rejected already. Probe it: `/robots.txt`, `/llms.txt`, `/llms-full.txt`, `/sitemap.xml`, `/openapi.json`, `/mcp`, `/.well-known/mcp`,
    `/wp-json/`, and "append .md" Markdown mirrors. Prefer, in order: open dataset (JSON/CSV) > MCP/API > Markdown
    mirror > JSON-LD in HTML > visible HTML. Respect `Disallow` in robots.txt.
 2. Write an adapter function `def site(limit=None)` that yields `item(SOURCE, url, external_id, type, provider)` and
    register it in `ADAPTERS`. Order matters: the API keeps the first value for most scalars, so richer sources go first.
    For identity-only HTML sites, `generic_html(source, sitemap, url_pattern)` is usually enough.
 3. `--dry-run` with `--limit 5`, read the JSONL, then a local trial, then production.
+4. Record it in `references/sources.md` (imported table, plus any quirk) and in the adapter list above.
+
+Useful helpers: `reviewed_org(page)` (the provider a review page is about), `redirect_target(url)` (where a
+directory's "Visit website" redirect points, without following it), `generic_html(...)` (identity-only sites).
 
 ## Mapping rules (keep imports consistent)
 
@@ -77,5 +75,7 @@ plain agent over HTTP/1.1 works.
 - **Countries**: ISO alpha-2 via `country_code()` (names from the eorselect/besteor datasets); unknown names are dropped.
 - **Terms**: map the source's status words to `Charged | None | NotPublished | Offered | NotOffered`; keep the vendor's
   wording in `text` and its URL in `sourceUrl`.
-- **Ratings**: only with a platform (G2, Trustpilot, Capterra). Blended scores are not imported.
+- **Ratings**: only with a platform (G2, Trustpilot, Capterra), read from that platform's own page. A directory's own
+  score (Compareor Score, Employsome rating) or a blended score is not imported. The API keeps one rating per
+  platform per provider, so two products of one company on a platform must not both map to that company.
 - Never invent a value. Leave a field out rather than guess.
