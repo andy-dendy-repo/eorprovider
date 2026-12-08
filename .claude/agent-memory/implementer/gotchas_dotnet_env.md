@@ -11,5 +11,8 @@ metadata:
 - A non-null enum-as-string column added to an existing table gets `defaultValue: ""` in the generated migration, which fails to parse when reading old rows. Add `.HasDefaultValue(TheEnum.Unknown)` before generating.
 - Minimal API binds the body before endpoint filters run; to make an auth filter run before JSON parsing, take `HttpRequest` and `ReadFromJsonAsync` in the handler.
 - OpenAPI (.NET 10, Microsoft.OpenApi 2.x): types live in namespace `Microsoft.OpenApi` (no `.Models`). An endpoint-level `AddOpenApiOperationTransformer` with `new OpenApiSecuritySchemeReference(id, context.Document)` serializes fine even though the scheme is added by a document transformer (which runs later). Smoke-check with `curl localhost:5080/openapi/v1.json`.
+- EF Core SQLite cannot ORDER BY (or compare) `DateTimeOffset` columns (e.g. `Provider.UpdatedAt`): NotSupportedException at runtime, build is fine, in-memory unit tests pass. `.UtcTicks`/`.UtcDateTime` don't translate; `.ToString()` does (CAST to TEXT). Flag it when a plan sorts/filters by a DateTimeOffset.
+- `string.ToLower()` in EF predicates trips CA1304/CA1311/CA1862 (warnings = errors); culture overloads aren't translatable, so suppress with a scoped `#pragma` and a comment.
+- `[AsParameters]` record with `[FromQuery(Name = "camelName")]` on primary-ctor params binds and shows camelCase names in OpenAPI.
 
 **How to apply:** check these before schema changes, smoke runs and auth filters. Related: [[implementer-memory]]

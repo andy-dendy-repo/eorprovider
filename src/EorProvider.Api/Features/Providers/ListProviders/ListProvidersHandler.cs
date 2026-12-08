@@ -1,0 +1,55 @@
+using EorProvider.Api.Infrastructure.Database;
+using EorProvider.Api.Infrastructure.Database.Entities;
+using Microsoft.EntityFrameworkCore;
+
+namespace EorProvider.Api.Features.Providers.ListProviders;
+
+/// <summary>
+/// Runs a parsed <see cref="ListProvidersFilter"/> against the database and returns one page.
+/// Shared by the JSON endpoint and any page in this slice that lists providers.
+/// </summary>
+public static class ListProvidersHandler
+{
+    public static async Task<ProviderListResponse> HandleAsync(
+        AppDbContext db, ListProvidersFilter filter, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(db);
+        ArgumentNullException.ThrowIfNull(filter);
+
+        var filtered = ListProvidersQuery.Apply(db.Providers.AsNoTracking(), filter);
+        var total = await filtered.CountAsync(cancellationToken);
+
+        var ordered = ListProvidersSort.Apply(filtered, filter.Sort, db.SourceItems)
+            ?? throw new InvalidOperationException($"Sort '{filter.Sort}' passed validation but is unknown.");
+        var skip = (int)Math.Min((long)(filter.Page - 1) * filter.PageSize, int.MaxValue);
+
+        var rows = await ordered
+            .Skip(skip)
+            .Take(filter.PageSize)
+            .Select(p => new Row(
+                p.Id, p.Slug, p.Name, p.Website, p.BasePriceUsd, p.CountriesCovered, p.FoundedYear, p.HeadquartersCountry,
+                p.EntityModel, p.Services, p.OwnedEntities, db.SourceItems.Count(s => s.ProviderId == p.Id), p.UpdatedAt))
+            .ToListAsync(cancellationToken);
+
+        var items = rows.ConvertAll(r => new ProviderSummary(
+            r.Id, r.Slug, r.Name, r.Website, r.BasePriceUsd, r.CountriesCovered, r.FoundedYear, r.HeadquartersCountry,
+            r.EntityModel.ToString(), ListProvidersQuery.ServiceList(r.Services), r.OwnedEntities, r.SourceCount, r.UpdatedAt));
+
+        return new ProviderListResponse(items, filter.Page, filter.PageSize, total);
+    }
+
+    private sealed record Row(
+        int Id,
+        string? Slug,
+        string Name,
+        string? Website,
+        int? BasePriceUsd,
+        int? CountriesCovered,
+        int? FoundedYear,
+        string? HeadquartersCountry,
+        EntityModel EntityModel,
+        ProviderServices Services,
+        int? OwnedEntities,
+        int SourceCount,
+        DateTimeOffset UpdatedAt);
+}
