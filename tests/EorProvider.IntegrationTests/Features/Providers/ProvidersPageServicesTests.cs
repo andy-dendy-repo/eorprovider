@@ -24,7 +24,7 @@ public sealed partial class ProvidersPageServicesTests : IAsyncLifetime
                 Slug = "alpha-eor",
                 BasePriceUsd = 399,
                 EntityModel = EntityModel.OwnedEntities,
-                Services = [new() { ServiceId = ServiceSeed.Id("global-payroll") }, new() { ServiceId = ServiceSeed.Id("eor") }],
+                Services = [new() { ServiceId = ServiceSeed.Id("global-payroll") }, new() { ServiceId = ServiceSeed.Id("employer-of-record") }],
             },
             new Provider
             {
@@ -32,7 +32,7 @@ public sealed partial class ProvidersPageServicesTests : IAsyncLifetime
                 Slug = "beta-eor",
                 BasePriceUsd = 599,
                 EntityModel = EntityModel.Partner,
-                Services = [new() { ServiceId = ServiceSeed.Id("peo") }, new() { ServiceId = ServiceSeed.Id("eor") }],
+                Services = [new() { ServiceId = ServiceSeed.Id("peo") }, new() { ServiceId = ServiceSeed.Id("employer-of-record") }],
             },
             new Provider
             {
@@ -51,7 +51,7 @@ public sealed partial class ProvidersPageServicesTests : IAsyncLifetime
     {
         var html = await GetHtmlAsync("/");
 
-        ServiceCheckboxIds().Matches(html).Select(m => m.Groups[1].Value).ShouldBe(["eor", "global-payroll", "peo"]);
+        ServiceCheckboxIds().Matches(html).Select(m => m.Groups[1].Value).ShouldBe(["employer-of-record", "global-payroll", "peo"]);
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public sealed partial class ProvidersPageServicesTests : IAsyncLifetime
     {
         var html = await GetHtmlAsync("/");
 
-        html.ShouldContain("""<label class="form-check-label" for="f-service-eor">Employer of Record</label>""", Case.Sensitive);
+        html.ShouldContain("""<label class="form-check-label" for="f-service-employer-of-record">Employer of Record</label>""", Case.Sensitive);
         html.ShouldContain("""<label class="form-check-label" for="f-service-global-payroll">Global payroll</label>""", Case.Sensitive);
         html.ShouldContain("""<label class="form-check-label" for="f-service-peo">PEO</label>""", Case.Sensitive);
     }
@@ -69,7 +69,7 @@ public sealed partial class ProvidersPageServicesTests : IAsyncLifetime
     {
         var html = await GetHtmlAsync("/");
 
-        IsChecked(html, "eor").ShouldBeFalse();
+        IsChecked(html, "employer-of-record").ShouldBeFalse();
         IsChecked(html, "global-payroll").ShouldBeFalse();
         IsChecked(html, "peo").ShouldBeFalse();
     }
@@ -77,9 +77,9 @@ public sealed partial class ProvidersPageServicesTests : IAsyncLifetime
     [Fact]
     public async Task Get_RepeatedServiceKeys_ChecksThoseCheckboxes()
     {
-        var html = await GetHtmlAsync("/?service=eor&service=global-payroll");
+        var html = await GetHtmlAsync("/?service=employer-of-record&service=global-payroll");
 
-        IsChecked(html, "eor").ShouldBeTrue();
+        IsChecked(html, "employer-of-record").ShouldBeTrue();
         IsChecked(html, "global-payroll").ShouldBeTrue();
         IsChecked(html, "peo").ShouldBeFalse();
     }
@@ -91,7 +91,16 @@ public sealed partial class ProvidersPageServicesTests : IAsyncLifetime
 
         IsChecked(html, "global-payroll").ShouldBeTrue();
         IsChecked(html, "peo").ShouldBeTrue();
-        IsChecked(html, "eor").ShouldBeFalse();
+        IsChecked(html, "employer-of-record").ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Get_OldEorSlug_ChecksEmployerOfRecord()
+    {
+        var html = await GetHtmlAsync("/?service=eor");
+
+        IsChecked(html, "employer-of-record").ShouldBeTrue();
+        html.ShouldNotContain("f-service-eor\"");
     }
 
     [Fact]
@@ -99,7 +108,7 @@ public sealed partial class ProvidersPageServicesTests : IAsyncLifetime
     {
         var html = await GetHtmlAsync("/?service=hris");
 
-        ServiceCheckboxIds().Matches(html).Select(m => m.Groups[1].Value).ShouldBe(["eor", "global-payroll", "peo", "hris"]);
+        ServiceCheckboxIds().Matches(html).Select(m => m.Groups[1].Value).ShouldBe(["employer-of-record", "global-payroll", "peo", "hris"]);
         IsChecked(html, "hris").ShouldBeTrue();
         html.ShouldContain("0 providers match");
     }
@@ -116,7 +125,7 @@ public sealed partial class ProvidersPageServicesTests : IAsyncLifetime
     [Fact]
     public async Task Get_SeveralServices_ShowsOnlyProvidersWithAllOfThem()
     {
-        var table = Table(await GetHtmlAsync("/?service=eor&service=peo"));
+        var table = Table(await GetHtmlAsync("/?service=employer-of-record&service=peo"));
 
         table.ShouldContain("/providers/beta-eor");
         table.ShouldNotContain("/providers/alpha-eor");
@@ -131,7 +140,7 @@ public sealed partial class ProvidersPageServicesTests : IAsyncLifetime
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         html.ShouldContain("id=\"e-service\"");
-        html.ShouldContain("Use one or more of: eor, contractor-of-record");
+        html.ShouldContain("Use one or more of: employer-of-record, contractor-of-record");
         // fieldset and every checkbox point at the error text
         html.Split("aria-describedby=\"e-service\"").Length.ShouldBeGreaterThan(2);
         html.ShouldNotContain("<table");

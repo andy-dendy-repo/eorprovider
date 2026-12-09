@@ -10,7 +10,7 @@ public static class ServiceSeed
 
     public static IReadOnlyList<Row> All { get; } =
     [
-        new(1, "eor", "Employer of Record", 1),
+        new(1, "employer-of-record", "Employer of Record", 1),
         new(2, "contractor-of-record", "Contractor of record", 2),
         new(3, "contractor-management", "Contractor management", 3),
         new(4, "global-payroll", "Global payroll", 4),
@@ -24,10 +24,13 @@ public static class ServiceSeed
         new(12, "compliance", "Compliance & misclassification protection", 12),
     ];
 
-    /// <summary>Old <c>ProviderServices</c> flag names (API and import input before the table existed) → slug.</summary>
+    /// <summary>
+    /// Old input names still accepted → slug: the <c>ProviderServices</c> flag names (API and import input before the table existed)
+    /// and the slug <c>eor</c> (renamed to <c>employer-of-record</c> in #18).
+    /// </summary>
     public static IReadOnlyDictionary<string, string> LegacyAliases { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
-        ["Eor"] = "eor",
+        ["Eor"] = "employer-of-record",
         ["ContractorOfRecord"] = "contractor-of-record",
         ["ContractorManagement"] = "contractor-management",
         ["GlobalPayroll"] = "global-payroll",

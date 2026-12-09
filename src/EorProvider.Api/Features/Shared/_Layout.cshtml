@@ -1,3 +1,4 @@
+@using EorProvider.Api.Infrastructure.Database
 @inject SiteSettings Site
 @inject AnalyticsSettings Analytics
 @{
@@ -45,6 +46,7 @@
         <div class="container site-container d-flex align-items-center justify-content-between">
             <a class="site-name" href="/">@SiteSettings.SiteName</a>
             <nav aria-label="Main">
+                <a class="site-nav-link" href="@ServicePages.All[0].Path">Services</a>
                 <a class="site-nav-link" href="/developers">API &amp; MCP</a>
                 <a class="site-nav-link" href="/about">About</a>
             </nav>
@@ -55,6 +57,16 @@
     </main>
     <footer class="site-footer">
         <div class="container site-container">
+            <nav aria-label="Services" class="mb-1">
+                @for (var i = 0; i < ServicePages.All.Count; i++)
+                {
+                    if (i > 0)
+                    {
+                        <span aria-hidden="true">·</span>
+                    }
+                    <a href="@ServicePages.All[i].Path">@ServicePages.All[i].NavName providers</a>
+                }
+            </nav>
             <p class="mb-1">
                 <a href="/about">About</a>
                 <span aria-hidden="true">·</span>

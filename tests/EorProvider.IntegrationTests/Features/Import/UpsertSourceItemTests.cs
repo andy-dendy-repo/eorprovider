@@ -233,30 +233,30 @@ public sealed class UpsertSourceItemTests : IAsyncLifetime
     [Fact]
     public async Task Put_ServiceSlugsAndLegacyNames_StoresSeededServices()
     {
-        await PutOkAsync(Item(provider: Provider(services: ["global-payroll", "Eor", "VisaSponsorship", "HRIS", "eor"])));
+        await PutOkAsync(Item(provider: Provider(services: ["global-payroll", "Eor", "VisaSponsorship", "HRIS", "eor", "employer-of-record"])));
 
-        (await StoredServicesAsync()).ShouldBe(["eor", "global-payroll", "visa-immigration", "hris"]);
+        (await StoredServicesAsync()).ShouldBe(["employer-of-record", "global-payroll", "visa-immigration", "hris"]);
     }
 
     [Fact]
     public async Task Put_LaterPostWithOtherServices_AddsWithoutRemoving()
     {
-        await PutOkAsync(Item(provider: Provider(services: ["eor", "peo"])));
+        await PutOkAsync(Item(provider: Provider(services: ["employer-of-record", "peo"])));
 
         await PutOkAsync(Item("eorselect", "https://eorselect.example/deel", Provider(services: ["hris", "peo"])));
 
-        (await StoredServicesAsync()).ShouldBe(["eor", "peo", "hris"]);
+        (await StoredServicesAsync()).ShouldBe(["employer-of-record", "peo", "hris"]);
     }
 
     [Fact]
     public async Task Put_ChangedPayloadWithFewerServices_KeepsEarlierServices()
     {
-        await PutOkAsync(Item(provider: Provider(services: ["eor", "peo"])));
+        await PutOkAsync(Item(provider: Provider(services: ["employer-of-record", "peo"])));
 
-        var second = await PutOkAsync(Item(provider: Provider(services: ["eor"])));
+        var second = await PutOkAsync(Item(provider: Provider(services: ["employer-of-record"])));
 
         second.Status.ShouldBe("changed");
-        (await StoredServicesAsync()).ShouldBe(["eor", "peo"]);
+        (await StoredServicesAsync()).ShouldBe(["employer-of-record", "peo"]);
     }
 
     [Fact]
@@ -265,12 +265,12 @@ public sealed class UpsertSourceItemTests : IAsyncLifetime
         await _factory.SeedAsync(db => db.Providers.Add(new Provider
         {
             Name = "Deel",
-            Services = [new() { ServiceId = ServiceSeed.Id("compliance") }, new() { ServiceId = ServiceSeed.Id("eor") }],
+            Services = [new() { ServiceId = ServiceSeed.Id("compliance") }, new() { ServiceId = ServiceSeed.Id("employer-of-record") }],
         }));
 
         await PutOkAsync(Item(provider: Provider(services: ["Eor", "GlobalPayroll"])));
 
-        (await StoredServicesAsync()).ShouldBe(["eor", "global-payroll", "compliance"]);
+        (await StoredServicesAsync()).ShouldBe(["employer-of-record", "global-payroll", "compliance"]);
     }
 
     [Fact]
@@ -297,7 +297,7 @@ public sealed class UpsertSourceItemTests : IAsyncLifetime
     public async Task Put_UnknownService_Returns400AtItsIndexAndWritesNothing()
     {
         var response = await Client().PutAsJsonAsync(
-            ItemsUri, Item(provider: Provider(services: ["eor", "payroll"])), TestContext.Current.CancellationToken);
+            ItemsUri, Item(provider: Provider(services: ["employer-of-record", "payroll"])), TestContext.Current.CancellationToken);
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await Errors(response)).Keys.ShouldBe(["provider.services[1]"]);
@@ -311,7 +311,7 @@ public sealed class UpsertSourceItemTests : IAsyncLifetime
         var response = await Client().PutAsJsonAsync(
             ItemsUri, Item(provider: Provider(services: ["payroll"])), TestContext.Current.CancellationToken);
 
-        (await Errors(response))["provider.services[0]"].ShouldHaveSingleItem().ShouldContain("eor, contractor-of-record", Case.Sensitive);
+        (await Errors(response))["provider.services[0]"].ShouldHaveSingleItem().ShouldContain("employer-of-record, contractor-of-record", Case.Sensitive);
     }
 
     // ---- provider matching ----

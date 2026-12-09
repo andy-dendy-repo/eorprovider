@@ -24,7 +24,15 @@ metadata:
 - Repeated query keys (`service=a&service=b`) reach a minimal-API `string?` param (and `Request.Query[key].ToString()`) joined with commas: comma-list parsers handle them with no `string[]` change, so the OpenAPI shape stays the same.
 - Replacing a column with a table without losing data: (a) keep the old column mapped via a temp property `.HasColumnName("Old")` → generate; (b) empty migration + `migrationBuilder.Sql` copy (and a reverse Down); (c) drop the property → generate. EF SQLite `DropColumn` kept child FK rows (no cascade). Verify Up and Down with `dotnet ef database update <Name> --connection "Data Source=/tmp/x.db"` on rows inserted at main's schema.
 - The import content hash covers the *normalized* payload: changing normalization (e.g. service names → slugs) makes every item `changed` on the next import (new versions, `UpdatedAt` bump). Flag it.
-- `pgrep -f EorProvider.Api` matches the Bash tool's own command line; check the port with `ss -ltnp | grep 5080` instead.
+- `pgrep -f EorProvider.Api` matches the Bash tool's own command line, and `ss` is not installed: check the port with `curl -s localhost:5080/health` (loop until it fails before starting a new run).
 - Page smoke runs: the dev DB has no providers. Copy it to /tmp, insert a `Providers` row + child rows with python3 sqlite3 (enum columns are strings of the enum names, e.g. `ContractorManagement`, not `Contractor`; a bad name 500s the page), then `dotnet run` with `ConnectionStrings__Default`. A previous `timeout N dotnet run` still holding 5080 makes the new one fail to bind silently in the background; wait for it to exit.
+
+- Changing a value in a `HasData` seed (e.g. `ServiceSeed` slug) makes `migrations add` generate an `UpdateData` migration: no hand-written `Sql` needed.
+- `ServiceSeed.LegacyAliases` (and similar maps) are `OrdinalIgnoreCase`: adding `["eor"]` next to `["Eor"]` throws a duplicate-key error at type init.
+- ArchTests forbid Domain entity classes in `Infrastructure` outside `Infrastructure.Database` (only `Web.SiteData` is a listed exception): shared queries/predicates over entities go in `Infrastructure/Database`.
+- Don't name a slice type `ServiceProvider`: clashes with `Microsoft.Extensions.DependencyInjection.ServiceProvider` from the Web SDK implicit usings.
+- Consistency (geo-seo rule 8): anywhere an EOR price per employee-month is shown (service page, summaries, llms.txt), use `Provider.BasePriceUsd`, never recompute from `ProviderPrices`; rows only supply as-stated text/date. Seed providers may have a BasePriceUsd and no price rows.
+- Length-bounded copy (meta description 120-160): brute-force all slugs x stats shapes (counts 1..999, prices $1..$99,999, singular/plural) in a throwaway python port before claiming the bound holds; gaps appear where one candidate is just under 120 and the next over 160.
+- Thin-page guards count only providers whose own page is indexable (`SiteData.IsIndexable`), while lists still show all slugged providers (user-approved review fix, #18). `Infrastructure.Database` may reference `Infrastructure.Web.SiteData` (no arch rule against it).
 
 **How to apply:** check these before schema changes, smoke runs and auth filters. Related: [[implementer-memory]]

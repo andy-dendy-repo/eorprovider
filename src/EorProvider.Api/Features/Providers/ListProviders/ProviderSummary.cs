@@ -4,7 +4,7 @@ namespace EorProvider.Api.Features.Providers.ListProviders;
 /// <param name="HeadquartersCountry">ISO 3166-1 alpha-2.</param>
 /// <param name="HeadquartersCountryName">English name of <paramref name="HeadquartersCountry"/>.</param>
 /// <param name="EntityModel">Name of the provider's entity model, e.g. <c>OwnedEntities</c>.</param>
-/// <param name="Services">Service slugs in display order, e.g. <c>["eor", "global-payroll"]</c>.</param>
+/// <param name="Services">Service slugs in display order, e.g. <c>["employer-of-record", "global-payroll"]</c>.</param>
 /// <param name="SourceCount">Number of imported source items matched to this provider.</param>
 public sealed record ProviderSummary(
     int Id,

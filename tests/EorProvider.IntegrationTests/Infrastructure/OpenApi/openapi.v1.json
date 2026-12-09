@@ -302,7 +302,7 @@
                         "items": {
                           "type": "string"
                         },
-                        "description": "Service slugs, e.g. [\"eor\", \"global-payroll\"]; old names such as GlobalPayroll are accepted. Merged with the provider's services."
+                        "description": "Service slugs, e.g. [\"employer-of-record\", \"global-payroll\"]; old names such as GlobalPayroll or eor are accepted. Merged with the provider's services."
                       },
                       "countriesCovered": {
                         "pattern": "^-?(?:0|[1-9]\\d*)$",

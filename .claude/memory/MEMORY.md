@@ -7,3 +7,4 @@ Short, durable facts and decisions confirmed by the user. One line each; edit ra
 - Prefer minimal solutions: no extra layers, projects or packages without a reason.
 - Data migrations: a separate, EF-generated empty migration may contain only `migrationBuilder.Sql(...)` (approved for #16); generated schema migrations stay untouched.
 - Services are a seeded `Services` table (`ServiceSeed`); APIs use slugs, legacy enum names are accepted as input aliases.
+- EOR service slug is `employer-of-record` (renamed in #18); `eor` stays an input alias (API, `/?service=eor`, import) and `/services/eor` 301s.

@@ -1,0 +1,95 @@
+@page "/services/{slug:regex(^[a-z0-9]+(-[a-z0-9]+)*$)}"
+@using System.Globalization
+@using EorProvider.Api.Features.Services.GetService
+@model ServicePageModel
+@{
+    var d = Model.Details;
+    var text = Model.Text;
+    var inv = CultureInfo.InvariantCulture;
+    var count = d.Stats.ProviderCount;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/">EOR providers</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@d.Page.NavName</li>
+    </ol>
+</nav>
+
+<h1 class="page-title">@text.Heading</h1>
+<p class="lead page-lead">@Model.Lead</p>
+<p>@text.Definition</p>
+
+<section aria-labelledby="providers">
+    <h2 id="providers">@text.TitleName by published price</h2>
+    @if (count == 0)
+    {
+        <p>No provider in our directory lists @text.Name yet.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table table-hover align-middle table-providers">
+                <caption>@count.ToString(inv) @(count == 1 ? "provider" : "providers") listing @text.Name, by lowest published global price @text.Unit (USD), then name</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Provider</th>
+                        <th scope="col" class="num">From <span class="unit">(USD @text.Unit)</span></th>
+                        <th scope="col">As stated</th>
+                        <th scope="col" class="num">Countries covered</th>
+                        <th scope="col">Entity model</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in d.Providers)
+                    {
+                        <tr>
+                            <th scope="row" class="provider-name"><a href="/providers/@p.Slug">@p.Name</a></th>
+                            <td class="num">@ServiceCopy.Price(p.PriceUsd)</td>
+                            <td>
+                                @if (p.PriceUsd is null)
+                                {
+                                    @:—
+                                }
+                                else if (p.PriceCheckedOn is { } priceChecked && p.PriceAsStated is { } asStated)
+                                {
+                                    <text>@asStated (checked <time datetime="@Display.IsoDate(priceChecked)">@Display.Date(priceChecked)</time>)</text>
+                                }
+                                else if (p.PriceCheckedOn is { } checkedOnly)
+                                {
+                                    <text>Checked <time datetime="@Display.IsoDate(checkedOnly)">@Display.Date(checkedOnly)</time></text>
+                                }
+                                else
+                                {
+                                    @(p.PriceAsStated ?? "—")
+                                }
+                            </td>
+                            <td class="num">@(p.CountriesCovered?.ToString(inv) ?? "Not published")</td>
+                            <td>@(Display.EntityModelLabel(p.EntityModel) ?? "Not published")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    <p><a href="@Model.ListingPath">Compare all @(count == 0 ? string.Empty : count.ToString(inv) + " ")@text.Name providers in the full table</a> with filters for country, price and entity model.</p>
+</section>
+
+<section aria-labelledby="when">
+    <h2 id="when">@text.WhenQuestion</h2>
+    <p>@text.WhenToUse</p>
+</section>
+
+<section class="faq" aria-labelledby="faq">
+    <h2 id="faq">Questions about @text.Name</h2>
+    @foreach (var entry in Model.Faq)
+    {
+        <h3>@entry.Question</h3>
+        <p>@entry.Answer</p>
+    }
+</section>
+
+@if (d.Stats.DataDate is { } checkedOn)
+{
+    <p>Data checked <time datetime="@Display.IsoDate(checkedOn)">@Display.Date(checkedOn)</time>.</p>
+}

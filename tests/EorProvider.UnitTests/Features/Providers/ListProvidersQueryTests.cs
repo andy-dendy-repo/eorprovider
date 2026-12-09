@@ -139,9 +139,9 @@ public sealed class ListProvidersQueryTests
     [Fact]
     public void Parse_Services_CombinesFlagsCaseInsensitively()
     {
-        var filter = ParseOk(Empty with { Service = "eor, GLOBALPAYROLL,,eor" });
+        var filter = ParseOk(Empty with { Service = "employer-of-record, GLOBALPAYROLL,,employer-of-record" });
 
-        filter.Services.ShouldBe(["eor", "global-payroll"]);
+        filter.Services.ShouldBe(["employer-of-record", "global-payroll"]);
     }
 
     [Theory]
@@ -165,22 +165,24 @@ public sealed class ListProvidersQueryTests
     [Fact]
     public void Parse_ServiceSlugs_ReturnsSlugsInInputOrder()
     {
-        var filter = ParseOk(Empty with { Service = "peo,eor" });
+        var filter = ParseOk(Empty with { Service = "peo,employer-of-record" });
 
-        filter.Services.ShouldBe(["peo", "eor"]);
+        filter.Services.ShouldBe(["peo", "employer-of-record"]);
     }
 
     [Fact]
     public void Parse_RepeatedServiceKeysJoinedWithCommas_ReturnsEverySlug()
     {
-        // ASP.NET Core binds service=eor&service=global-payroll to a string as "eor,global-payroll".
-        var filter = ParseOk(Empty with { Service = "eor,global-payroll" });
+        // ASP.NET Core binds service=employer-of-record&service=global-payroll to a string as "employer-of-record,global-payroll".
+        var filter = ParseOk(Empty with { Service = "employer-of-record,global-payroll" });
 
-        filter.Services.ShouldBe(["eor", "global-payroll"]);
+        filter.Services.ShouldBe(["employer-of-record", "global-payroll"]);
     }
 
     [Theory]
-    [InlineData("Eor", "eor")]
+    [InlineData("Eor", "employer-of-record")]
+    [InlineData("eor", "employer-of-record")]
+    [InlineData("EOR", "employer-of-record")]
     [InlineData("ContractorOfRecord", "contractor-of-record")]
     [InlineData("ContractorManagement", "contractor-management")]
     [InlineData("GlobalPayroll", "global-payroll")]
@@ -191,7 +193,7 @@ public sealed class ListProvidersQueryTests
         ParseOk(Empty with { Service = service }).Services.ShouldBe([expected]);
 
     [Theory]
-    [InlineData("EOR")]
+    [InlineData("Employer-Of-Record")]
     [InlineData("Global-Payroll")]
     [InlineData(" HRIS ")]
     public void Parse_SlugInAnyCase_ReturnsLowerCaseSlug(string service) =>
@@ -207,7 +209,7 @@ public sealed class ListProvidersQueryTests
 
     [Fact]
     public void Parse_OneUnknownAmongValidServices_ReturnsErrorUnderService() =>
-        ParseErrors(Empty with { Service = "eor,payroll" }).Keys.ShouldBe(["service"]);
+        ParseErrors(Empty with { Service = "employer-of-record,payroll" }).Keys.ShouldBe(["service"]);
 
     [Fact]
     public void Parse_BlankService_ReturnsNoServiceFilter() =>

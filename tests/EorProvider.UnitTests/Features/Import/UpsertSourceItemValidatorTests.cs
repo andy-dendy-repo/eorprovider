@@ -109,7 +109,7 @@ public sealed class UpsertSourceItemValidatorTests
     public void Validate_EnumNamesInAnyCase_ReturnsCanonicalNamesAndServiceSlugs()
     {
         var request = Request(
-            Provider(services: ["eor", "PEO", "Eor"], prices: [Price(service: "eOr", status: "published")]),
+            Provider(services: ["employer-of-record", "PEO", "Eor"], prices: [Price(service: "eOr", status: "published")]),
             type: "providerprofile");
 
         var (normalized, _) = Validate(request);
@@ -117,7 +117,7 @@ public sealed class UpsertSourceItemValidatorTests
         normalized.ShouldNotBeNull();
         normalized.Type.ShouldBe("ProviderProfile");
         var provider = normalized.Provider.ShouldNotBeNull();
-        provider.Services.ShouldBe(["eor", "peo"]);
+        provider.Services.ShouldBe(["employer-of-record", "peo"]);
         provider.Prices.ShouldNotBeNull()[0].Service.ShouldBe("Eor");
         provider.Prices[0].Status.ShouldBe("Published");
         provider.Prices[0].Period.ShouldBe("PerEmployeeMonth");
@@ -140,10 +140,10 @@ public sealed class UpsertSourceItemValidatorTests
     [Fact]
     public void Validate_ServiceSlugsAndLegacyNames_NormalizesToDistinctSlugs()
     {
-        var (normalized, errors) = Validate(Request(Provider(services: ["global-payroll", "GlobalPayroll", " VisaSponsorship ", "HRIS", "eor"])));
+        var (normalized, errors) = Validate(Request(Provider(services: ["global-payroll", "GlobalPayroll", " VisaSponsorship ", "HRIS", "eor", "employer-of-record"])));
 
         errors.ShouldBeEmpty();
-        normalized.ShouldNotBeNull().Provider.ShouldNotBeNull().Services.ShouldBe(["global-payroll", "visa-immigration", "hris", "eor"]);
+        normalized.ShouldNotBeNull().Provider.ShouldNotBeNull().Services.ShouldBe(["global-payroll", "visa-immigration", "hris", "employer-of-record"]);
     }
 
     [Theory]
@@ -151,7 +151,7 @@ public sealed class UpsertSourceItemValidatorTests
     [InlineData("   ")]
     public void Validate_BlankService_ReturnsRequiredErrorAtItsIndex(string service)
     {
-        var (normalized, errors) = Validate(Request(Provider(services: ["eor", service])));
+        var (normalized, errors) = Validate(Request(Provider(services: ["employer-of-record", service])));
 
         normalized.ShouldBeNull();
         errors["provider.services[1]"].ShouldBe(["Required."]);

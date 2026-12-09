@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EorProvider.Api.Features.Seo.LlmsTxt;
 
-/// <summary>GET /llms.txt: site summary with headline numbers, citation note, key pages and one line per indexable provider.</summary>
+/// <summary>GET /llms.txt: site summary with headline numbers, citation note, key pages, service pages and one line per indexable provider.</summary>
 public static class LlmsTxtEndpoint
 {
     public static IEndpointRouteBuilder MapLlmsTxt(this IEndpointRouteBuilder app)
@@ -27,14 +27,20 @@ public static class LlmsTxtEndpoint
             .Select(p => new LlmsProvider(p.Slug!, p.Name, p.BasePriceUsd, p.CountriesCovered, p.EntityModel))
             .ToListAsync(cancellationToken);
 
-        return TypedResults.Text(Build(site, stats, providers), "text/plain", Encoding.UTF8);
+        var services = await ServicePages.LoadSummariesAsync(db, cancellationToken);
+
+        return TypedResults.Text(Build(site, stats, providers, services), "text/plain", Encoding.UTF8);
     }
 
-    public static string Build(SiteSettings site, SiteStats stats, IReadOnlyList<LlmsProvider> providers)
+    /// <param name="services">Service page summaries; only indexable ones (<see cref="ServicePageSummary.IsIndexable"/>) are listed.</param>
+    public static string Build(
+        SiteSettings site, SiteStats stats, IReadOnlyList<LlmsProvider> providers, IReadOnlyList<ServicePageSummary> services)
     {
         ArgumentNullException.ThrowIfNull(site);
         ArgumentNullException.ThrowIfNull(stats);
         ArgumentNullException.ThrowIfNull(providers);
+        ArgumentNullException.ThrowIfNull(services);
+        var servicePages = services.Where(s => s.IsIndexable).ToList();
         var inv = CultureInfo.InvariantCulture;
         var text = new StringBuilder();
 
@@ -64,6 +70,15 @@ public static class LlmsTxtEndpoint
         text.Append(inv, $"- [API and MCP server]({site.Absolute("/developers")}): public read-only MCP server at {site.Absolute("/mcp")} (Streamable HTTP, no auth) and JSON API\n");
         text.Append(inv, $"- [JSON API]({site.Absolute("/api/providers")}): the same data as JSON\n");
 
+        if (servicePages.Count > 0)
+        {
+            text.Append("\n## Services\n\n");
+            foreach (var service in servicePages)
+            {
+                text.Append(inv, $"- [{service.Page.NavName} providers]({site.Absolute(service.Page.Path)}): {ServiceLine(service)}\n");
+            }
+        }
+
         if (providers.Count > 0)
         {
             text.Append("\n## Providers\n\n");
@@ -74,6 +89,15 @@ public static class LlmsTxtEndpoint
         }
 
         return text.ToString();
+    }
+
+    private static string ServiceLine(ServicePageSummary service)
+    {
+        var count = service.ProviderCount.ToString(CultureInfo.InvariantCulture) + (service.ProviderCount == 1 ? " provider" : " providers");
+        var unit = service.Page.PricePeriod == PricePeriod.PerContractorMonth ? "contractor" : "employee";
+        return service.MinPriceUsd is { } from
+            ? $"{count}, published prices from {Display.Usd(from)}/{unit}/month"
+            : $"{count}, prices not published";
     }
 
     private static string Line(LlmsProvider p)

@@ -127,7 +127,7 @@ public sealed class ListProvidersToolTests : IAsyncLifetime
         var thin = items.Single(i => Str(i, "slug") == "thin-co");
 
         Str(alpha, "entityModel").ShouldBe("OwnedEntities");
-        alpha.GetProperty("services").EnumerateArray().Select(s => s.GetString()).ShouldBe(["eor"]);
+        alpha.GetProperty("services").EnumerateArray().Select(s => s.GetString()).ShouldBe(["employer-of-record"]);
         alpha.GetProperty("basePriceUsd").GetInt32().ShouldBe(399);
         thin.GetProperty("basePriceUsd").ValueKind.ShouldBe(JsonValueKind.Null);
     }
@@ -148,7 +148,7 @@ public sealed class ListProvidersToolTests : IAsyncLifetime
     {
         var error = Mcp.Error(await Mcp.CallAsync(_client, Search, Arguments("""{"services":["Payroll"]}""")));
 
-        error.ShouldContain("services: Use one or more of: eor, contractor-of-record, contractor-management, global-payroll, peo, visa-immigration, benefits-administration, background-checks, equipment, relocation, hris, compliance.", Case.Sensitive);
+        error.ShouldContain("services: Use one or more of: employer-of-record, contractor-of-record, contractor-management, global-payroll, peo, visa-immigration, benefits-administration, background-checks, equipment, relocation, hris, compliance.", Case.Sensitive);
     }
 
     [Fact]

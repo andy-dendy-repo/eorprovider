@@ -53,7 +53,7 @@ public sealed class EditProviderPageTests : IAsyncLifetime
         gamma.HeadquartersCountry.ShouldBe("DE");
         gamma.EntityModel.ShouldBe(EntityModel.Hybrid);
         (await _factory.QueryAsync(db => db.ProviderServices.Where(ps => ps.ProviderId == gamma.Id).Select(ps => ps.Service!.Slug).ToListAsync()))
-            .ShouldBe(["eor", "global-payroll"], ignoreOrder: true);
+            .ShouldBe(["employer-of-record", "global-payroll"], ignoreOrder: true);
         gamma.OwnedEntities.ShouldBe(12);
         gamma.UpdatedAt.ShouldBeGreaterThan(DateTimeOffset.UtcNow.AddMinutes(-5));
     }
@@ -153,7 +153,7 @@ public sealed class EditProviderPageTests : IAsyncLifetime
         html.ShouldContain("value=\"399\"", Case.Sensitive);
         html.ShouldContain("<option value=\"US\" selected=\"selected\">", Case.Sensitive);
         html.ShouldContain("<option value=\"OwnedEntities\" selected=\"selected\">", Case.Sensitive);
-        Regex.IsMatch(html, "id=\"service-eor\"[^>]*checked=\"checked\"").ShouldBeTrue("EOR service is not checked");
+        Regex.IsMatch(html, "id=\"service-employer-of-record\"[^>]*checked=\"checked\"").ShouldBeTrue("EOR service is not checked");
         Regex.IsMatch(html, "id=\"service-peo\"[^>]*checked").ShouldBeFalse("PEO service is checked");
         html.ShouldContain("Save changes");
         html.ShouldContain("href=\"/providers/alpha-eor\"", Case.Sensitive);
@@ -196,11 +196,11 @@ public sealed class EditProviderPageTests : IAsyncLifetime
     [Fact]
     public async Task Post_ExistingSameServices_KeepsThem()
     {
-        var fields = Gamma(name: "Alpha EOR", slug: "alpha-eor").Where(f => f.Key != "Form.Services").Append(new("Form.Services", "eor")).ToList();
+        var fields = Gamma(name: "Alpha EOR", slug: "alpha-eor").Where(f => f.Key != "Form.Services").Append(new("Form.Services", "employer-of-record")).ToList();
 
         (await PostAsync($"providers/{_alphaId}", fields)).StatusCode.ShouldBe(HttpStatusCode.Redirect);
 
-        (await ServiceSlugsAsync(_alphaId)).ShouldBe(["eor"]);
+        (await ServiceSlugsAsync(_alphaId)).ShouldBe(["employer-of-record"]);
     }
 
     [Fact]
@@ -221,7 +221,7 @@ public sealed class EditProviderPageTests : IAsyncLifetime
         await PostAsync($"providers/{_alphaId}", fields);
 
         var betaId = await _factory.QueryAsync(db => db.Providers.Where(p => p.Slug == "beta-eor").Select(p => p.Id).SingleAsync());
-        (await ServiceSlugsAsync(betaId)).ShouldBe(["eor"]);
+        (await ServiceSlugsAsync(betaId)).ShouldBe(["employer-of-record"]);
     }
 
     [Fact]
@@ -427,7 +427,7 @@ public sealed class EditProviderPageTests : IAsyncLifetime
         var response = await PostAsync($"providers/{_alphaId}", fields);
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        (await ServiceSlugsAsync(_alphaId)).ShouldBe(["eor"]);
+        (await ServiceSlugsAsync(_alphaId)).ShouldBe(["employer-of-record"]);
     }
 
     [Fact]
@@ -519,7 +519,7 @@ public sealed class EditProviderPageTests : IAsyncLifetime
         new("Form.FoundedYear", "2019"),
         new("Form.HeadquartersCountry", country),
         new("Form.EntityModel", "Hybrid"),
-        new("Form.Services", "eor"),
+        new("Form.Services", "employer-of-record"),
         new("Form.Services", "global-payroll"),
         new("Form.OwnedEntities", "12"),
     ];

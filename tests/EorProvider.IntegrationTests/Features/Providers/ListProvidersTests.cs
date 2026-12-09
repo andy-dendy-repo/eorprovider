@@ -32,7 +32,7 @@ public sealed class ListProvidersTests : IAsyncLifetime
                 FoundedYear = 2012,
                 HeadquartersCountry = "US",
                 EntityModel = EntityModel.OwnedEntities,
-                Services = [new() { ServiceId = ServiceSeed.Id("global-payroll") }, new() { ServiceId = ServiceSeed.Id("eor") }],
+                Services = [new() { ServiceId = ServiceSeed.Id("global-payroll") }, new() { ServiceId = ServiceSeed.Id("employer-of-record") }],
                 OwnedEntities = 50,
                 UpdatedAt = new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero),
                 Aliases = [new ProviderAlias { Alias = "alpha global" }],
@@ -50,7 +50,7 @@ public sealed class ListProvidersTests : IAsyncLifetime
                 CountriesCovered = 150,
                 FoundedYear = 2019,
                 EntityModel = EntityModel.Partner,
-                Services = [new() { ServiceId = ServiceSeed.Id("eor") }, new() { ServiceId = ServiceSeed.Id("contractor-of-record") }],
+                Services = [new() { ServiceId = ServiceSeed.Id("employer-of-record") }, new() { ServiceId = ServiceSeed.Id("contractor-of-record") }],
                 Countries =
                 [
                     new ProviderCountry { CountryCode = "US", Coverage = CountryCoverage.Partner },
@@ -110,7 +110,7 @@ public sealed class ListProvidersTests : IAsyncLifetime
         alpha.FoundedYear.ShouldBe(2012);
         alpha.HeadquartersCountry.ShouldBe("US");
         alpha.EntityModel.ShouldBe("OwnedEntities");
-        alpha.Services.ShouldBe(["eor", "global-payroll"]);
+        alpha.Services.ShouldBe(["employer-of-record", "global-payroll"]);
         alpha.OwnedEntities.ShouldBe(50);
         alpha.SourceCount.ShouldBe(1);
         alpha.UpdatedAt.ShouldBe(new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero));
@@ -129,7 +129,7 @@ public sealed class ListProvidersTests : IAsyncLifetime
         root.GetProperty("pageSize").GetInt32().ShouldBe(50);
         var item = root.GetProperty("items").EnumerateArray().ShouldHaveSingleItem();
         item.GetProperty("entityModel").GetString().ShouldBe("Partner");
-        item.GetProperty("services").EnumerateArray().Select(s => s.GetString()).ShouldBe(["eor", "contractor-of-record"]);
+        item.GetProperty("services").EnumerateArray().Select(s => s.GetString()).ShouldBe(["employer-of-record", "contractor-of-record"]);
         item.GetProperty("sourceCount").GetInt32().ShouldBe(3);
     }
 
@@ -185,15 +185,15 @@ public sealed class ListProvidersTests : IAsyncLifetime
     [InlineData("country=DE,GB&ownedEntity=true", new[] { "Beta EOR" })]
     [InlineData("country=GB&ownedEntity=false", new[] { "Beta EOR", "Gamma Payroll" })]
     [InlineData("service=GlobalPayroll", new[] { "Alpha EOR", "Gamma Payroll" })]
-    [InlineData("service=eor,globalpayroll", new[] { "Alpha EOR" })]
+    [InlineData("service=employer-of-record,globalpayroll", new[] { "Alpha EOR" })]
     [InlineData("service=Peo", new string[0])]
     [InlineData("service=global-payroll", new[] { "Alpha EOR", "Gamma Payroll" })]
-    [InlineData("service=eor&service=global-payroll", new[] { "Alpha EOR" })]
-    [InlineData("service=eor&service=contractor-of-record", new[] { "Beta EOR" })]
+    [InlineData("service=employer-of-record&service=global-payroll", new[] { "Alpha EOR" })]
+    [InlineData("service=employer-of-record&service=contractor-of-record", new[] { "Beta EOR" })]
     [InlineData("service=EOR&service=Contractor-Of-Record", new[] { "Beta EOR" })]
-    [InlineData("service=eor,ContractorOfRecord", new[] { "Beta EOR" })]
-    [InlineData("service=eor&service=global-payroll,contractor-of-record", new string[0])]
-    [InlineData("service=eor&service=Eor&service=EOR", new[] { "Alpha EOR", "Beta EOR" })]
+    [InlineData("service=employer-of-record,ContractorOfRecord", new[] { "Beta EOR" })]
+    [InlineData("service=employer-of-record&service=global-payroll,contractor-of-record", new string[0])]
+    [InlineData("service=employer-of-record&service=Eor&service=EOR", new[] { "Alpha EOR", "Beta EOR" })]
     [InlineData("service=GlobalPayroll&service=global-payroll", new[] { "Alpha EOR", "Gamma Payroll" })]
     [InlineData("service=hris", new string[0])]
     [InlineData("service=VisaSponsorship", new string[0])]
@@ -282,8 +282,8 @@ public sealed class ListProvidersTests : IAsyncLifetime
     [InlineData("service=None", "service")]
     [InlineData("service=1", "service")]
     [InlineData("service=payroll", "service")]
-    [InlineData("service=eor&service=payroll", "service")]
-    [InlineData("service=eor,payroll", "service")]
+    [InlineData("service=employer-of-record&service=payroll", "service")]
+    [InlineData("service=employer-of-record,payroll", "service")]
     [InlineData("entityModel=1", "entityModel")]
     [InlineData("minPrice=-1", "minPrice")]
     [InlineData("minPrice=500&maxPrice=100", "minPrice")]
@@ -316,7 +316,7 @@ public sealed class ListProvidersTests : IAsyncLifetime
         // Alpha's rows were inserted as global-payroll then eor; eor has the lower SortOrder.
         var alpha = (await GetListAsync("/api/providers?q=alpha")).Items.ShouldHaveSingleItem();
 
-        alpha.Services.ShouldBe(["eor", "global-payroll"]);
+        alpha.Services.ShouldBe(["employer-of-record", "global-payroll"]);
     }
 
     [Fact]

@@ -51,7 +51,7 @@ public sealed class GetProviderTests : IAsyncLifetime
         details.BasePriceCheckedOn.ShouldBe(new DateOnly(2026, 10, 15));
         details.BasePriceSourceUrl.ShouldBe("https://alpha.example/pricing");
         details.EntityModel.ShouldBe("OwnedEntities");
-        details.Services.ShouldBe(["eor"]);
+        details.Services.ShouldBe(["employer-of-record"]);
         details.Aliases.ShouldBe(["alpha global"]);
         details.Terms.ShouldHaveSingleItem().Kind.ShouldBe("Deposit");
         details.Countries.ShouldHaveSingleItem().ShouldBe(new ProviderCountryDetails("US", "United States", "OwnedEntity"));
@@ -68,13 +68,13 @@ public sealed class GetProviderTests : IAsyncLifetime
             [
                 new() { ServiceId = ServiceSeed.Id("compliance") },
                 new() { ServiceId = ServiceSeed.Id("visa-immigration") },
-                new() { ServiceId = ServiceSeed.Id("eor") },
+                new() { ServiceId = ServiceSeed.Id("employer-of-record") },
             ],
         }));
 
         var details = await ReadAsync("/api/providers/omega-eor");
 
-        details.Services.ShouldBe(["eor", "visa-immigration", "compliance"]);
+        details.Services.ShouldBe(["employer-of-record", "visa-immigration", "compliance"]);
     }
 
     [Fact]
