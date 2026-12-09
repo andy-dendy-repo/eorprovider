@@ -17,6 +17,8 @@ Tests never run in CI; run them locally before the PR.
 Browser ─https─▶ Cloudflare (proxy, SSL "Full") ─https─▶ Caddy :443 (self-signed) ─▶ Kestrel 127.0.0.1:5000 ─▶ SQLite /var/lib/eorprovider
 ```
 
+**Rate limiting:** `GET /api/providers` and `GET /api/providers/{slug}` allow `RateLimit:PermitPerMinute` (default 60) requests per minute per client IP, then return `429` with `Retry-After`. The client IP is Cloudflare's `CF-Connecting-IP`; Caddy strips that header from any request not coming from Cloudflare's IP ranges (fetched on every deploy), so it can't be spoofed by hitting the droplet directly. Optionally add a Cloudflare WAF rate limiting rule on `/api/*` as the first line of defence.
+
 ## Secrets and variables (environment `production`)
 
 | Kind | Name | Needed for |

@@ -15,6 +15,7 @@ builder.Services.AddDatabase(builder.Configuration);
 builder.Services.AddHealthChecks();
 builder.Services.AddApiDocs();
 builder.Services.AddSiteWeb(builder.Configuration);
+builder.Services.AddSiteRateLimiting(builder.Configuration);
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto);
 
@@ -26,6 +27,7 @@ app.UseForwardedHeaders();
 app.UseSiteStatusCodePages();
 app.UseSiteStaticFiles();
 app.UseRouting();
+app.UseRateLimiter(); // after UseRouting; only endpoints with RequireRateLimiting(SiteRateLimits.PublicApiPolicy) are limited
 app.UseOutputCache(); // after UseRouting; only endpoints with CacheOutput(SiteCache.PagesPolicy) are cached
 
 app.MapHealthChecks("/health");
