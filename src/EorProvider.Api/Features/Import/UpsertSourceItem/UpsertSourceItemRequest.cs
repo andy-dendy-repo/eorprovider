@@ -29,7 +29,7 @@ public sealed record ProviderRequest(
     int? FoundedYear,
     [property: Description(CountryField.Description)] string? HeadquartersCountry,
     string? EntityModel,
-    [property: Description("Service slugs, e.g. [\"eor\", \"global-payroll\"]; old names such as GlobalPayroll are accepted. Merged with the provider's services.")]
+    [property: Description("Service slugs, e.g. [\"employer-of-record\", \"global-payroll\"]; old names such as GlobalPayroll or eor are accepted. Merged with the provider's services.")]
     IReadOnlyList<string>? Services,
     int? CountriesCovered,
     int? OwnedEntities,

@@ -19,3 +19,11 @@ Cell markup with Razor control flow (`@if` inside `<td>`) renders the text on it
 **How to apply:** any new page, SEO endpoint or arch rule touching views. Related: [[integration-setup-gotchas]]
 
 Repeated query keys (`service=a&service=b`) reach minimal-API `string` parameters and `Request.Query[key].ToString()` joined with commas, so parser unit tests can feed `"a,b"`; still cover the repeated form once through HTTP. Found 2026-12-09 (issue #16).
+
+ASP.NET Core route `regex(...)` constraints match case-insensitively, so `/services/Employer-Of-Record` passes a `^[a-z0-9-]+$` constraint and reaches the handler; "bad format → 404" asserts only hold where the handler itself is case-sensitive (provider page DB lookup is, service page `Find` is not). Found 2026-12-09 (#18).
+
+Renaming a slug in tests: besides quoted `"old"`, grep for derived ids (`f-service-old`, `id=\"service-old\"` in regexes) and for enum inputs that look like slugs (`Price(service: "eor")` is the `ServiceKind` enum, not the service slug: don't rename it).
+
+"Same number everywhere" tests (e.g. EOR base price on listing, provider page, llms.txt, service page): seed a decoy that would give a different number if the wrong source were used (a price row that disagrees with `BasePriceUsd`, a cheaper row on a provider with no base price), otherwise the agreement test passes vacuously. Found 2026-12-09 (#18).
+
+Table cells that may hold markup (e.g. as-stated text plus `<time>`): parse with `<td>((?:(?!</td>).)*)</td>` + `RegexOptions.Singleline`, then strip tags and collapse whitespace for text asserts; assert the `<time datetime=…>` markup separately with a literal `Case.Sensitive` contains. Found 2026-12-09 (#18).

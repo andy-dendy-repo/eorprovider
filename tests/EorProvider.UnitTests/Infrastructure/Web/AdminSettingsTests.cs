@@ -71,6 +71,8 @@ public sealed class AdminSettingsTests
     [InlineData(" providers ")]
     [InlineData("developers")]
     [InlineData("Developers")]
+    [InlineData("services")]
+    [InlineData("Services")]
     public void Ctor_ReservedSegment_Throws(string path)
     {
         var error = Should.Throw<InvalidOperationException>(() => new AdminSettings(path));

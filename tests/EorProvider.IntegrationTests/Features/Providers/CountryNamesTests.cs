@@ -28,7 +28,7 @@ public sealed partial class CountryNamesTests : IAsyncLifetime
                 BasePriceUsd = 599,
                 CountriesCovered = 4,
                 HeadquartersCountry = "GB",
-                Services = [new() { ServiceId = ServiceSeed.Id("eor") }],
+                Services = [new() { ServiceId = ServiceSeed.Id("employer-of-record") }],
                 UpdatedAt = SiteSeed.AlphaUpdated,
                 Countries =
                 [
@@ -48,7 +48,7 @@ public sealed partial class CountryNamesTests : IAsyncLifetime
             {
                 Name = "Delta EOR",
                 Slug = "delta-eor",
-                Services = [new() { ServiceId = ServiceSeed.Id("eor") }],
+                Services = [new() { ServiceId = ServiceSeed.Id("employer-of-record") }],
                 UpdatedAt = SiteSeed.AlphaUpdated,
                 Countries = [new ProviderCountry { CountryCode = "FR", Coverage = CountryCoverage.Partner }],
             },
@@ -57,7 +57,7 @@ public sealed partial class CountryNamesTests : IAsyncLifetime
                 Name = "Epsilon EOR",
                 Slug = "epsilon-eor",
                 HeadquartersCountry = "NL",
-                Services = [new() { ServiceId = ServiceSeed.Id("eor") }],
+                Services = [new() { ServiceId = ServiceSeed.Id("employer-of-record") }],
                 UpdatedAt = SiteSeed.AlphaUpdated,
             }));
     }

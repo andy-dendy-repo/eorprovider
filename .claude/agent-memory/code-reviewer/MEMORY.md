@@ -2,4 +2,4 @@
 
 Non-obvious lessons for this agent. One line each; edit rather than duplicate.
 
-- [Review lessons](review_lessons.md) — SQLite rebuilds/FK checks; accepted import + arch decisions; alias merges; country price collapse; deploy secrets; output-cache keys; setup.sh errexit gaps; consent.js state transitions; env-file values; admin path leaks to GA; ReservedSegments vs deploy.yml; MCP body size/log noise; #17 provider page cleanup decisions + AsStated in price groups; legacy-DB migration check recipe; hidden filter keys without controls
+- [Review lessons](review_lessons.md) — SQLite rebuilds/FK checks; accepted import + arch decisions; alias merges; country price collapse; deploy secrets; output-cache keys; setup.sh errexit gaps; consent.js state transitions; env-file values; admin path leaks to GA; ReservedSegments vs deploy.yml; MCP body size/log noise; #17 provider page cleanup decisions + AsStated in price groups; legacy-DB migration check recipe; hidden filter keys without controls; #18 service page decisions

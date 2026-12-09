@@ -2390,7 +2390,7 @@ namespace EorProvider.Api.Infrastructure.Database.Migrations
                         {
                             Id = 1,
                             Name = "Employer of Record",
-                            Slug = "eor",
+                            Slug = "employer-of-record",
                             SortOrder = 1
                         },
                         new

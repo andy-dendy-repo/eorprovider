@@ -3,7 +3,10 @@ using System.Xml.Linq;
 
 namespace EorProvider.IntegrationTests.Features.Seo;
 
-/// <summary>/robots.txt, /sitemap.xml and /llms.txt. Seed: <see cref="SiteSeed"/>.</summary>
+/// <summary>
+/// /robots.txt, /sitemap.xml and /llms.txt. Seed: <see cref="SiteSeed.Providers"/> plus <see cref="SiteSeed.Gamma"/>, so the EOR
+/// service page has 3 indexable providers (Alpha, Beta, Gamma) next to Thin Co.
+/// </summary>
 public sealed class SeoFilesTests : IAsyncLifetime
 {
     private static readonly XNamespace Ns = "http://www.sitemaps.org/schemas/sitemap/0.9";
@@ -14,6 +17,7 @@ public sealed class SeoFilesTests : IAsyncLifetime
     {
         _ = _factory.Server; // starts the app, which migrates the database
         await _factory.SeedAsync(SiteSeed.Providers);
+        await _factory.SeedAsync(SiteSeed.Gamma);
     }
 
     public ValueTask DisposeAsync() => _factory.DisposeAsync();
@@ -46,19 +50,25 @@ public sealed class SeoFilesTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Sitemap_Get_ListsRootAboutDevelopersAndIndexableProvidersOnly() =>
+    public async Task Sitemap_Get_ListsRootAboutDevelopersIndexableServicesAndIndexableProvidersOnly() =>
         (await LocsAsync()).Keys.ShouldBe(
         [
             "https://eorprovider.com/",
             "https://eorprovider.com/about",
             "https://eorprovider.com/developers",
+            "https://eorprovider.com/services/employer-of-record", // alpha, beta and gamma are indexable; thin-co is not; Legacy has no slug
             "https://eorprovider.com/providers/alpha-eor",
             "https://eorprovider.com/providers/beta-eor",
+            "https://eorprovider.com/providers/gamma-eor",
         ]);
 
     [Fact]
     public async Task Sitemap_Get_ProviderLastmodIsItsUpdateDate() =>
         (await LocsAsync())["https://eorprovider.com/providers/alpha-eor"].ShouldBe("2026-11-01");
+
+    [Fact]
+    public async Task Sitemap_Get_ServiceLastmodIsLatestProviderUpdate() =>
+        (await LocsAsync())["https://eorprovider.com/services/employer-of-record"].ShouldBe("2026-11-20");
 
     [Fact]
     public async Task Sitemap_Get_RootLastmodIsLatestUpdate() =>
@@ -92,8 +102,44 @@ public sealed class SeoFilesTests : IAsyncLifetime
     [Fact]
     public async Task LlmsTxt_Get_SummaryUsesSiteStats() =>
         (await ReadAsync("/llms.txt")).ShouldContain(
-            "> Neutral comparison of 4 Employer of Record (EOR) providers on published price, country coverage and entity model. " +
+            "> Neutral comparison of 5 Employer of Record (EOR) providers on published price, country coverage and entity model. " +
             "Median published EOR price: $599 per employee per month. Data checked 2026-11-20.");
+
+    [Fact]
+    public async Task LlmsTxt_Get_ListsIndexableServicePage() =>
+        (await ReadAsync("/llms.txt")).ShouldContain(
+            "## Services\n\n- [Employer of Record providers](https://eorprovider.com/services/employer-of-record): 4 providers, published prices from $399/employee/month\n");
+
+    [Fact]
+    public async Task Sitemap_EorServiceWithTwoIndexableProviders_IsLeftOut()
+    {
+        await using var factory = new ApiFactory();
+        _ = factory.Server;
+        await factory.SeedAsync(SiteSeed.Providers); // Alpha and Beta indexable, Thin Co not: 3 providers, 2 indexable
+        var xml = await factory.CreateClient().GetStringAsync(new Uri("/sitemap.xml", UriKind.Relative), TestContext.Current.CancellationToken);
+
+        xml.ShouldNotContain("/services/employer-of-record");
+    }
+
+    [Fact]
+    public async Task LlmsTxt_EorServiceWithTwoIndexableProviders_IsLeftOut()
+    {
+        await using var factory = new ApiFactory();
+        _ = factory.Server;
+        await factory.SeedAsync(SiteSeed.Providers);
+        var text = await factory.CreateClient().GetStringAsync(new Uri("/llms.txt", UriKind.Relative), TestContext.Current.CancellationToken);
+
+        text.ShouldNotContain("/services/employer-of-record");
+    }
+
+    [Fact]
+    public async Task LlmsTxt_EmptyDatabase_HasNoServicesSection()
+    {
+        await using var empty = new ApiFactory();
+
+        (await empty.CreateClient().GetStringAsync(new Uri("/llms.txt", UriKind.Relative), TestContext.Current.CancellationToken))
+            .ShouldNotContain("## Services");
+    }
 
     [Fact]
     public async Task LlmsTxt_Get_ListsIndexableProvidersOnly()

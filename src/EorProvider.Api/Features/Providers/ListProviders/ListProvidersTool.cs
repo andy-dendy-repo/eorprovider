@@ -22,7 +22,7 @@ public static class ListProvidersTool
 
     /// <summary>Valid <c>services</c> values: the slugs of <see cref="Infrastructure.Database.ServiceSeed"/>, in display order.</summary>
     public const string ServiceNames =
-        "eor, contractor-of-record, contractor-management, global-payroll, peo, visa-immigration, benefits-administration, "
+        "employer-of-record, contractor-of-record, contractor-management, global-payroll, peo, visa-immigration, benefits-administration, "
         + "background-checks, equipment, relocation, hris, compliance";
 
     /// <summary>Valid <c>entityModels</c> values: <see cref="Domain.EntityModel"/> names.</summary>

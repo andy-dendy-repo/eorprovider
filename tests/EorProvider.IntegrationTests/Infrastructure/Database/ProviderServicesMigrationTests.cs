@@ -7,7 +7,7 @@ namespace EorProvider.IntegrationTests.Infrastructure.Database;
 
 /// <summary>
 /// The <c>AddServices</c>, <c>MigrateProviderServices</c> and <c>DropLegacyServicesColumn</c> migrations against a database that
-/// already holds providers with the old <c>Providers.Services</c> bit flags (1 eor, 2 contractor-of-record, 4 contractor-management,
+/// already holds providers with the old <c>Providers.Services</c> bit flags (1 eor, now employer-of-record; 2 contractor-of-record, 4 contractor-management,
 /// 8 global-payroll, 16 peo, 32 visa-immigration). Each test gets its own temp SQLite file, migrated with the app's migrator.
 /// </summary>
 public sealed class ProviderServicesMigrationTests : IAsyncDisposable
@@ -15,14 +15,17 @@ public sealed class ProviderServicesMigrationTests : IAsyncDisposable
     /// <summary>The last migration before the services table existed.</summary>
     private const string BeforeServices = "20261209105116_AddCountries";
 
+    /// <summary>The last migration before the <c>eor</c> service slug became <c>employer-of-record</c>.</summary>
+    private const string BeforeRename = "20261209183454_DropLegacyServicesColumn";
+
     private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"eorprovider-migration-{Guid.NewGuid():N}.db");
 
     [Theory]
     [InlineData(0, new string[0])]
-    [InlineData(1, new[] { "eor" })]
+    [InlineData(1, new[] { "employer-of-record" })]
     [InlineData(24, new[] { "global-payroll", "peo" })]
     [InlineData(34, new[] { "contractor-of-record", "visa-immigration" })]
-    [InlineData(63, new[] { "eor", "contractor-of-record", "contractor-management", "global-payroll", "peo", "visa-immigration" })]
+    [InlineData(63, new[] { "employer-of-record", "contractor-of-record", "contractor-management", "global-payroll", "peo", "visa-immigration" })]
     public async Task Migrate_LegacyFlags_CopiedToProviderServices(int flags, string[] expected)
     {
         await using var db = await LegacyDatabaseAsync(("Acme", flags));
@@ -39,7 +42,7 @@ public sealed class ProviderServicesMigrationTests : IAsyncDisposable
 
         await db.Database.MigrateAsync(TestContext.Current.CancellationToken);
 
-        (await SlugsAsync(db, "Alpha")).ShouldBe(["eor"]);
+        (await SlugsAsync(db, "Alpha")).ShouldBe(["employer-of-record"]);
         (await SlugsAsync(db, "Beta")).Count.ShouldBe(6);
         (await SlugsAsync(db, "Gamma")).ShouldBe(["global-payroll", "peo"]);
         (await SlugsAsync(db, "Delta")).ShouldBeEmpty();
@@ -53,7 +56,7 @@ public sealed class ProviderServicesMigrationTests : IAsyncDisposable
 
         await db.Database.MigrateAsync(TestContext.Current.CancellationToken);
 
-        (await SlugsAsync(db, "Acme")).ShouldBe(["eor"]);
+        (await SlugsAsync(db, "Acme")).ShouldBe(["employer-of-record"]);
     }
 
     [Fact]
@@ -94,13 +97,39 @@ public sealed class ProviderServicesMigrationTests : IAsyncDisposable
         await db.Database.MigrateAsync(TestContext.Current.CancellationToken);
         var id = await db.Providers.Where(p => p.Name == "Acme").Select(p => p.Id).SingleAsync(TestContext.Current.CancellationToken);
         await db.Database.ExecuteSqlAsync(
-            $"""INSERT INTO "ProviderServices" ("ProviderId", "ServiceId") VALUES ({id}, {ServiceSeed.Id("eor")}), ({id}, {ServiceSeed.Id("hris")})""",
+            $"""INSERT INTO "ProviderServices" ("ProviderId", "ServiceId") VALUES ({id}, {ServiceSeed.Id("employer-of-record")}), ({id}, {ServiceSeed.Id("hris")})""",
             TestContext.Current.CancellationToken);
 
         await db.GetService<IMigrator>().MigrateAsync(BeforeServices, cancellationToken: TestContext.Current.CancellationToken);
 
         // eor (1) + global-payroll (8) + peo (16); hris has no flag and is lost.
         (await FlagsAsync(db, "Acme")).ShouldBe(25);
+    }
+
+    // ---- RenameEorServiceSlug ----
+
+    [Fact]
+    public async Task Migrate_RenameEorServiceSlug_RenamesSlugAndKeepsProviderLinks()
+    {
+        await using var db = await LegacyDatabaseAsync(("Acme", 1));
+        await db.GetService<IMigrator>().MigrateAsync(BeforeRename, cancellationToken: TestContext.Current.CancellationToken);
+        (await SlugsAsync(db, "Acme")).ShouldBe(["eor"]); // guards the premise: the old slug exists before the rename
+
+        await db.Database.MigrateAsync(TestContext.Current.CancellationToken);
+
+        (await SlugsAsync(db, "Acme")).ShouldBe(["employer-of-record"]);
+        (await db.Services.AsNoTracking().SingleAsync(s => s.Id == 1, TestContext.Current.CancellationToken)).Slug.ShouldBe("employer-of-record");
+    }
+
+    [Fact]
+    public async Task MigrateDown_BeforeRename_RestoresEorSlug()
+    {
+        await using var db = await LegacyDatabaseAsync(("Acme", 1));
+        await db.Database.MigrateAsync(TestContext.Current.CancellationToken);
+
+        await db.GetService<IMigrator>().MigrateAsync(BeforeRename, cancellationToken: TestContext.Current.CancellationToken);
+
+        (await SlugsAsync(db, "Acme")).ShouldBe(["eor"]);
     }
 
     public ValueTask DisposeAsync()

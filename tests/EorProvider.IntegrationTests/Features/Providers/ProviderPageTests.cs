@@ -52,7 +52,7 @@ public sealed partial class ProviderPageTests : IAsyncLifetime
                 Services =
                 [
                     new() { ServiceId = ServiceSeed.Id("visa-immigration") },
-                    new() { ServiceId = ServiceSeed.Id("eor") },
+                    new() { ServiceId = ServiceSeed.Id("employer-of-record") },
                     new() { ServiceId = ServiceSeed.Id("global-payroll") },
                 ],
                 UpdatedAt = SiteSeed.BetaUpdated,
