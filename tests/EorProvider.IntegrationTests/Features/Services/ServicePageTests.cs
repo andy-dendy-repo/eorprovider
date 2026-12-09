@@ -409,9 +409,43 @@ public sealed partial class ServicePageTests : IAsyncLifetime
 
     // ---- layout ----
 
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/about")]
+    [InlineData("/developers")]
+    [InlineData("/providers/cora")]
+    [InlineData("/services/peo")]
+    public async Task Layout_Header_ServicesMenuListsEveryServicePage(string path)
+    {
+        var header = Header(await GetOkAsync(path));
+
+        header.ShouldContain("<details class=\"site-nav-menu\">", Case.Sensitive);
+        header.ShouldContain("<summary class=\"site-nav-link\">Services</summary>", Case.Sensitive);
+        foreach (var page in ServicePages.All)
+        {
+            header.ShouldContain($"href=\"{page.Path}\"", Case.Sensitive);
+            header.ShouldContain($">{page.NavName}</a>", Case.Sensitive);
+        }
+    }
+
     [Fact]
-    public async Task Layout_Header_LinksServicesToEmployerOfRecordPage() =>
-        Header(await GetOkAsync("/about")).ShouldContain("<a class=\"site-nav-link\" href=\"/services/employer-of-record\">Services</a>", Case.Sensitive);
+    public async Task Layout_Header_NotFoundPageHasServicesMenu()
+    {
+        var response = await _factory.CreateClient().GetAsync(new Uri("/no-such-page", UriKind.Relative), TestContext.Current.CancellationToken);
+        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        Header(html).ShouldContain("<summary class=\"site-nav-link\">Services</summary>", Case.Sensitive);
+    }
+
+    [Fact]
+    public async Task Layout_Header_MarksCurrentServicePage()
+    {
+        var header = Header(await GetOkAsync("/services/contractor-of-record"));
+
+        header.ShouldContain("<a href=\"/services/contractor-of-record\" aria-current=\"page\">", Case.Sensitive);
+        header.ShouldNotContain("<a href=\"/services/peo\" aria-current", Case.Sensitive);
+    }
 
     [Fact]
     public async Task Layout_Footer_LinksEveryServicePage()

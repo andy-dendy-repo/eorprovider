@@ -36,6 +36,7 @@
     }
     @if (analyticsId is not null)
     {
+        <script src="~/js/nav.js" asp-append-version="true" defer></script>
         <script src="~/js/consent.js" asp-append-version="true" defer data-ga-id="@analyticsId"></script>
     }
     @await RenderSectionAsync("Head", required: false)
@@ -46,7 +47,16 @@
         <div class="container site-container d-flex align-items-center justify-content-between">
             <a class="site-name" href="/">@SiteSettings.SiteName</a>
             <nav aria-label="Main">
-                <a class="site-nav-link" href="@ServicePages.All[0].Path">Services</a>
+                <details class="site-nav-menu">
+                    <summary class="site-nav-link">Services</summary>
+                    <ul class="site-nav-dropdown">
+                        @foreach (var service in ServicePages.All)
+                        {
+                            var current = string.Equals(Context.Request.Path.Value, service.Path, StringComparison.OrdinalIgnoreCase);
+                            <li><a href="@service.Path" aria-current="@(current ? "page" : null)">@service.NavName</a></li>
+                        }
+                    </ul>
+                </details>
                 <a class="site-nav-link" href="/developers">API &amp; MCP</a>
                 <a class="site-nav-link" href="/about">About</a>
             </nav>
