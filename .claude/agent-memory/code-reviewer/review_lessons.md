@@ -29,3 +29,6 @@ metadata:
   **How to apply:** when reviewing price merge/collapse changes or BasePriceUsd logic.
 - `deploy/setup.sh` runs `set -euo pipefail`, but errexit is NOT inherited into `$(...)` and a `{ a; b; }` group's status is only its last command's, so a failed early command inside a substitution/group passes silently (verified 2026-12-09 on the Cloudflare IP-range fetch, #13). Check each fallible command in deploy scripts is checked on its own.
   **How to apply:** any `X=$(...)` or `{ ...; } | ...` in deploy scripts; also that a bad Caddyfile is validated before replacing the live one.
+- Client-side consent logic (`wwwroot/js/consent.js`, #19): check every state transition within ONE page view (accept -> decline -> accept, events after decline). A once-only `gaLoaded` flag both skipped the re-grant `consent update` and kept sending events (cookieless pings) after decline (found 2026-12-09).
+  **How to apply:** any change to consent.js, new `data-ga-event` events, or other third-party scripts.
+- `/etc/eorprovider/env` is built in deploy.yml from secrets AND vars; a value with a newline would add extra env lines. Ask for a format check in the workflow (fail with `::error::`) for each new value, as the app may silently ignore an invalid one.

@@ -1,5 +1,6 @@
 @page "/about"
 @model EorProvider.Api.Features.Site.About.AboutPageModel
+@inject AnalyticsSettings Analytics
 
 <h1 class="page-title">About EOR Provider</h1>
 <p class="lead page-lead">@EorProvider.Api.Features.Site.About.AboutPageModel.Description</p>
@@ -29,6 +30,21 @@
         Every figure links to its source and shows the date it was checked. Data is re-imported regularly; each page shows when
         its data last changed. The same data is available as JSON from the <a href="/api/providers">API</a>.
     </p>
+</section>
+
+<section aria-labelledby="privacy">
+    <h2 id="privacy">Privacy</h2>
+    @if (Analytics.Enabled)
+    {
+        <p>
+            With your consent, this site uses Google Analytics to count visits and clicks to provider websites. Nothing is loaded
+            from Google before you accept, advertising signals are always denied, and you can change your choice with Cookie settings in the footer.
+        </p>
+    }
+    else
+    {
+        <p>This site uses no analytics or tracking cookies.</p>
+    }
 </section>
 
 <section aria-labelledby="contact">

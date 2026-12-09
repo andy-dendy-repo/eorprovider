@@ -1,8 +1,10 @@
 @inject SiteSettings Site
+@inject AnalyticsSettings Analytics
 @{
     var meta = ViewData[PageMeta.ViewDataKey] as PageMeta
         ?? new PageMeta(SiteSettings.SiteName, "Neutral comparison of Employer of Record (EOR) providers.", null) { Robots = PageMeta.NoIndexRobots };
     var canonical = meta.CanonicalPath is null ? null : Site.Absolute(meta.CanonicalPath);
+    var analyticsId = Analytics.MeasurementId;
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -31,6 +33,10 @@
     {
         <!script type="application/ld+json">@Html.Raw(meta.JsonLd)</!script>
     }
+    @if (analyticsId is not null)
+    {
+        <script src="~/js/consent.js" asp-append-version="true" defer data-ga-id="@analyticsId"></script>
+    }
     @await RenderSectionAsync("Head", required: false)
 </head>
 <body>
@@ -54,6 +60,13 @@
                 Listing inquiries: <a href="mailto:@SiteSettings.ContactEmail">@SiteSettings.ContactEmail</a>
                 <span aria-hidden="true">·</span>
                 <a href="/api/providers">JSON API</a>
+                @if (analyticsId is not null)
+                {
+                    <span data-consent-settings hidden>
+                        <span aria-hidden="true">·</span>
+                        <button type="button" class="link-button" data-consent-open>Cookie settings</button>
+                    </span>
+                }
             </p>
             @if (meta.DataUpdated is { } updated)
             {
@@ -61,6 +74,21 @@
             }
         </div>
     </footer>
+    @if (analyticsId is not null)
+    {
+        <div id="consent-banner" class="consent-banner" role="region" aria-label="Cookie consent" hidden>
+            <div class="container site-container consent-banner-inner">
+                <p class="mb-0">
+                    We use Google Analytics cookies, only with your consent, to see which pages help visitors. No ads, no data sold.
+                    <a href="/about#privacy">Privacy</a>
+                </p>
+                <div class="consent-actions">
+                    <button type="button" class="btn btn-primary btn-sm" data-consent="granted">Accept</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-consent="denied">Decline</button>
+                </div>
+            </div>
+        </div>
+    }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

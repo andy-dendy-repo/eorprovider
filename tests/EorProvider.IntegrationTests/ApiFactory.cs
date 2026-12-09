@@ -17,10 +17,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     /// <summary>Value for <c>RateLimit:PermitPerMinute</c> (public API requests per client IP per minute); defaults to the production 60.</summary>
     public int RateLimitPermitPerMinute { get; init; } = 60;
 
+    /// <summary>Value for <c>Analytics:GaMeasurementId</c>; null leaves analytics off (no consent banner, no GA script).</summary>
+    public string? GaMeasurementId { get; init; }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:Default", $"Data Source={_databasePath};Pooling=False");
         builder.UseSetting("Import:ApiKey", ImportApiKey ?? string.Empty);
+        builder.UseSetting("Analytics:GaMeasurementId", GaMeasurementId ?? string.Empty);
         builder.UseSetting("RateLimit:PermitPerMinute", RateLimitPermitPerMinute.ToString(CultureInfo.InvariantCulture));
     }
 
