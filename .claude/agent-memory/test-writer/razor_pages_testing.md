@@ -13,5 +13,7 @@ Razor's default HtmlEncoder escapes non-ASCII ("Åland" renders as `&#xC5;land`,
 
 Shouldly `string.ShouldContain/ShouldNotContain` is case-insensitive by default; pass `Case.Sensitive` when case matters. The listing page also links providers in its FAQ, so "row not shown" asserts must be scoped to the `<table>` slice of the HTML.
 
+Cell markup with Razor control flow (`@if` inside `<td>`) renders the text on its own indented line, so literal `<td>Name</td>` asserts break on a pure markup refactor. Match cells with a whitespace-tolerant regex (`<td>\s*Name\s*</td>`) and scope "absent" asserts to a section slice (`id="pricing"` up to `</section>`). Found 2026-12-09 (issue #17 price grouping).
+
 **Why:** found while writing the Razor pages tests on 2026-12-08; each one caused a false failure or would have hidden a gap.
 **How to apply:** any new page, SEO endpoint or arch rule touching views. Related: [[integration-setup-gotchas]]

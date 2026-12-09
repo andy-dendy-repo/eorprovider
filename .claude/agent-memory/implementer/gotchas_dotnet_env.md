@@ -21,4 +21,6 @@ metadata:
 - No XML doc file is generated, so `<param>` docs do not reach OpenAPI. For a field description use `[property: System.ComponentModel.Description("...")]` on the positional record parameter; it shows even in schemas inlined via `GetOrCreateSchemaAsync`.
 - No `caddy`/`shellcheck` in the sandbox. To validate a Caddyfile rendered by `deploy/setup.sh`, download the release tarball from GitHub into /tmp and run `caddy adapt --config <file> --adapter caddyfile` (the "not formatted" warning is just 2-space indent, pre-existing).
 
+- Page smoke runs: the dev DB has no providers. Copy it to /tmp, insert a `Providers` row + child rows with python3 sqlite3 (enum columns are strings of the enum names, e.g. `ContractorManagement`, not `Contractor`; a bad name 500s the page), then `dotnet run` with `ConnectionStrings__Default`. A previous `timeout N dotnet run` still holding 5080 makes the new one fail to bind silently in the background; wait for it to exit.
+
 **How to apply:** check these before schema changes, smoke runs and auth filters. Related: [[implementer-memory]]

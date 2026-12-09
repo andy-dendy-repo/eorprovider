@@ -40,7 +40,7 @@ Use `assets/listing-page-outline.md` and `assets/provider-page-outline.md`. The 
 3. Detail sections, each opening with its answer: pricing, coverage, terms, ratings.
 4. Question-heading FAQ built only from data we have.
 5. Related links: alternatives, comparisons, countries.
-6. Sources, last-checked date.
+6. A single "Data checked {date}" line (source URLs stay in the data and JSON API, not page links).
 
 ## Neutrality
 

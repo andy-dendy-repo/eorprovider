@@ -17,8 +17,8 @@ public sealed class ProviderPageModel(AppDbContext db, SiteSettings site, TimePr
 
     public IReadOnlyList<ProviderFaq> Faq { get; private set; } = [];
 
-    /// <summary>Vendor pages cited by prices and terms (distinct, in order of appearance).</summary>
-    public IReadOnlyList<string> VendorSources { get; private set; } = [];
+    /// <summary>Pricing table rows: identical prices grouped across countries (see <see cref="PriceGroups.Build"/>).</summary>
+    public IReadOnlyList<ProviderPriceGroup> PriceGroups { get; private set; } = [];
 
     /// <summary>Latest fact check date, else the provider's last update.</summary>
     public DateOnly LastChecked { get; private set; }
@@ -37,12 +37,7 @@ public sealed class ProviderPageModel(AppDbContext db, SiteSettings site, TimePr
         Lead = ProviderCopy.Lead(
             provider.Name, provider.HeadquartersCountry, provider.HeadquartersCountryName, provider.BasePriceUsd, provider.BasePriceCheckedOn, provider.CountriesCovered);
         Faq = ProviderCopy.Faq(provider);
-        VendorSources = provider.Prices.Select(p => p.SourceUrl)
-            .Concat(provider.Terms.Select(t => t.SourceUrl))
-            .Select(Display.HttpUrl)
-            .OfType<string>()
-            .Distinct(StringComparer.Ordinal)
-            .ToList();
+        PriceGroups = GetProvider.PriceGroups.Build(provider.Prices);
         var checkedDates = provider.Prices.Select(p => p.VerifiedOn)
             .Concat(provider.Terms.Select(t => t.VerifiedOn))
             .Concat(provider.Ratings.Select(r => r.VerifiedOn))
@@ -79,7 +74,6 @@ public sealed class ProviderPageModel(AppDbContext db, SiteSettings site, TimePr
             JsonLd.Node("Organization",
                 ("@id", orgId),
                 ("name", p.Name),
-                ("alternateName", p.Aliases),
                 ("url", Display.HttpUrl(p.Website)),
                 ("foundingDate", p.FoundedYear?.ToString(System.Globalization.CultureInfo.InvariantCulture)),
                 ("address", p.HeadquartersCountry is { } hq ? JsonLd.Node("PostalAddress", ("addressCountry", hq)) : null)),
@@ -94,8 +88,7 @@ public sealed class ProviderPageModel(AppDbContext db, SiteSettings site, TimePr
                         ("price", price),
                         ("priceCurrency", "USD"),
                         ("unitText", "per employee per month"),
-                        ("referenceQuantity", JsonLd.Node("QuantitativeValue", ("value", 1), ("unitCode", "MON"))))),
-                    ("url", Display.HttpUrl(p.BasePriceSourceUrl))))),
+                        ("referenceQuantity", JsonLd.Node("QuantitativeValue", ("value", 1), ("unitCode", "MON")))))))),
             Faq.Count == 0 ? null : JsonLd.Node("FAQPage",
                 ("mainEntity", Faq.Select(entry => JsonLd.Node("Question",
                     ("name", entry.Question),
