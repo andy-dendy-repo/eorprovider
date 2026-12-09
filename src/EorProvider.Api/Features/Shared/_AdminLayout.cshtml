@@ -1,0 +1,36 @@
+@* Layout of the admin pages (Features/Admin): no analytics, no consent banner, never indexed. Pages opt in with Layout = "_AdminLayout". *@
+@inject AdminSettings Admin
+@{
+    var signedIn = User.Identity?.IsAuthenticated == true;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <title>@ViewData["Title"] | @SiteSettings.SiteName admin</title>
+    <link rel="stylesheet" href="/lib/bootstrap/5.3.9/bootstrap.min.css">
+</head>
+<body>
+    <nav class="navbar navbar-expand border-bottom mb-4" aria-label="Admin">
+        <div class="container">
+            <a class="navbar-brand" href="@Admin.Url()">@SiteSettings.SiteName admin</a>
+            @if (signedIn)
+            {
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" href="@Admin.Url()">Providers</a></li>
+                    <li class="nav-item"><a class="nav-link" href="@Admin.Url("providers/new")">New provider</a></li>
+                </ul>
+                <form method="post" action="@Admin.Url("login?handler=Logout")" asp-antiforgery="true">
+                    <button type="submit" class="btn btn-outline-secondary btn-sm">Log out</button>
+                </form>
+            }
+        </div>
+    </nav>
+    <main class="container mb-5">
+        @RenderBody()
+    </main>
+</body>
+</html>

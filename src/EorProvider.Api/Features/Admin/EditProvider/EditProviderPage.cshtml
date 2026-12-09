@@ -1,0 +1,123 @@
+@page "providers/{id:regex(^(new|[0-9]+)$)}"
+@using EorProvider.Api.Features.Admin.EditProvider
+@model EditProviderPageModel
+@inject AdminSettings Admin
+@{
+    Layout = "_AdminLayout";
+    var form = Model.Form;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="@Admin.Url()">Providers</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@(Model.StoredName ?? "New provider")</li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h1 class="h3 mb-0">@ViewData["Title"]</h1>
+    @if (Model.ProviderId is { } providerId)
+    {
+        <div class="d-flex gap-2">
+            @if (Model.StoredSlug is not null)
+            {
+                <a class="btn btn-outline-secondary btn-sm" href="/providers/@Model.StoredSlug">Public page</a>
+            }
+            <a class="btn btn-outline-danger btn-sm" href="@Admin.Url($"providers/{providerId}/delete")">Delete</a>
+        </div>
+    }
+</div>
+
+<form method="post" class="col-lg-8" novalidate>
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-danger" role="alert">Fix the errors below; nothing was saved.</div>
+    }
+
+    <div class="mb-3">
+        <label class="form-label" asp-for="Form.Name">Name</label>
+        <input class="form-control" asp-for="Form.Name" required>
+        <span class="text-danger small" asp-validation-for="Form.Name"></span>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label" asp-for="Form.Slug">Slug</label>
+        <input class="form-control" asp-for="Form.Slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" aria-describedby="slug-help">
+        <div id="slug-help" class="form-text">The public URL: /providers/<em>slug</em>. Changing it breaks links to the old URL.</div>
+        <span class="text-danger small" asp-validation-for="Form.Slug"></span>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label" asp-for="Form.Website">Website</label>
+        <input class="form-control" asp-for="Form.Website" type="url" placeholder="https://">
+        <span class="text-danger small" asp-validation-for="Form.Website"></span>
+    </div>
+
+    <div class="row">
+        <div class="col-sm-6 mb-3">
+            <label class="form-label" asp-for="Form.BasePriceUsd"></label>
+            <input class="form-control" asp-for="Form.BasePriceUsd" type="number" min="0" max="@ProviderForm.MaxPriceUsd" aria-describedby="price-help">
+            <div id="price-help" class="form-text">Each import recomputes this from the provider's prices, so a manual value can be overwritten.</div>
+            <span class="text-danger small" asp-validation-for="Form.BasePriceUsd"></span>
+        </div>
+        <div class="col-sm-6 mb-3">
+            <label class="form-label" asp-for="Form.CountriesCovered"></label>
+            <input class="form-control" asp-for="Form.CountriesCovered" type="number" min="0" max="@ProviderForm.MaxCountries" aria-describedby="countries-help">
+            <div id="countries-help" class="form-text">The latest import's claim replaces this value.</div>
+            <span class="text-danger small" asp-validation-for="Form.CountriesCovered"></span>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-sm-6 mb-3">
+            <label class="form-label" asp-for="Form.FoundedYear"></label>
+            <input class="form-control" asp-for="Form.FoundedYear" type="number" min="1800">
+            <span class="text-danger small" asp-validation-for="Form.FoundedYear"></span>
+        </div>
+        <div class="col-sm-6 mb-3">
+            <label class="form-label" asp-for="Form.HeadquartersCountry"></label>
+            <select class="form-select" asp-for="Form.HeadquartersCountry">
+                <option value="">Not published</option>
+                @foreach (var country in Model.Countries)
+                {
+                    <option value="@country.Code">@country.Name</option>
+                }
+            </select>
+            <span class="text-danger small" asp-validation-for="Form.HeadquartersCountry"></span>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-sm-6 mb-3">
+            <label class="form-label" asp-for="Form.EntityModel"></label>
+            <select class="form-select" asp-for="Form.EntityModel">
+                @foreach (var entityModel in EditProviderPageModel.EntityModelOptions)
+                {
+                    <option value="@entityModel">@(Display.EntityModelLabel(entityModel) ?? "Unknown")</option>
+                }
+            </select>
+            <span class="text-danger small" asp-validation-for="Form.EntityModel"></span>
+        </div>
+        <div class="col-sm-6 mb-3">
+            <label class="form-label" asp-for="Form.OwnedEntities"></label>
+            <input class="form-control" asp-for="Form.OwnedEntities" type="number" min="0" max="@ProviderForm.MaxCountries">
+            <span class="text-danger small" asp-validation-for="Form.OwnedEntities"></span>
+        </div>
+    </div>
+
+    <fieldset class="mb-3">
+        <legend class="form-label fs-6">Services</legend>
+        @foreach (var service in EditProviderPageModel.ServiceOptions)
+        {
+            <div class="form-check form-check-inline">
+                <input class="form-check-input" type="checkbox" id="service-@service" name="Form.Services" value="@service"
+                       checked="@form.Services.Contains(service)">
+                <label class="form-check-label" for="service-@service">@Display.ServiceLabel(service.ToString())</label>
+            </div>
+        }
+        <div><span class="text-danger small" asp-validation-for="Form.Services"></span></div>
+    </fieldset>
+
+    <button type="submit" class="btn btn-primary">@(Model.ProviderId is null ? "Create provider" : "Save changes")</button>
+    <a class="btn btn-link" href="@Admin.Url()">Cancel</a>
+</form>

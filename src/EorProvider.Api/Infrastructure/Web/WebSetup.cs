@@ -35,9 +35,21 @@ public static class WebSetup
             },
         });
 
-    /// <summary>Empty error responses outside <c>/api</c> render the friendly <c>/not-found</c> page (API errors stay as they are).</summary>
+    /// <summary>
+    /// Empty error responses to GET/HEAD outside <c>/api</c> render the friendly <c>/not-found</c> page (API errors stay as they
+    /// are). Other methods (admin form POSTs) keep their empty error response: a re-executed POST would hit the antiforgery check
+    /// of the not-found page and turn e.g. a 429 into a 400. Admin URLs are left out too: the not-found page uses the public
+    /// layout with analytics, which would send the secret admin path to Google.
+    /// </summary>
     public static IApplicationBuilder UseSiteStatusCodePages(this IApplicationBuilder app) =>
         app.UseWhen(
-            context => !context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase),
+            context => (HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method))
+                && !context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase)
+                && !IsAdminPath(context),
             branch => branch.UseStatusCodePagesWithReExecute("/not-found"));
+
+    // Case-insensitive like routing, so /ADMIN-PATH/x is excluded as well.
+    private static bool IsAdminPath(HttpContext context) =>
+        context.RequestServices.GetService<AdminSettings>() is { Enabled: true } admin
+        && context.Request.Path.StartsWithSegments(admin.Root, StringComparison.OrdinalIgnoreCase);
 }

@@ -94,20 +94,31 @@ jobs:
       # Optional app config in /etc/eorprovider/env (read by the unit via EnvironmentFile=-):
       # - IMPORT_API_KEY secret → Import__ApiKey; without it the import endpoint is 404 (deleting the secret revokes access on the next deploy).
       # - GA_MEASUREMENT_ID variable (public, e.g. G-XXXXXXX) → Analytics__GaMeasurementId; without it no analytics is rendered.
-      # With neither set the file is removed. Values go over SSH stdin, never on a command line or in logs.
+      # - ADMIN_PATH secret (8-64 of A-Z a-z 0-9 _ -) → Admin__Path; the admin pages live at /<ADMIN_PATH>/ (login with
+      #   IMPORT_API_KEY); without it they don't exist.
+      # With none set the file is removed. Values go over SSH stdin, never on a command line or in logs.
       - name: Write app config
         env:
           IMPORT_API_KEY: ${{ secrets.IMPORT_API_KEY }}
           GA_MEASUREMENT_ID: ${{ vars.GA_MEASUREMENT_ID }}
+          ADMIN_PATH: ${{ secrets.ADMIN_PATH }}
         run: |
           if [ -n "$GA_MEASUREMENT_ID" ] && ! [[ "$GA_MEASUREMENT_ID" =~ ^G-[A-Z0-9]{4,20}$ ]]; then
             echo "::error::GA_MEASUREMENT_ID must look like G-XXXXXXXXXX"; exit 1
           fi
+          # Same rule as the app (AdminSettings), which also refuses paths the site uses (providers, not-found).
+          if [ -n "$ADMIN_PATH" ] && ! [[ "$ADMIN_PATH" =~ ^[A-Za-z0-9_-]{8,64}$ ]]; then
+            echo "::error::ADMIN_PATH must be 8-64 characters of letters, digits, '-' or '_' (no slashes)"; exit 1
+          fi
+          case "${ADMIN_PATH,,}" in providers|not-found)
+            echo "::error::ADMIN_PATH must not be a path the site already uses (providers, not-found)"; exit 1;;
+          esac
           content=""
           if [ -n "$IMPORT_API_KEY" ]; then content+="Import__ApiKey=$IMPORT_API_KEY"$'\n'; fi
           if [ -n "$GA_MEASUREMENT_ID" ]; then content+="Analytics__GaMeasurementId=$GA_MEASUREMENT_ID"$'\n'; fi
+          if [ -n "$ADMIN_PATH" ]; then content+="Admin__Path=$ADMIN_PATH"$'\n'; fi
           if [ -z "$content" ]; then
-            echo "IMPORT_API_KEY and GA_MEASUREMENT_ID not set; removing /etc/eorprovider/env"
+            echo "IMPORT_API_KEY, GA_MEASUREMENT_ID and ADMIN_PATH not set; removing /etc/eorprovider/env"
             sshpass -e ssh droplet 'rm -f /etc/eorprovider/env'
             exit 0
           fi

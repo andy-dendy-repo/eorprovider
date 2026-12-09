@@ -5,11 +5,16 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace EorProvider.Api.Infrastructure.Web;
 
-/// <summary>Rate limiter setup and the policy names the public API endpoints use.</summary>
+/// <summary>Rate limiter setup and the policy names the public API endpoints and the admin login use.</summary>
 public static class SiteRateLimits
 {
     /// <summary>Fixed window per client IP: <c>RateLimit:PermitPerMinute</c> requests (default 60) per minute, no queue.</summary>
     public const string PublicApiPolicy = "public-api";
+
+    /// <summary>Admin login: POSTs limited to <see cref="AdminLoginPermitPerMinute"/> per client IP per minute; GETs are not limited.</summary>
+    public const string AdminLoginPolicy = "admin-login";
+
+    public const int AdminLoginPermitPerMinute = 10;
 
     public static IServiceCollection AddSiteRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {
@@ -41,6 +46,16 @@ public static class SiteRateLimits
                     QueueLimit = 0,
                     AutoReplenishment = true,
                 }));
+
+            options.AddPolicy(AdminLoginPolicy, httpContext => HttpMethods.IsPost(httpContext.Request.Method)
+                ? RateLimitPartition.GetFixedWindowLimiter(GetClientIp(httpContext), _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = AdminLoginPermitPerMinute,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                    AutoReplenishment = true,
+                })
+                : RateLimitPartition.GetNoLimiter(string.Empty));
         });
 
         return services;

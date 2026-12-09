@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using EorProvider.Api.Infrastructure.Database;
 using EorProvider.Api.Infrastructure.OpenApi;
@@ -19,7 +17,6 @@ namespace EorProvider.Api.Features.Import.UpsertSourceItem;
 public static class UpsertSourceItemEndpoint
 {
     private const string KeyHeader = OpenApiSetup.ImportKeyHeader;
-    private const string KeySetting = "Import:ApiKey";
 
     public static IEndpointRouteBuilder MapUpsertSourceItem(this IEndpointRouteBuilder app)
     {
@@ -95,27 +92,20 @@ public static class UpsertSourceItemEndpoint
 
     private static async ValueTask<object?> RequireImportKeyAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
-        var configuration = context.HttpContext.RequestServices.GetRequiredService<IConfiguration>();
-        var expected = configuration[KeySetting];
-        if (string.IsNullOrEmpty(expected))
+        var expected = AccessKey.Configured(context.HttpContext.RequestServices.GetRequiredService<IConfiguration>());
+        if (expected is null)
         {
             return TypedResults.NotFound(); // closed until a key is configured
         }
 
         var provided = context.HttpContext.Request.Headers[KeyHeader].ToString();
-        if (provided.Length == 0 || !KeysMatch(expected, provided))
+        if (provided.Length == 0 || !AccessKey.Matches(expected, provided))
         {
             return TypedResults.Unauthorized();
         }
 
         return await next(context);
     }
-
-    /// <summary>Constant-time comparison. Hashing first gives equal-length inputs, so the key length does not leak.</summary>
-    private static bool KeysMatch(string expected, string provided) =>
-        CryptographicOperations.FixedTimeEquals(
-            SHA256.HashData(Encoding.UTF8.GetBytes(expected)),
-            SHA256.HashData(Encoding.UTF8.GetBytes(provided)));
 
     private static ValidationProblem Invalid(string field, string message) =>
         TypedResults.ValidationProblem(new Dictionary<string, string[]> { [field] = [message] });

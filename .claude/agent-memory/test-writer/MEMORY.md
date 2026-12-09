@@ -5,4 +5,5 @@ Non-obvious lessons for this agent. One line each; edit rather than duplicate.
 - [OpenAPI metadata and snapshot](openapi_metadata.md) — .Accepts<T>() causes 415 before filters; regenerate openapi.v1.json with UPDATE_SNAPSHOTS=1
 - [ArchUnitNET rules](archunit_rules.md) — empty subjects fail; enums aren't Classes(); MethodCallDependency via type.Dependencies; mutate to prove
 - [Environment](environment.md) — dotnet not on PATH: `export PATH=$HOME/.dotnet:$PATH` in every command
+- [Admin pages testing](admin_pages_testing.md) — antiforgery token bound to user; 400 before handler; absolute challenge Location; option attr order
 - [Razor pages testing](razor_pages_testing.md) — output cache hides late seeds; views in AspNetCoreGeneratedDocument; non-ASCII HTML-encoded; Shouldly case-insensitive

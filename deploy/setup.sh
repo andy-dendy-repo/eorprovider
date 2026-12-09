@@ -19,6 +19,8 @@ fi
 id "$APP_USER" > /dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin "$APP_USER"
 install -d -o root -g root "$APP_DIR"
 install -d -o "$APP_USER" -g "$APP_USER" "$DATA_DIR"
+# ASP.NET Core data protection keys (admin login cookie, antiforgery tokens): kept across deploys so nobody is logged out.
+install -d -m 700 -o "$APP_USER" -g "$APP_USER" "$DATA_DIR/keys"
 # App secrets (e.g. Import__ApiKey) live in $CONFIG_DIR/env, written by the workflow; never in the unit file or the repo.
 install -d -m 700 -o root -g root "$CONFIG_DIR"
 
@@ -34,6 +36,7 @@ ExecStart=$APP_DIR/EorProvider.Api
 Environment=ASPNETCORE_ENVIRONMENT=Production
 Environment=ASPNETCORE_URLS=http://127.0.0.1:5000
 Environment="ConnectionStrings__Default=Data Source=$DATA_DIR/eorprovider.db"
+Environment=DataProtection__KeysPath=$DATA_DIR/keys
 EnvironmentFile=-$CONFIG_DIR/env
 Restart=always
 RestartSec=5

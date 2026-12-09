@@ -1,0 +1,38 @@
+@page "providers/{id:int}/delete"
+@model EorProvider.Api.Features.Admin.DeleteProvider.DeleteProviderPageModel
+@inject AdminSettings Admin
+@{
+    Layout = "_AdminLayout";
+    var p = Model.Provider;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="@Admin.Url()">Providers</a></li>
+        <li class="breadcrumb-item"><a href="@Admin.Url($"providers/{p.Id}")">@p.Name</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Delete</li>
+    </ol>
+</nav>
+
+<h1 class="h3 mb-3">Delete @p.Name?</h1>
+
+<div class="alert alert-warning" role="alert">
+    This is permanent. @if (p.Slug is not null)
+    {
+        <text>The public page /providers/@p.Slug will return 404.</text>
+    }
+</div>
+
+<p>Also deleted:</p>
+<ul>
+    <li>@p.Prices price(s), @p.Terms term(s), @p.Countries country fact(s), @p.Ratings rating(s)</li>
+    <li>@p.Aliases alias(es)</li>
+</ul>
+<p>
+    @p.SourceItems source item(s) are kept but unlinked, so a later import of the same source page can create the provider again.
+</p>
+
+<form method="post">
+    <button type="submit" class="btn btn-danger">Delete permanently</button>
+    <a class="btn btn-link" href="@Admin.Url($"providers/{p.Id}")">Cancel</a>
+</form>

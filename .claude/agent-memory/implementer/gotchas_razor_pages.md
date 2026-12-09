@@ -13,4 +13,8 @@ metadata:
 - Pages and SEO endpoints are output-cached 10 min (tag evicted only by the import PUT). Integration tests that seed the DB directly and re-request the same URL get the stale cached page; use a fresh `ApiFactory` or another query string.
 - Output-cache smoke check: second request shows an `Age:` header.
 
+- Status code pages re-execute keeps the HTTP method: a POST error (429, 404) re-executed to `/not-found` ran that page's antiforgery check and became 400. `UseSiteStatusCodePages` now re-executes GET/HEAD only; keep it that way.
+- Admin pages: relative `@page "x"` gives selector template `Admin/Slice/XxxPage/x` (PageRouteModel has no RouteTemplate property); `AdminSetup` strips that prefix. `[EnableRateLimiting]` on a PageModel does reach endpoint metadata; `MapRazorPages().Finally(...)` also runs for the lazily compiled page endpoints (metadata has `CompiledPageActionDescriptor`).
+- Debug endpoint metadata with a temporary `app.Use` before `UseRateLimiter` printing `ctx.GetEndpoint()?.Metadata` types; revert after.
+- Smoke-testing rate limits: send `-H "CF-Connecting-IP: 1.2.3.4"` to get a fresh partition. Env var names with dots need `env Name.With.Dots=v cmd` in bash.
 **How to apply:** check before writing Razor pages or page tests. Related: [[gotchas-dotnet-env]]
