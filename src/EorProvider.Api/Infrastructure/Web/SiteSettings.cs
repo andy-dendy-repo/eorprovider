@@ -4,7 +4,7 @@ namespace EorProvider.Api.Infrastructure.Web;
 public sealed class SiteSettings
 {
     public const string SiteName = "EOR Provider";
-    public const string ContactEmail = "andrii.myronov@proton.me";
+    public const string ContactEmail = "info@eorprovider.com";
     public const string DefaultBaseUrl = "https://eorprovider.com";
 
     public SiteSettings(string? baseUrl) =>
