@@ -35,7 +35,7 @@ public sealed class ProviderPageModel(AppDbContext db, SiteSettings site, TimePr
 
         Provider = provider;
         Lead = ProviderCopy.Lead(
-            provider.Name, provider.HeadquartersCountry, provider.BasePriceUsd, provider.BasePriceCheckedOn, provider.CountriesCovered);
+            provider.Name, provider.HeadquartersCountry, provider.HeadquartersCountryName, provider.BasePriceUsd, provider.BasePriceCheckedOn, provider.CountriesCovered);
         Faq = ProviderCopy.Faq(provider);
         VendorSources = provider.Prices.Select(p => p.SourceUrl)
             .Concat(provider.Terms.Select(t => t.SourceUrl))
@@ -52,7 +52,8 @@ public sealed class ProviderPageModel(AppDbContext db, SiteSettings site, TimePr
 
         ViewData[PageMeta.ViewDataKey] = new PageMeta(
             ProviderCopy.Title(provider.Name, clock.GetUtcNow().Year), ProviderCopy.Description(
-                provider.Name, provider.HeadquartersCountry, provider.BasePriceUsd, provider.BasePriceCheckedOn, provider.CountriesCovered), CanonicalPath)
+                provider.Name, provider.HeadquartersCountry, provider.HeadquartersCountryName, provider.BasePriceUsd,
+                provider.BasePriceCheckedOn, provider.CountriesCovered), CanonicalPath)
         {
             Robots = SiteData.IsIndexable(provider.BasePriceUsd, provider.CountriesCovered) ? PageMeta.IndexRobots : PageMeta.NoIndexRobots,
             DataUpdated = Display.UtcDate(provider.UpdatedAt),

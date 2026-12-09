@@ -5,12 +5,17 @@ namespace EorProvider.Api.Features.Import.UpsertSourceItem;
 
 /// <summary>
 /// Validates an upsert request and returns its normalized form (strings trimmed, empty → null, codes upper-case,
-/// enum names canonical, aliases and services de-duplicated). The handler only ever sees normalized requests.
+/// enum names canonical, country codes and names resolved to alpha-2 codes, aliases and services de-duplicated).
+/// The handler only ever sees normalized requests.
 /// </summary>
 public static class UpsertSourceItemValidator
 {
-    public static (UpsertSourceItemRequest? Normalized, Dictionary<string, string[]> Errors) Validate(UpsertSourceItemRequest? request)
+    public const string UnknownCountry = "Unknown country. Use an ISO 3166-1 code or English name.";
+
+    public static (UpsertSourceItemRequest? Normalized, Dictionary<string, string[]> Errors) Validate(
+        UpsertSourceItemRequest? request, CountryResolver countries)
     {
+        ArgumentNullException.ThrowIfNull(countries);
         var errors = new Errors();
         if (request is null)
         {
@@ -22,7 +27,7 @@ public static class UpsertSourceItemValidator
         var url = Url(request.Url, "url", FieldLengths.Url, required: true, errors);
         var externalId = Text(request.ExternalId, "externalId", FieldLengths.ExternalId, required: false, errors);
         var type = EnumName<SourceItemType>(request.Type, "type", required: true, errors);
-        var provider = NormalizeProvider(request.Provider, errors);
+        var provider = NormalizeProvider(request.Provider, countries, errors);
 
         return errors.Any
             ? (null, errors.Result)
@@ -58,7 +63,7 @@ public static class UpsertSourceItemValidator
             Text(source.License, "source.license", FieldLengths.License, required: false, errors));
     }
 
-    private static ProviderRequest? NormalizeProvider(ProviderRequest? provider, Errors errors)
+    private static ProviderRequest? NormalizeProvider(ProviderRequest? provider, CountryResolver countries, Errors errors)
     {
         if (provider is null)
         {
@@ -107,25 +112,27 @@ public static class UpsertSourceItemValidator
             aliases,
             Url(provider.Website, "provider.website", FieldLengths.Website, required: false, errors),
             foundedYear,
-            Code(provider.HeadquartersCountry, "provider.headquartersCountry", FieldLengths.CountryCode, required: false, errors),
+            Country(provider.HeadquartersCountry, "provider.headquartersCountry", required: false, countries, errors),
             EnumName<EntityModel>(provider.EntityModel, "provider.entityModel", required: false, errors),
             services,
             provider.CountriesCovered,
             provider.OwnedEntities,
-            NormalizeList(provider.Prices, "provider.prices", NormalizePrice, p => (p.Service, p.CountryCode, p.Plan), errors),
+            NormalizeList(
+                provider.Prices, "provider.prices", (p, path, e) => NormalizePrice(p, path, countries, e), p => (p.Service, p.CountryCode, p.Plan), errors),
             NormalizeList(provider.Terms, "provider.terms", NormalizeTerm, t => t.Kind, errors),
-            NormalizeList(provider.Countries, "provider.countries", NormalizeCountry, c => c.CountryCode, errors),
+            NormalizeList(
+                provider.Countries, "provider.countries", (c, path, e) => NormalizeCountry(c, path, countries, e), c => c.CountryCode, errors),
             NormalizeList(provider.Ratings, "provider.ratings", NormalizeRating, r => r.Platform, errors));
     }
 
-    private static PriceRequest NormalizePrice(PriceRequest price, string path, Errors errors)
+    private static PriceRequest NormalizePrice(PriceRequest price, string path, CountryResolver countries, Errors errors)
     {
         NonNegative(price.AmountMinor, $"{path}.amountMinor", errors);
         NonNegative(price.AmountUsdMinor, $"{path}.amountUsdMinor", errors);
         return new PriceRequest(
             EnumName<ServiceKind>(price.Service, $"{path}.service", required: true, errors),
             Text(price.Plan, $"{path}.plan", FieldLengths.Plan, required: false, errors),
-            Code(price.CountryCode, $"{path}.countryCode", FieldLengths.CountryCode, required: false, errors),
+            Country(price.CountryCode, $"{path}.countryCode", required: false, countries, errors),
             EnumName<PriceStatus>(price.Status, $"{path}.status", required: true, errors),
             price.AmountMinor,
             Code(price.Currency, $"{path}.currency", FieldLengths.Currency, required: false, errors),
@@ -145,8 +152,8 @@ public static class UpsertSourceItemValidator
         Url(term.SourceUrl, $"{path}.sourceUrl", FieldLengths.Url, required: false, errors),
         term.VerifiedOn);
 
-    private static CountryRequest NormalizeCountry(CountryRequest country, string path, Errors errors) => new(
-        Code(country.CountryCode, $"{path}.countryCode", FieldLengths.CountryCode, required: true, errors),
+    private static CountryRequest NormalizeCountry(CountryRequest country, string path, CountryResolver countries, Errors errors) => new(
+        Country(country.CountryCode, $"{path}.countryCode", required: true, countries, errors),
         EnumName<CountryCoverage>(country.Coverage, $"{path}.coverage", required: false, errors) ?? nameof(CountryCoverage.Unknown),
         Text(country.LegalEntityName, $"{path}.legalEntityName", FieldLengths.LegalEntityName, required: false, errors),
         Url(country.SourceUrl, $"{path}.sourceUrl", FieldLengths.Url, required: false, errors),
@@ -240,7 +247,28 @@ public static class UpsertSourceItemValidator
         return text;
     }
 
-    /// <summary>Country (2) or currency (3) code: exactly <paramref name="length"/> ASCII letters, returned upper-case.</summary>
+    /// <summary>
+    /// Country as an alpha-2 or alpha-3 code or an English name, returned as the alpha-2 code. Unresolved values are an error
+    /// and returned trimmed (the request is rejected anyway).
+    /// </summary>
+    private static string? Country(string? value, string path, bool required, CountryResolver countries, Errors errors)
+    {
+        var text = Text(value, path, FieldLengths.CountryName, required, errors);
+        if (text is null || text.Length > FieldLengths.CountryName)
+        {
+            return text;
+        }
+
+        var code = countries.Resolve(text);
+        if (code is null)
+        {
+            errors.Add(path, UnknownCountry);
+        }
+
+        return code ?? text;
+    }
+
+    /// <summary>Currency code: exactly <paramref name="length"/> ASCII letters, returned upper-case.</summary>
     private static string? Code(string? value, string path, int length, bool required, Errors errors)
     {
         var text = Text(value, path, length, required, errors)?.ToUpperInvariant();

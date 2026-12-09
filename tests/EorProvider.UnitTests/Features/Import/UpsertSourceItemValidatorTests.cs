@@ -1,9 +1,15 @@
 using EorProvider.Api.Features.Import.UpsertSourceItem;
+using EorProvider.Api.Infrastructure.Database;
 
 namespace EorProvider.UnitTests.Features.Import;
 
 public sealed class UpsertSourceItemValidatorTests
 {
+    private static readonly CountryResolver Countries = new(CountrySeed.All.Select(r => (r.Code, r.Alpha3, r.Name)));
+
+    private static (UpsertSourceItemRequest? Normalized, Dictionary<string, string[]> Errors) Validate(UpsertSourceItemRequest? request) =>
+        UpsertSourceItemValidator.Validate(request, Countries);
+
     private static PriceRequest Price(string? service = "Eor", string? countryCode = null, string? plan = null, string? status = "Published") =>
         new(service, plan, countryCode, status, 59900, "usd", 59900, null, null, true, null, null, null);
 
@@ -23,7 +29,7 @@ public sealed class UpsertSourceItemValidatorTests
     [Fact]
     public void Validate_ValidRequest_ReturnsNormalizedWithoutErrors()
     {
-        var (normalized, errors) = UpsertSourceItemValidator.Validate(Request());
+        var (normalized, errors) = Validate(Request());
 
         errors.ShouldBeEmpty();
         normalized.ShouldNotBeNull();
@@ -32,7 +38,7 @@ public sealed class UpsertSourceItemValidatorTests
     [Fact]
     public void Validate_NullBody_ReturnsBodyError()
     {
-        var (normalized, errors) = UpsertSourceItemValidator.Validate(null);
+        var (normalized, errors) = Validate(null);
 
         normalized.ShouldBeNull();
         errors.Keys.ShouldBe(["body"]);
@@ -41,7 +47,7 @@ public sealed class UpsertSourceItemValidatorTests
     [Fact]
     public void Validate_MissingUrlAndName_ReturnsErrorPerField()
     {
-        var (normalized, errors) = UpsertSourceItemValidator.Validate(Request(Provider(name: "  "), url: null));
+        var (normalized, errors) = Validate(Request(Provider(name: "  "), url: null));
 
         normalized.ShouldBeNull();
         errors.Keys.ShouldBe(["url", "provider.name"], ignoreOrder: true);
@@ -52,7 +58,7 @@ public sealed class UpsertSourceItemValidatorTests
     {
         var request = Request(Provider(prices: [Price(), Price(service: "Bogus", countryCode: "DE")]));
 
-        var (_, errors) = UpsertSourceItemValidator.Validate(request);
+        var (_, errors) = Validate(request);
 
         errors.Keys.ShouldBe(["provider.prices[1].service"]);
     }
@@ -62,7 +68,7 @@ public sealed class UpsertSourceItemValidatorTests
     {
         var request = Request(Provider(prices: [Price(countryCode: "DE"), Price(service: "eor", countryCode: "de")]));
 
-        var (normalized, errors) = UpsertSourceItemValidator.Validate(request);
+        var (normalized, errors) = Validate(request);
 
         normalized.ShouldBeNull();
         errors.Keys.ShouldBe(["provider.prices[1]"]);
@@ -77,7 +83,7 @@ public sealed class UpsertSourceItemValidatorTests
             new TermRequest("deposit", "None", null, null, null),
         ]));
 
-        var (_, errors) = UpsertSourceItemValidator.Validate(request);
+        var (_, errors) = Validate(request);
 
         errors.Keys.ShouldBe(["provider.terms[1]"]);
     }
@@ -90,7 +96,7 @@ public sealed class UpsertSourceItemValidatorTests
             prices: [Price(countryCode: "de")],
             countries: [new CountryRequest(" gb ", null, null, null, null)]));
 
-        var (normalized, _) = UpsertSourceItemValidator.Validate(request);
+        var (normalized, _) = Validate(request);
 
         var provider = normalized.ShouldNotBeNull().Provider.ShouldNotBeNull();
         provider.HeadquartersCountry.ShouldBe("US");
@@ -106,7 +112,7 @@ public sealed class UpsertSourceItemValidatorTests
             Provider(services: ["eor", "PEO", "Eor"], prices: [Price(service: "eOr", status: "published")]),
             type: "providerprofile");
 
-        var (normalized, _) = UpsertSourceItemValidator.Validate(request);
+        var (normalized, _) = Validate(request);
 
         normalized.ShouldNotBeNull();
         normalized.Type.ShouldBe("ProviderProfile");
@@ -125,7 +131,7 @@ public sealed class UpsertSourceItemValidatorTests
     [InlineData("Unknown")]
     public void Validate_ServiceNumberCombinationOrUndefined_ReturnsError(string service)
     {
-        var (normalized, errors) = UpsertSourceItemValidator.Validate(Request(Provider(services: [service])));
+        var (normalized, errors) = Validate(Request(Provider(services: [service])));
 
         normalized.ShouldBeNull();
         errors.Keys.ShouldBe(["provider.services[0]"]);
@@ -136,7 +142,7 @@ public sealed class UpsertSourceItemValidatorTests
     [InlineData("none")]
     public void Validate_NoneService_ReturnsErrorAtItsIndex(string service)
     {
-        var (normalized, errors) = UpsertSourceItemValidator.Validate(Request(Provider(services: ["Eor", service])));
+        var (normalized, errors) = Validate(Request(Provider(services: ["Eor", service])));
 
         normalized.ShouldBeNull();
         errors.Keys.ShouldBe(["provider.services[1]"]);
@@ -148,17 +154,17 @@ public sealed class UpsertSourceItemValidatorTests
     [InlineData("Profile")]
     public void Validate_InvalidItemType_ReturnsTypeError(string type)
     {
-        var (_, errors) = UpsertSourceItemValidator.Validate(Request(type: type));
+        var (_, errors) = Validate(Request(type: type));
 
         errors.Keys.ShouldBe(["type"]);
     }
 
     [Theory]
-    [InlineData("deu")]
+    [InlineData("Atlantis")]
     [InlineData("d1")]
     public void Validate_InvalidCountryCode_ReturnsError(string code)
     {
-        var (_, errors) = UpsertSourceItemValidator.Validate(Request(Provider(countries: [new CountryRequest(code, null, null, null, null)])));
+        var (_, errors) = Validate(Request(Provider(countries: [new CountryRequest(code, null, null, null, null)])));
 
         errors.Keys.ShouldBe(["provider.countries[0].countryCode"]);
     }
@@ -168,7 +174,7 @@ public sealed class UpsertSourceItemValidatorTests
     [InlineData("besteor.example/deel")]
     public void Validate_NonHttpUrl_ReturnsUrlError(string url)
     {
-        var (_, errors) = UpsertSourceItemValidator.Validate(Request(url: url));
+        var (_, errors) = Validate(Request(url: url));
 
         errors.Keys.ShouldBe(["url"]);
     }
@@ -176,9 +182,85 @@ public sealed class UpsertSourceItemValidatorTests
     [Fact]
     public void Validate_RatingScoreAboveScale_ReturnsScoreError()
     {
-        var (_, errors) = UpsertSourceItemValidator.Validate(
+        var (_, errors) = Validate(
             Request(Provider(ratings: [new RatingRequest("G2", 6m, 5m, 10, null, null)])));
 
         errors.Keys.ShouldBe(["provider.ratings[0].score"]);
+    }
+
+    [Fact]
+    public void Validate_CountryNamesAndAlpha3Codes_RewritesAllThreeFieldsToAlpha2()
+    {
+        var request = Request(Provider(
+            headquartersCountry: "United Kingdom",
+            prices: [Price(countryCode: "deu")],
+            countries: [new CountryRequest("USA", null, null, null, null), new CountryRequest("Côte d'Ivoire", null, null, null, null)]));
+
+        var (normalized, errors) = Validate(request);
+
+        errors.ShouldBeEmpty();
+        var provider = normalized.ShouldNotBeNull().Provider.ShouldNotBeNull();
+        provider.HeadquartersCountry.ShouldBe("GB");
+        provider.Prices.ShouldNotBeNull()[0].CountryCode.ShouldBe("DE");
+        provider.Countries.ShouldNotBeNull().Select(c => c.CountryCode).ShouldBe(["US", "CI"]);
+    }
+
+    [Fact]
+    public void Validate_UnknownCountryInEachField_ReturnsUnknownCountryErrorAtEachPath()
+    {
+        var request = Request(Provider(
+            headquartersCountry: "Atlantis",
+            prices: [Price(countryCode: "XX")],
+            countries: [new CountryRequest("Germany", null, null, null, null), new CountryRequest("Narnia", null, null, null, null)]));
+
+        var (normalized, errors) = Validate(request);
+
+        normalized.ShouldBeNull();
+        errors.Keys.ShouldBe(
+            ["provider.headquartersCountry", "provider.prices[0].countryCode", "provider.countries[1].countryCode"], ignoreOrder: true);
+        errors.Values.ShouldAllBe(messages => messages.Length == 1 && messages[0] == UpsertSourceItemValidator.UnknownCountry);
+    }
+
+    [Fact]
+    public void Validate_CountryLongerThanMaxLength_ReturnsOnlyLengthError()
+    {
+        var request = Request(Provider(headquartersCountry: new string('a', FieldLengths.CountryName + 1)));
+
+        var (_, errors) = Validate(request);
+
+        errors.Keys.ShouldBe(["provider.headquartersCountry"]);
+        errors["provider.headquartersCountry"].ShouldBe([$"At most {FieldLengths.CountryName} characters."]);
+    }
+
+    [Fact]
+    public void Validate_AliasAndCodeOfSameCountryInCountries_ReturnsDuplicateError()
+    {
+        var request = Request(Provider(countries:
+        [
+            new CountryRequest("UK", null, null, null, null),
+            new CountryRequest("GB", null, null, null, null),
+        ]));
+
+        var (normalized, errors) = Validate(request);
+
+        normalized.ShouldBeNull();
+        errors.Keys.ShouldBe(["provider.countries[1]"]);
+    }
+
+    [Fact]
+    public void Validate_NameAndCodeOfSameCountryInPrices_ReturnsDuplicateError()
+    {
+        var request = Request(Provider(prices: [Price(countryCode: "Germany"), Price(countryCode: "DE")]));
+
+        var (normalized, errors) = Validate(request);
+
+        normalized.ShouldBeNull();
+        errors.Keys.ShouldBe(["provider.prices[1]"]);
+    }
+
+    [Fact]
+    public void Validate_NullResolver_Throws()
+    {
+        Should.Throw<ArgumentNullException>(() => UpsertSourceItemValidator.Validate(Request(), null!));
     }
 }

@@ -10,8 +10,9 @@ public sealed class ProviderCountry : IProviderFact
     public int? SourceItemId { get; set; }
     public SourceItem? SourceItem { get; set; }
 
-    /// <summary>ISO 3166-1 alpha-2.</summary>
+    /// <summary>ISO 3166-1 alpha-2; references <see cref="Domain.Country.Code"/>.</summary>
     public required string CountryCode { get; set; }
+    public Country? Country { get; set; }
     public CountryCoverage Coverage { get; set; }
     public string? LegalEntityName { get; set; }
 }

@@ -10,44 +10,45 @@ public sealed class ProviderCopyTests
 
     [Fact]
     public void Lead_AllFacts_ReadsAsOneAnswer() =>
-        ProviderCopy.Lead("Deel", "US", 599, Checked, 150).ShouldBe(
+        ProviderCopy.Lead("Deel", "US", "United States", 599, Checked, 150).ShouldBe(
             "Deel is an Employer of Record provider headquartered in the United States. " +
             "EOR starts at $599 per employee per month (checked 1 Nov 2026) and covers 150 countries.");
 
     [Fact]
     public void Lead_CountryWithoutArticle_HasNoThe() =>
-        ProviderCopy.Lead("Acme", "DE", null, null, null).ShouldStartWith("Acme is an Employer of Record provider headquartered in Germany.");
+        ProviderCopy.Lead("Acme", "DE", "Germany", null, null, null).ShouldStartWith("Acme is an Employer of Record provider headquartered in Germany.");
 
     [Fact]
     public void Lead_NoHeadquarters_OmitsLocation() =>
-        ProviderCopy.Lead("Acme", null, 599, null, null).ShouldBe(
+        ProviderCopy.Lead("Acme", null, null, 599, null, null).ShouldBe(
             "Acme is an Employer of Record provider. EOR starts at $599 per employee per month.");
 
     [Fact]
     public void Lead_NoPriceWithCoverage_SaysPriceNotPublishedAndSingularCountry() =>
-        ProviderCopy.Lead("Acme", null, null, null, 1).ShouldBe(
+        ProviderCopy.Lead("Acme", null, null, null, null, 1).ShouldBe(
             "Acme is an Employer of Record provider. Its EOR price is not published. It covers 1 country.");
 
     [Fact]
     public void Lead_NoPriceNoCoverage_SaysPriceNotPublished() =>
-        ProviderCopy.Lead("Acme", "", null, Checked, null).ShouldBe(
+        ProviderCopy.Lead("Acme", "", null, null, Checked, null).ShouldBe(
             "Acme is an Employer of Record provider. Its EOR price is not published.");
 
     // ---- Description ----
 
     [Fact]
     public void Description_ShortLead_IsTheLead() =>
-        ProviderCopy.Description("Deel", "US", 599, null, 150).ShouldBe(ProviderCopy.Lead("Deel", "US", 599, null, 150));
+        ProviderCopy.Description("Deel", "US", "United States", 599, null, 150)
+            .ShouldBe(ProviderCopy.Lead("Deel", "US", "United States", 599, null, 150));
 
     [Fact]
     public void Description_LeadTooLong_DropsHeadquarters()
     {
         const string name = "Acme Workforce";
-        ProviderCopy.Lead(name, "US", 599, Checked, 150).Length.ShouldBeGreaterThan(160); // precondition
+        ProviderCopy.Lead(name, "US", "United States", 599, Checked, 150).Length.ShouldBeGreaterThan(160); // precondition
 
-        var description = ProviderCopy.Description(name, "US", 599, Checked, 150);
+        var description = ProviderCopy.Description(name, "US", "United States", 599, Checked, 150);
 
-        description.ShouldBe(ProviderCopy.Lead(name, null, 599, Checked, 150));
+        description.ShouldBe(ProviderCopy.Lead(name, null, null, 599, Checked, 150));
     }
 
     [Fact]
@@ -55,7 +56,7 @@ public sealed class ProviderCopyTests
     {
         var name = string.Join(' ', Enumerable.Repeat("Global", 30));
 
-        var description = ProviderCopy.Description(name, "US", 599, Checked, 150);
+        var description = ProviderCopy.Description(name, "US", "United States", 599, Checked, 150);
 
         description.Length.ShouldBeLessThanOrEqualTo(ProviderCopy.MaxDescriptionLength);
         description.ShouldEndWith("Global…");
@@ -109,13 +110,13 @@ public sealed class ProviderCopyTests
 
     [Fact]
     public void Faq_CoverageWithOneOwnedCountry_UsesSingular() =>
-        ProviderCopy.Faq(Details(countriesCovered: 150, countries: [new("US", "OwnedEntity"), new("DE", "Partner")]))
+        ProviderCopy.Faq(Details(countriesCovered: 150, countries: [new("US", "United States", "OwnedEntity"), new("DE", "Germany", "Partner")]))
             .ShouldHaveSingleItem().Answer
             .ShouldBe("Acme says it covers 150 countries. 1 of the countries it lists is served through its own entity.");
 
     [Fact]
     public void Faq_CoverageWithManyOwnedCountries_UsesPlural() =>
-        ProviderCopy.Faq(Details(countriesCovered: 150, countries: [new("US", "OwnedEntity"), new("DE", "OwnedEntity")]))
+        ProviderCopy.Faq(Details(countriesCovered: 150, countries: [new("US", "United States", "OwnedEntity"), new("DE", "Germany", "OwnedEntity")]))
             .ShouldHaveSingleItem().Answer
             .ShouldBe("Acme says it covers 150 countries. 2 of the countries it lists are served through its own entities.");
 
@@ -234,11 +235,20 @@ public sealed class ProviderCopyTests
         ProviderCopy.Coverage(coverage).ShouldBe(label);
 
     [Theory]
-    [InlineData("GB", "the United Kingdom")]
-    [InlineData("nl", "the Netherlands")]
-    [InlineData("FR", "France")]
-    public void CountryInSentence_Code_AddsArticleWhereNeeded(string code, string expected) =>
-        ProviderCopy.CountryInSentence(code).ShouldBe(expected);
+    [InlineData("GB", "United Kingdom", "the United Kingdom")]
+    [InlineData("nl", "Netherlands", "the Netherlands")]
+    [InlineData("FR", "France", "France")]
+    [InlineData("CZ", "Czechia", "Czechia")]
+    public void CountryInSentence_CodeAndName_AddsArticleWhereNeeded(string code, string name, string expected) =>
+        ProviderCopy.CountryInSentence(code, name).ShouldBe(expected);
+
+    [Fact]
+    public void CountryInSentence_Name_IsTakenAsGiven() =>
+        ProviderCopy.CountryInSentence("CI", "Côte d’Ivoire").ShouldBe("Côte d’Ivoire");
+
+    [Fact]
+    public void Lead_HeadquartersWithoutName_FallsBackToCode() =>
+        ProviderCopy.Lead("Acme", "DE", null, null, null, null).ShouldBe("Acme is an Employer of Record provider headquartered in DE. Its EOR price is not published.");
 
     // ---- helpers ----
 
@@ -251,7 +261,7 @@ public sealed class ProviderCopyTests
         IReadOnlyList<ProviderCountryDetails>? countries = null,
         IReadOnlyList<ProviderTermDetails>? terms = null) =>
         new(
-            "acme", "Acme", null, basePriceUsd, checkedOn, null, countriesCovered, null, null, entityModel, [], ownedEntities,
+            "acme", "Acme", null, basePriceUsd, checkedOn, null, countriesCovered, null, null, null, entityModel, [], ownedEntities,
             DateTimeOffset.UnixEpoch, [], [], terms ?? [], countries ?? [], [], [], []);
 
     private static ProviderTermDetails Term(string kind, string status, string? text) => new(kind, status, text, null, null);
@@ -263,5 +273,5 @@ public sealed class ProviderCopyTests
         string period = "PerEmployeeMonth",
         bool isStartingPrice = false,
         string? asStated = null) =>
-        new("Eor", null, null, status, amountMinor, currency, amountMinor, period, "Monthly", isStartingPrice, asStated, null, null);
+        new("Eor", null, null, null, status, amountMinor, currency, amountMinor, period, "Monthly", isStartingPrice, asStated, null, null);
 }

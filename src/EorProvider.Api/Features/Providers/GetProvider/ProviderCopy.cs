@@ -14,18 +14,22 @@ public static class ProviderCopy
 
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
 
-    /// <summary>Country names that read with "the" in a sentence ("headquartered in the United States").</summary>
-    private static readonly HashSet<string> CountriesWithArticle = ["US", "GB", "NL", "AE", "PH", "CZ"];
+    /// <summary>Country codes whose names read with "the" in a sentence ("headquartered in the United States").</summary>
+    private static readonly HashSet<string> CountriesWithArticle = ["US", "GB", "NL", "AE", "PH", "BS", "GM", "DO", "MV", "KY", "CF", "CK", "FO", "FK", "MH", "SB", "TC", "VA", "VG", "VI", "UM"];
 
     /// <summary>
     /// "{Name} is an Employer of Record provider headquartered in {country}. EOR starts at ${price} per employee per month
     /// (checked {date}) and covers {n} countries." Unknown parts are left out; a missing price reads "Its EOR price is not published."
     /// </summary>
-    public static string Lead(string name, string? headquartersCountry, int? basePriceUsd, DateOnly? priceCheckedOn, int? countriesCovered)
+    /// <param name="headquartersCountry">ISO alpha-2 code (decides "the").</param>
+    /// <param name="headquartersCountryName">English name shown; the code when null.</param>
+    public static string Lead(
+        string name, string? headquartersCountry, string? headquartersCountryName, int? basePriceUsd, DateOnly? priceCheckedOn,
+        int? countriesCovered)
     {
         ArgumentNullException.ThrowIfNull(name);
         var lead = headquartersCountry is { Length: > 0 } hq
-            ? $"{name} is an Employer of Record provider headquartered in {CountryInSentence(hq)}."
+            ? $"{name} is an Employer of Record provider headquartered in {CountryInSentence(hq, headquartersCountryName ?? hq)}."
             : $"{name} is an Employer of Record provider.";
 
         var coverage = countriesCovered is { } n ? $"{n.ToString(Invariant)} {(n == 1 ? "country" : "countries")}" : null;
@@ -51,15 +55,17 @@ public static class ProviderCopy
     /// Meta description (at most 160 characters): the lead; when too long, the lead without the headquarters part; when still
     /// too long, cut at a word boundary with an ellipsis.
     /// </summary>
-    public static string Description(string name, string? headquartersCountry, int? basePriceUsd, DateOnly? priceCheckedOn, int? countriesCovered)
+    public static string Description(
+        string name, string? headquartersCountry, string? headquartersCountryName, int? basePriceUsd, DateOnly? priceCheckedOn,
+        int? countriesCovered)
     {
-        var lead = Lead(name, headquartersCountry, basePriceUsd, priceCheckedOn, countriesCovered);
+        var lead = Lead(name, headquartersCountry, headquartersCountryName, basePriceUsd, priceCheckedOn, countriesCovered);
         if (lead.Length <= MaxDescriptionLength)
         {
             return lead;
         }
 
-        var shorter = Lead(name, null, basePriceUsd, priceCheckedOn, countriesCovered);
+        var shorter = Lead(name, null, null, basePriceUsd, priceCheckedOn, countriesCovered);
         return shorter.Length <= MaxDescriptionLength ? shorter : TrimToWord(shorter, MaxDescriptionLength);
     }
 
@@ -197,11 +203,11 @@ public static class ProviderCopy
         };
     }
 
-    /// <summary>Country name for a sentence, with "the" where English needs it.</summary>
-    public static string CountryInSentence(string code)
+    /// <summary>Country <paramref name="name"/> for a sentence, with "the" where English needs it (decided by <paramref name="code"/>).</summary>
+    public static string CountryInSentence(string code, string name)
     {
         ArgumentNullException.ThrowIfNull(code);
-        var name = Display.Country(code);
+        ArgumentNullException.ThrowIfNull(name);
         return CountriesWithArticle.Contains(code.ToUpperInvariant()) ? "the " + name : name;
     }
 

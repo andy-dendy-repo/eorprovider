@@ -105,7 +105,7 @@ public static class UpsertSourceItemHandler
             provider.Services |= Enum.Parse<ProviderServices>(service);
         }
 
-        // The latest import's claim wins; without one, step 7 may fill it from the country rows.
+        // The latest import's claim wins; without one, step 8 may fill it from the country rows.
         if (payload.CountriesCovered is not null)
         {
             provider.CountriesCovered = payload.CountriesCovered;
@@ -126,7 +126,10 @@ public static class UpsertSourceItemHandler
             (payload.Ratings ?? []).Select(ToEntity), r => r.Platform, CopyRating, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
 
-        // 7. Denormalized values.
+        // 7. Country prices that only repeat a global price add nothing; drop the imported ones (any source, any order).
+        await CollapseCountryPricesAsync(db, provider.Id, cancellationToken);
+
+        // 8. Denormalized values.
         var lowestUsdMinor = await db.ProviderPrices
             .Where(p => p.ProviderId == provider.Id
                 && p.Service == ServiceKind.Eor
@@ -157,6 +160,29 @@ public static class UpsertSourceItemHandler
         await transaction.CommitAsync(cancellationToken);
 
         return new UpsertSourceItemResponse(item.Id, provider.Id, content.Hash, status);
+    }
+
+    /// <summary>
+    /// Deletes the provider's imported per-country prices that equal one of its global prices on service, plan, status,
+    /// amount, currency and period. Hand-entered rows are never deleted.
+    /// </summary>
+    private static async Task CollapseCountryPricesAsync(AppDbContext db, int providerId, CancellationToken cancellationToken)
+    {
+        var prices = await db.ProviderPrices.Where(p => p.ProviderId == providerId).ToListAsync(cancellationToken);
+        var global = prices
+            .Where(p => p.CountryCode is null)
+            .Select(p => (p.Service, p.Plan, p.Status, p.AmountMinor, p.Currency, p.Period))
+            .ToHashSet();
+        var redundant = prices
+            .Where(p => p.CountryCode is not null
+                && p.SourceItemId is not null
+                && global.Contains((p.Service, p.Plan, p.Status, p.AmountMinor, p.Currency, p.Period)))
+            .ToList();
+        if (redundant.Count > 0)
+        {
+            db.ProviderPrices.RemoveRange(redundant);
+            await db.SaveChangesAsync(cancellationToken);
+        }
     }
 
     /// <summary>The item's provider, else one whose alias matches (the name's alias first), else one with the same name entered by hand.</summary>

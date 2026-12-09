@@ -3,6 +3,8 @@ namespace EorProvider.Api.Features.Providers.GetProvider;
 /// <summary>Everything known about one provider: the data sheet behind <c>/providers/{slug}</c> and GET /api/providers/{slug}.</summary>
 /// <param name="BasePriceCheckedOn">Check date of the published global EOR price row the "from" price comes from, if any.</param>
 /// <param name="BasePriceSourceUrl">Vendor page stating that price, if any.</param>
+/// <param name="HeadquartersCountry">ISO 3166-1 alpha-2.</param>
+/// <param name="HeadquartersCountryName">English name of <paramref name="HeadquartersCountry"/>.</param>
 /// <param name="EntityModel">Entity model name, e.g. <c>OwnedEntities</c>.</param>
 /// <param name="Services">Service flag names in declaration order, e.g. <c>["Eor", "GlobalPayroll"]</c>.</param>
 /// <param name="Aliases">Other (normalized, lower-case) spellings used by sources; excludes the name itself.</param>
@@ -18,6 +20,7 @@ public sealed record ProviderDetails(
     int? CountriesCovered,
     int? FoundedYear,
     string? HeadquartersCountry,
+    string? HeadquartersCountryName,
     string EntityModel,
     IReadOnlyList<string> Services,
     int? OwnedEntities,
@@ -32,6 +35,7 @@ public sealed record ProviderDetails(
 
 /// <param name="Service">E.g. <c>Eor</c>.</param>
 /// <param name="CountryCode">ISO alpha-2; null = global price.</param>
+/// <param name="CountryName">English name of <paramref name="CountryCode"/>; null = global price.</param>
 /// <param name="Status"><c>Published</c>, <c>QuoteOnly</c> or <c>NotDisclosed</c>.</param>
 /// <param name="AmountMinor">Minor units of <paramref name="Currency"/> (59900 = 599.00).</param>
 /// <param name="AmountUsdMinor">US cents, when known.</param>
@@ -41,6 +45,7 @@ public sealed record ProviderPriceDetails(
     string Service,
     string? Plan,
     string? CountryCode,
+    string? CountryName,
     string Status,
     long? AmountMinor,
     string? Currency,
@@ -56,8 +61,10 @@ public sealed record ProviderPriceDetails(
 /// <param name="Status"><c>NotPublished</c>, <c>Charged</c>, <c>None</c>, <c>Offered</c> or <c>NotOffered</c>.</param>
 public sealed record ProviderTermDetails(string Kind, string Status, string? Text, string? SourceUrl, DateOnly? VerifiedOn);
 
+/// <param name="CountryCode">ISO alpha-2.</param>
+/// <param name="Name">English country name.</param>
 /// <param name="Coverage"><c>Unknown</c>, <c>OwnedEntity</c> or <c>Partner</c>.</param>
-public sealed record ProviderCountryDetails(string CountryCode, string Coverage);
+public sealed record ProviderCountryDetails(string CountryCode, string Name, string Coverage);
 
 /// <param name="Platform"><c>G2</c>, <c>Trustpilot</c> or <c>Capterra</c>.</param>
 public sealed record ProviderRatingDetails(

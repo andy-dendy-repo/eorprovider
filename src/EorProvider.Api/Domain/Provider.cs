@@ -13,8 +13,9 @@ public sealed class Provider
     /// <summary>The provider's own claim of countries covered.</summary>
     public int? CountriesCovered { get; set; }
     public int? FoundedYear { get; set; }
-    /// <summary>ISO 3166-1 alpha-2.</summary>
+    /// <summary>ISO 3166-1 alpha-2; references <see cref="Country.Code"/>.</summary>
     public string? HeadquartersCountry { get; set; }
+    public Country? Headquarters { get; set; }
     public EntityModel EntityModel { get; set; }
     public ProviderServices Services { get; set; }
     public int? OwnedEntities { get; set; }

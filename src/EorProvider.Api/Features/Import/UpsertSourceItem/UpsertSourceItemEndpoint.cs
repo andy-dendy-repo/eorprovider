@@ -7,6 +7,7 @@ using EorProvider.Api.Infrastructure.Web;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 
 namespace EorProvider.Api.Features.Import.UpsertSourceItem;
@@ -72,7 +73,12 @@ public static class UpsertSourceItemEndpoint
             return Invalid(exception.Path is { Length: > 2 } path ? path[2..] : "body", "Invalid JSON for this field.");
         }
 
-        var (request, errors) = UpsertSourceItemValidator.Validate(body);
+        var countryRows = await db.Countries.AsNoTracking()
+            .Select(c => new { c.Code, c.Alpha3, c.Name })
+            .ToListAsync(cancellationToken);
+        var countries = new CountryResolver(countryRows.Select(c => (c.Code, c.Alpha3, c.Name)));
+
+        var (request, errors) = UpsertSourceItemValidator.Validate(body, countries);
         if (request is null)
         {
             return TypedResults.ValidationProblem(errors);

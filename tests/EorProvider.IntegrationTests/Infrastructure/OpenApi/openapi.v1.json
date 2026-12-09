@@ -1,0 +1,1311 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "EorProvider.Api | v1",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/providers": {
+      "get": {
+        "tags": [
+          "ListProvidersEndpoint"
+        ],
+        "operationId": "ListProviders",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ownedEntity",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "service",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entityModel",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "minPrice",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "maxPrice",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "hasPrice",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "minCountries",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/providers/{slug}": {
+      "get": {
+        "tags": [
+          "GetProviderEndpoint"
+        ],
+        "operationId": "GetProvider",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/import/items": {
+      "put": {
+        "tags": [
+          "UpsertSourceItemEndpoint"
+        ],
+        "operationId": "UpsertSourceItem",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "required": [
+                  "source",
+                  "url",
+                  "externalId",
+                  "type",
+                  "provider"
+                ],
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "required": [
+                      "key",
+                      "name",
+                      "baseUrl",
+                      "format",
+                      "license"
+                    ],
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": [
+                          "null",
+                          "string"
+                        ]
+                      },
+                      "name": {
+                        "type": [
+                          "null",
+                          "string"
+                        ]
+                      },
+                      "baseUrl": {
+                        "type": [
+                          "null",
+                          "string"
+                        ]
+                      },
+                      "format": {
+                        "type": [
+                          "null",
+                          "string"
+                        ]
+                      },
+                      "license": {
+                        "type": [
+                          "null",
+                          "string"
+                        ]
+                      }
+                    }
+                  },
+                  "url": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  },
+                  "externalId": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  },
+                  "type": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  },
+                  "provider": {
+                    "required": [
+                      "name",
+                      "aliases",
+                      "website",
+                      "foundedYear",
+                      "headquartersCountry",
+                      "entityModel",
+                      "services",
+                      "countriesCovered",
+                      "ownedEntities",
+                      "prices",
+                      "terms",
+                      "countries",
+                      "ratings"
+                    ],
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": [
+                          "null",
+                          "string"
+                        ]
+                      },
+                      "aliases": {
+                        "type": [
+                          "null",
+                          "array"
+                        ],
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "website": {
+                        "type": [
+                          "null",
+                          "string"
+                        ]
+                      },
+                      "foundedYear": {
+                        "pattern": "^-?(?:0|[1-9]\\d*)$",
+                        "type": [
+                          "null",
+                          "integer",
+                          "string"
+                        ],
+                        "format": "int32"
+                      },
+                      "headquartersCountry": {
+                        "type": [
+                          "null",
+                          "string"
+                        ],
+                        "description": "Country as an ISO 3166-1 alpha-2 or alpha-3 code or an English name (e.g. \"DE\", \"DEU\", \"Germany\"); stored as the alpha-2 code. Unknown countries are rejected with 400."
+                      },
+                      "entityModel": {
+                        "type": [
+                          "null",
+                          "string"
+                        ]
+                      },
+                      "services": {
+                        "type": [
+                          "null",
+                          "array"
+                        ],
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "countriesCovered": {
+                        "pattern": "^-?(?:0|[1-9]\\d*)$",
+                        "type": [
+                          "null",
+                          "integer",
+                          "string"
+                        ],
+                        "format": "int32"
+                      },
+                      "ownedEntities": {
+                        "pattern": "^-?(?:0|[1-9]\\d*)$",
+                        "type": [
+                          "null",
+                          "integer",
+                          "string"
+                        ],
+                        "format": "int32"
+                      },
+                      "prices": {
+                        "type": [
+                          "null",
+                          "array"
+                        ],
+                        "items": {
+                          "required": [
+                            "service",
+                            "plan",
+                            "countryCode",
+                            "status",
+                            "amountMinor",
+                            "currency",
+                            "amountUsdMinor",
+                            "period",
+                            "billing",
+                            "isStartingPrice",
+                            "asStated",
+                            "sourceUrl",
+                            "verifiedOn"
+                          ],
+                          "type": "object",
+                          "properties": {
+                            "service": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "plan": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "countryCode": {
+                              "type": [
+                                "null",
+                                "string"
+                              ],
+                              "description": "Country as an ISO 3166-1 alpha-2 or alpha-3 code or an English name (e.g. \"DE\", \"DEU\", \"Germany\"); stored as the alpha-2 code. Unknown countries are rejected with 400. Omit for the global price."
+                            },
+                            "status": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "amountMinor": {
+                              "pattern": "^-?(?:0|[1-9]\\d*)$",
+                              "type": [
+                                "null",
+                                "integer",
+                                "string"
+                              ],
+                              "format": "int64"
+                            },
+                            "currency": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "amountUsdMinor": {
+                              "pattern": "^-?(?:0|[1-9]\\d*)$",
+                              "type": [
+                                "null",
+                                "integer",
+                                "string"
+                              ],
+                              "format": "int64"
+                            },
+                            "period": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "billing": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "isStartingPrice": {
+                              "type": "boolean"
+                            },
+                            "asStated": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "sourceUrl": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "verifiedOn": {
+                              "type": [
+                                "null",
+                                "string"
+                              ],
+                              "format": "date"
+                            }
+                          }
+                        }
+                      },
+                      "terms": {
+                        "type": [
+                          "null",
+                          "array"
+                        ],
+                        "items": {
+                          "required": [
+                            "kind",
+                            "status",
+                            "text",
+                            "sourceUrl",
+                            "verifiedOn"
+                          ],
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "status": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "text": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "sourceUrl": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "verifiedOn": {
+                              "type": [
+                                "null",
+                                "string"
+                              ],
+                              "format": "date"
+                            }
+                          }
+                        }
+                      },
+                      "countries": {
+                        "type": [
+                          "null",
+                          "array"
+                        ],
+                        "items": {
+                          "required": [
+                            "countryCode",
+                            "coverage",
+                            "legalEntityName",
+                            "sourceUrl",
+                            "verifiedOn"
+                          ],
+                          "type": "object",
+                          "properties": {
+                            "countryCode": {
+                              "type": [
+                                "null",
+                                "string"
+                              ],
+                              "description": "Country as an ISO 3166-1 alpha-2 or alpha-3 code or an English name (e.g. \"DE\", \"DEU\", \"Germany\"); stored as the alpha-2 code. Unknown countries are rejected with 400."
+                            },
+                            "coverage": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "legalEntityName": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "sourceUrl": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "verifiedOn": {
+                              "type": [
+                                "null",
+                                "string"
+                              ],
+                              "format": "date"
+                            }
+                          }
+                        }
+                      },
+                      "ratings": {
+                        "type": [
+                          "null",
+                          "array"
+                        ],
+                        "items": {
+                          "required": [
+                            "platform",
+                            "score",
+                            "scale",
+                            "reviewCount",
+                            "sourceUrl",
+                            "verifiedOn"
+                          ],
+                          "type": "object",
+                          "properties": {
+                            "platform": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "score": {
+                              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                              "type": [
+                                "null",
+                                "number",
+                                "string"
+                              ],
+                              "format": "double"
+                            },
+                            "scale": {
+                              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                              "type": [
+                                "null",
+                                "number",
+                                "string"
+                              ],
+                              "format": "double"
+                            },
+                            "reviewCount": {
+                              "pattern": "^-?(?:0|[1-9]\\d*)$",
+                              "type": [
+                                "null",
+                                "integer",
+                                "string"
+                              ],
+                              "format": "int32"
+                            },
+                            "sourceUrl": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "verifiedOn": {
+                              "type": [
+                                "null",
+                                "string"
+                              ],
+                              "format": "date"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpsertSourceItemResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "ImportKey": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "HttpValidationProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "ProviderAlternative": {
+        "required": [
+          "slug",
+          "name",
+          "basePriceUsd",
+          "countriesCovered"
+        ],
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "basePriceUsd": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "countriesCovered": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ProviderCountryDetails": {
+        "required": [
+          "countryCode",
+          "name",
+          "coverage"
+        ],
+        "type": "object",
+        "properties": {
+          "countryCode": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "coverage": {
+            "type": "string"
+          }
+        }
+      },
+      "ProviderDetails": {
+        "required": [
+          "slug",
+          "name",
+          "website",
+          "basePriceUsd",
+          "basePriceCheckedOn",
+          "basePriceSourceUrl",
+          "countriesCovered",
+          "foundedYear",
+          "headquartersCountry",
+          "headquartersCountryName",
+          "entityModel",
+          "services",
+          "ownedEntities",
+          "updatedAt",
+          "aliases",
+          "prices",
+          "terms",
+          "countries",
+          "ratings",
+          "sources",
+          "alternatives"
+        ],
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "website": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "basePriceUsd": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "basePriceCheckedOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "basePriceSourceUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "countriesCovered": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "foundedYear": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "headquartersCountry": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "headquartersCountryName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "entityModel": {
+            "type": "string"
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ownedEntities": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "prices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderPriceDetails"
+            }
+          },
+          "terms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderTermDetails"
+            }
+          },
+          "countries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderCountryDetails"
+            }
+          },
+          "ratings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderRatingDetails"
+            }
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderSourceDetails"
+            }
+          },
+          "alternatives": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderAlternative"
+            }
+          }
+        }
+      },
+      "ProviderListResponse": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderSummary"
+            }
+          },
+          "page": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "pageSize": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ProviderPriceDetails": {
+        "required": [
+          "service",
+          "plan",
+          "countryCode",
+          "countryName",
+          "status",
+          "amountMinor",
+          "currency",
+          "amountUsdMinor",
+          "period",
+          "billing",
+          "isStartingPrice",
+          "asStated",
+          "sourceUrl",
+          "verifiedOn"
+        ],
+        "type": "object",
+        "properties": {
+          "service": {
+            "type": "string"
+          },
+          "plan": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "countryCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "countryName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "amountMinor": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "currency": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "amountUsdMinor": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "period": {
+            "type": "string"
+          },
+          "billing": {
+            "type": "string"
+          },
+          "isStartingPrice": {
+            "type": "boolean"
+          },
+          "asStated": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sourceUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "verifiedOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "ProviderRatingDetails": {
+        "required": [
+          "platform",
+          "score",
+          "scale",
+          "reviewCount",
+          "sourceUrl",
+          "verifiedOn"
+        ],
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string"
+          },
+          "score": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "scale": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "reviewCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "sourceUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "verifiedOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "ProviderSourceDetails": {
+        "required": [
+          "sourceName",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "sourceName": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "ProviderSummary": {
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "website",
+          "basePriceUsd",
+          "countriesCovered",
+          "foundedYear",
+          "headquartersCountry",
+          "headquartersCountryName",
+          "entityModel",
+          "services",
+          "ownedEntities",
+          "sourceCount",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "slug": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "website": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "basePriceUsd": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "countriesCovered": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "foundedYear": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "headquartersCountry": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "headquartersCountryName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "entityModel": {
+            "type": "string"
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ownedEntities": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "sourceCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ProviderTermDetails": {
+        "required": [
+          "kind",
+          "status",
+          "text",
+          "sourceUrl",
+          "verifiedOn"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sourceUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "verifiedOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "UpsertSourceItemResponse": {
+        "required": [
+          "sourceItemId",
+          "providerId",
+          "contentHash",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "sourceItemId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "providerId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "contentHash": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "ImportKey": {
+        "type": "apiKey",
+        "description": "Import API key.",
+        "name": "X-Import-Key",
+        "in": "header"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "ListProvidersEndpoint"
+    },
+    {
+      "name": "GetProviderEndpoint"
+    },
+    {
+      "name": "UpsertSourceItemEndpoint"
+    }
+  ]
+}
