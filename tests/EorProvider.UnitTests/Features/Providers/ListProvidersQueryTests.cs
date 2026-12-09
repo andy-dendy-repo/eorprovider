@@ -1,5 +1,5 @@
+using EorProvider.Api.Domain;
 using EorProvider.Api.Features.Providers.ListProviders;
-using EorProvider.Api.Infrastructure.Database.Entities;
 
 namespace EorProvider.UnitTests.Features.Providers;
 

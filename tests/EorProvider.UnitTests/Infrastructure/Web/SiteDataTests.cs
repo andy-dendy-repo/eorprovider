@@ -1,4 +1,4 @@
-using EorProvider.Api.Infrastructure.Database.Entities;
+using EorProvider.Api.Domain;
 using EorProvider.Api.Infrastructure.Web;
 
 namespace EorProvider.UnitTests.Infrastructure.Web;

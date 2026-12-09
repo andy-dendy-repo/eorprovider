@@ -1,5 +1,5 @@
+using EorProvider.Api.Domain;
 using EorProvider.Api.Features.Seo.LlmsTxt;
-using EorProvider.Api.Infrastructure.Database.Entities;
 using EorProvider.Api.Infrastructure.Web;
 
 namespace EorProvider.UnitTests.Features.Seo;

@@ -1,4 +1,4 @@
-namespace EorProvider.Api.Infrastructure.Database.Entities;
+namespace EorProvider.Api.Domain;
 
 /// <summary>A price. Natural key: provider + service + country + plan. Money is in minor units (SQLite cannot sort decimals).</summary>
 public sealed class ProviderPrice : IProviderFact

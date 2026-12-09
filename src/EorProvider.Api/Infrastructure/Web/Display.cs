@@ -1,5 +1,5 @@
 using System.Globalization;
-using EorProvider.Api.Infrastructure.Database.Entities;
+using EorProvider.Api.Domain;
 
 namespace EorProvider.Api.Infrastructure.Web;
 

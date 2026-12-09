@@ -1,4 +1,4 @@
-namespace EorProvider.Api.Infrastructure.Database.Entities;
+namespace EorProvider.Api.Domain;
 
 /// <summary>A country the provider covers. One row per provider and country.</summary>
 public sealed class ProviderCountry : IProviderFact

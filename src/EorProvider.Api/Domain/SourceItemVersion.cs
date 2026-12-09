@@ -1,4 +1,4 @@
-namespace EorProvider.Api.Infrastructure.Database.Entities;
+namespace EorProvider.Api.Domain;
 
 /// <summary>Append-only: written only when the content hash of a <see cref="SourceItem"/> changes.</summary>
 public sealed class SourceItemVersion

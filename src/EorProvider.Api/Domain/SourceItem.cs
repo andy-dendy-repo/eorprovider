@@ -1,4 +1,4 @@
-namespace EorProvider.Api.Infrastructure.Database.Entities;
+namespace EorProvider.Api.Domain;
 
 /// <summary>One origin page or dataset record, tracked by URL and content hash.</summary>
 public sealed class SourceItem

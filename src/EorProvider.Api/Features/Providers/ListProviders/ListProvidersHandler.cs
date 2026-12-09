@@ -1,5 +1,5 @@
+using EorProvider.Api.Domain;
 using EorProvider.Api.Infrastructure.Database;
-using EorProvider.Api.Infrastructure.Database.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace EorProvider.Api.Features.Providers.ListProviders;

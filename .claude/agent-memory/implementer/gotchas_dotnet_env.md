@@ -14,5 +14,7 @@ metadata:
 - EF Core SQLite cannot ORDER BY (or compare) `DateTimeOffset` columns (e.g. `Provider.UpdatedAt`): NotSupportedException at runtime, build is fine, in-memory unit tests pass. `.UtcTicks`/`.UtcDateTime` don't translate; `.ToString()` does (CAST to TEXT). Flag it when a plan sorts/filters by a DateTimeOffset.
 - `string.ToLower()` in EF predicates trips CA1304/CA1311/CA1862 (warnings = errors); culture overloads aren't translatable, so suppress with a scoped `#pragma` and a comment.
 - `[AsParameters]` record with `[FromQuery(Name = "camelName")]` on primary-ctor params binds and shows camelCase names in OpenAPI.
+- Bash tool shells don't source `~/.bashrc`: prefix commands with `export DOTNET_ROOT=$HOME/.dotnet PATH=$HOME/.dotnet:$HOME/.dotnet/tools:$PATH` or `dotnet` is "command not found".
+- `dotnet ef migrations remove` regenerates `AppDbContextModelSnapshot.cs` from the previous Designer with cosmetic diffs (`ToTable("X", (string)null)`); after an add/remove check, `git checkout --` the snapshot so Migrations stays untouched.
 
 **How to apply:** check these before schema changes, smoke runs and auth filters. Related: [[implementer-memory]]

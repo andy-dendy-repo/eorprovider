@@ -1,9 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
+using EorProvider.Api.Domain;
 using EorProvider.Api.Features.Import.UpsertSourceItem;
 using EorProvider.Api.Features.Providers.ListProviders;
-using EorProvider.Api.Infrastructure.Database.Entities;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 

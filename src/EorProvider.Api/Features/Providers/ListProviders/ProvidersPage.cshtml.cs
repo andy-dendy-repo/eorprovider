@@ -1,6 +1,6 @@
 using System.Globalization;
+using EorProvider.Api.Domain;
 using EorProvider.Api.Infrastructure.Database;
-using EorProvider.Api.Infrastructure.Database.Entities;
 using EorProvider.Api.Infrastructure.Web;
 using Microsoft.AspNetCore.Html;
 using Microsoft.AspNetCore.Mvc;
