@@ -52,7 +52,10 @@ public sealed class RazorPagesTests
     [Fact]
     public void SliceViews_AreFoundForEveryPage() =>
         SliceViews().Select(row => row.Data.Item2).ShouldBe(
-            [$"{Features}.Providers.GetProvider", $"{Features}.Providers.ListProviders", $"{Features}.Site.About", $"{Features}.Site.NotFound"],
+            [
+                $"{Features}.Admin.DeleteProvider", $"{Features}.Admin.EditProvider", $"{Features}.Admin.ListProviders", $"{Features}.Admin.Login",
+                $"{Features}.Providers.GetProvider", $"{Features}.Providers.ListProviders", $"{Features}.Site.About", $"{Features}.Site.NotFound",
+            ],
             ignoreOrder: true);
 
     [Theory]

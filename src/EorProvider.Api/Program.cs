@@ -16,6 +16,7 @@ builder.Services.AddHealthChecks();
 builder.Services.AddApiDocs();
 builder.Services.AddSiteWeb(builder.Configuration);
 builder.Services.AddSiteRateLimiting(builder.Configuration);
+builder.Services.AddAdmin(builder.Configuration);
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto);
 
@@ -27,7 +28,9 @@ app.UseForwardedHeaders();
 app.UseSiteStatusCodePages();
 app.UseSiteStaticFiles();
 app.UseRouting();
-app.UseRateLimiter(); // after UseRouting; only endpoints with RequireRateLimiting(SiteRateLimits.PublicApiPolicy) are limited
+app.UseRateLimiter(); // after UseRouting; only the public API (PublicApiPolicy) and admin login POSTs (AdminLoginPolicy) are limited
+app.UseAuthentication(); // admin cookie (scoped to /{Admin:Path}); public pages see an anonymous user
+app.UseAuthorization(); // only the admin pages require a user
 app.UseOutputCache(); // after UseRouting; only endpoints with CacheOutput(SiteCache.PagesPolicy) are cached
 
 app.MapHealthChecks("/health");
@@ -39,6 +42,8 @@ app.MapUpsertSourceItem();
 app.MapRobots();
 app.MapSitemap();
 app.MapLlmsTxt();
-app.MapRazorPages().CacheOutput(SiteCache.PagesPolicy);
+app.MapRazorPages()
+    .CacheOutput(SiteCache.PagesPolicy)
+    .Finally(AdminSetup.NeverCacheAdminPages); // admin pages (Features/Admin) are never output-cached
 
 await app.RunAsync();

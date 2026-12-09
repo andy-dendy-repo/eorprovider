@@ -20,11 +20,19 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     /// <summary>Value for <c>Analytics:GaMeasurementId</c>; null leaves analytics off (no consent banner, no GA script).</summary>
     public string? GaMeasurementId { get; init; }
 
+    /// <summary>Value for <c>Admin:Path</c>; null leaves the admin pages without routes (404).</summary>
+    public string? AdminPath { get; init; }
+
+    /// <summary>Value for <c>DataProtection:KeysPath</c>; set the same directory on two factories to let them read each other's cookies.</summary>
+    public string? DataProtectionKeysPath { get; init; }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:Default", $"Data Source={_databasePath};Pooling=False");
         builder.UseSetting("Import:ApiKey", ImportApiKey ?? string.Empty);
         builder.UseSetting("Analytics:GaMeasurementId", GaMeasurementId ?? string.Empty);
+        builder.UseSetting("Admin:Path", AdminPath ?? string.Empty);
+        builder.UseSetting("DataProtection:KeysPath", DataProtectionKeysPath ?? string.Empty);
         builder.UseSetting("RateLimit:PermitPerMinute", RateLimitPermitPerMinute.ToString(CultureInfo.InvariantCulture));
     }
 

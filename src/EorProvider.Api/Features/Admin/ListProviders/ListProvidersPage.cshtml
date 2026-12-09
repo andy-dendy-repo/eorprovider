@@ -1,0 +1,98 @@
+@page
+@using System.Globalization
+@model EorProvider.Api.Features.Admin.ListProviders.ListProvidersPageModel
+@inject AdminSettings Admin
+@{
+    Layout = "_AdminLayout";
+}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h1 class="h3 mb-0">Providers <span class="text-body-secondary fs-6">(@Model.Total.ToString("N0", CultureInfo.InvariantCulture))</span></h1>
+    <a class="btn btn-primary" href="@Admin.Url("providers/new")">New provider</a>
+</div>
+
+@if (!string.IsNullOrEmpty(Model.Saved))
+{
+    <div class="alert alert-success" role="status">
+        Saved <a href="/providers/@Uri.EscapeDataString(Model.Saved)">@Model.Saved</a>. Public pages show the change now.
+    </div>
+}
+@if (!string.IsNullOrEmpty(Model.Deleted))
+{
+    <div class="alert alert-success" role="status">Deleted @Model.Deleted.</div>
+}
+
+<form class="row g-2 mb-3" method="get" action="@Admin.Url()" role="search">
+    <div class="col-sm-8 col-md-6">
+        <label class="visually-hidden" for="q">Search by name or slug</label>
+        <input class="form-control" id="q" name="q" type="search" value="@Model.Search" placeholder="Name or slug">
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-secondary">Search</button>
+    </div>
+</form>
+
+@if (Model.Items.Count == 0)
+{
+    <p>No providers found.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Name</th>
+                    <th scope="col">Slug</th>
+                    <th scope="col">Website</th>
+                    <th scope="col" class="text-end">EOR from</th>
+                    <th scope="col" class="text-end">Countries</th>
+                    <th scope="col">Updated</th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Items)
+                {
+                    var website = Display.HttpUrl(row.Website);
+                    <tr>
+                        <td><a href="@Admin.Url($"providers/{row.Id}")">@row.Name</a></td>
+                        <td>
+                            @if (row.Slug is not null)
+                            {
+                                <a href="/providers/@row.Slug">@row.Slug</a>
+                            }
+                        </td>
+                        <td>
+                            @if (website is not null)
+                            {
+                                <a href="@website" rel="noopener noreferrer" target="_blank">@website</a>
+                            }
+                        </td>
+                        <td class="text-end">@(row.BasePriceUsd is { } price ? Display.Usd(price) : "")</td>
+                        <td class="text-end">@row.CountriesCovered?.ToString(CultureInfo.InvariantCulture)</td>
+                        <td>@Display.Date(Display.UtcDate(row.UpdatedAt))</td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-outline-primary btn-sm" href="@Admin.Url($"providers/{row.Id}")">Edit</a>
+                            <a class="btn btn-outline-danger btn-sm" href="@Admin.Url($"providers/{row.Id}/delete")">Delete</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@if (Model.TotalPages > 1)
+{
+    <nav aria-label="Pages">
+        <ul class="pagination">
+            @for (var number = 1; number <= Model.TotalPages; number++)
+            {
+                <li class="page-item @(number == Model.PageNumber ? "active" : null)">
+                    <a class="page-link" href="@Model.PageUrl(number)" aria-current="@(number == Model.PageNumber ? "page" : null)">@number</a>
+                </li>
+            }
+        </ul>
+    </nav>
+}

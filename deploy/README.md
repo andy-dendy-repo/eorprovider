@@ -5,8 +5,8 @@
 1. **build**: `dotnet build`, then a self-contained `linux-x64` publish (no .NET needed on the droplet). Pull requests stop here.
 2. **deploy** (GitHub environment `production`):
    - finds the droplet's IP with `doctl`;
-   - SSHes in as `root` with `DO_VM_ADMIN_PASS` and runs `deploy/setup.sh` (idempotent: Caddy, ufw, Fail2Ban for SSH, `eorprovider` system user, systemd unit);
-   - writes the optional app config to `/etc/eorprovider/env` (read by the unit via `EnvironmentFile=-`): the `IMPORT_API_KEY` secret and the `GA_MEASUREMENT_ID` variable, each only if set; with neither set it removes that file, so deleting the secret closes the import endpoint on the next deploy;
+   - SSHes in as `root` with `DO_VM_ADMIN_PASS` and runs `deploy/setup.sh` (idempotent: Caddy, ufw, Fail2Ban for SSH, `eorprovider` system user, systemd unit, data protection keys dir `/var/lib/eorprovider/keys` so admin logins survive deploys);
+   - writes the optional app config to `/etc/eorprovider/env` (read by the unit via `EnvironmentFile=-`): the `IMPORT_API_KEY` and `ADMIN_PATH` secrets and the `GA_MEASUREMENT_ID` variable, each only if set (an invalid `GA_MEASUREMENT_ID` or `ADMIN_PATH` fails the deploy); with none set it removes that file, so deleting a secret closes the import endpoint or the admin pages on the next deploy;
    - backs up the SQLite DB (if it exists) with `sqlite3 .backup` (or a copy while the service is stopped, if `sqlite3` is missing) to `/var/lib/eorprovider/eorprovider.db.<UTC timestamp>.bak`, keeping the 5 latest;
    - if `DOMAIN` is set, points a proxied Cloudflare `A` record at the droplet;
    - uploads the build to `/opt/eorprovider`, restarts `eorprovider`, checks `/health`.
@@ -17,7 +17,7 @@ Tests never run in CI; run them locally before the PR.
 Browser ─https─▶ Cloudflare (proxy, SSL "Full") ─https─▶ Caddy :443 (self-signed) ─▶ Kestrel 127.0.0.1:5000 ─▶ SQLite /var/lib/eorprovider
 ```
 
-**Rate limiting:** `GET /api/providers` and `GET /api/providers/{slug}` allow `RateLimit:PermitPerMinute` (default 60) requests per minute per client IP, then return `429` with `Retry-After`. The client IP is Cloudflare's `CF-Connecting-IP`; Caddy strips that header from any request not coming from Cloudflare's IP ranges (fetched on every deploy), so it can't be spoofed by hitting the droplet directly. Optionally add a Cloudflare WAF rate limiting rule on `/api/*` as the first line of defence.
+**Rate limiting:** `GET /api/providers` and `GET /api/providers/{slug}` allow `RateLimit:PermitPerMinute` (default 60) requests per minute per client IP, then return `429` with `Retry-After`; admin login attempts are limited to 10 per minute per client IP. The client IP is Cloudflare's `CF-Connecting-IP`; Caddy strips that header from any request not coming from Cloudflare's IP ranges (fetched on every deploy), so it can't be spoofed by hitting the droplet directly. Optionally add a Cloudflare WAF rate limiting rule on `/api/*` as the first line of defence.
 
 ## Secrets and variables (environment `production`)
 
@@ -30,6 +30,7 @@ Browser ─https─▶ Cloudflare (proxy, SSL "Full") ─https─▶ Caddy :443 
 | Variable (optional) | `DOMAIN` | Defaults to `eorprovider.com` (set in the workflow); override here if it changes |
 | Variable (optional) | `DROPLET_NAME` | Needed only if the account has more than one droplet |
 | Secret (optional) | `IMPORT_API_KEY` | Opens `PUT /api/import/items` (header `X-Import-Key`). Written to `/etc/eorprovider/env` (root, mode 600) as `Import__ApiKey`; without it the file is removed and the endpoint returns 404. Use letters and digits only (e.g. `openssl rand -hex 32`) |
+| Secret (optional) | `ADMIN_PATH` | Secret URL prefix of the admin panel (provider create/edit/delete): pages live at `https://<domain>/<ADMIN_PATH>/`, login with the `IMPORT_API_KEY` value. Written to `/etc/eorprovider/env` as `Admin__Path`. 8-64 letters, digits, `-` or `_` (e.g. `openssl rand -hex 12`), not a path the site uses (`api`, `providers`, ...); an invalid value fails the deploy. Without it (or without `IMPORT_API_KEY`) there is no admin panel. Never put it in robots.txt or links |
 | Variable (optional) | `GA_MEASUREMENT_ID` | Google Analytics 4 measurement ID (public, e.g. `G-XXXXXXX`). Written to `/etc/eorprovider/env` as `Analytics__GaMeasurementId`; the site then loads GA only after the visitor accepts the cookie banner (Consent Mode v2, basic). Without it no analytics code is rendered; an invalid ID fails the deploy. To see the `provider` parameter of the `provider_website_click` event in reports, register it as a custom dimension in GA |
 
 ### Tokens
