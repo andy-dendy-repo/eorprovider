@@ -480,6 +480,14 @@ PRODUCT_SERVICE = {"employer of record": "Eor", "contractor management": "Contra
                    "contractor of record": "ContractorOfRecord", "payroll": "GlobalPayroll", "peo": "Peo"}
 
 
+NOT_A_SERVICE_PLAN = re.compile(r"\banalytics\b", re.I)
+
+
+def merge_services(listed: list[str], priced: list[str]) -> list[str]:
+    """Listed services, then any service a published plan is for (order kept, no duplicates)."""
+    return list(dict.fromkeys([*listed, *priced]))
+
+
 def eorselect(limit=None):
     """eorselect.com providers.csv (146 rows) + each profile's Markdown mirror (key facts and every published plan)."""
     rows = read_csv(fetch("https://eorselect.com/data/providers.csv") or "")
@@ -497,8 +505,8 @@ def eorselect(limit=None):
                 continue
             product, plan, text, billing, src, checked = cells[:6]
             service = PRODUCT_SERVICE.get(product.lower())
-            if not service:
-                continue
+            if not service or NOT_A_SERVICE_PLAN.search(plan):
+                continue  # e.g. Playroll "global payroll analytics": reporting on other payrolls, not payroll itself
             if "per employee per month" in text:
                 period = "PerEmployeeMonth"
             elif "per contractor per month" in text:
@@ -519,7 +527,9 @@ def eorselect(limit=None):
         yield item(EORSELECT, profile, row["slug"], "ProviderProfile", {
             "name": clean_name(row["name"]), "aliases": aliases_for(row["name"], website), "website": website,
             "foundedYear": year(facts.get("founded")), "headquartersCountry": country_code(facts.get("headquarters")),
-            "services": services_from(facts.get("services", "")) or ["Eor"],
+            # A published plan for a service proves the provider offers it, even when "Key facts" leaves it out.
+            "services": merge_services(services_from(facts.get("services", "")) or ["Eor"],
+                                       [p["service"] for p in prices if p and p.get("status") != "QuoteOnly"]),
             "countriesCovered": to_int(row.get("coverage_countries")) or to_int(facts.get("countries covered")),
             "prices": dedupe([x for x in prices if x], lambda x: (x["service"], x.get("countryCode"), x.get("plan"))),
         })
