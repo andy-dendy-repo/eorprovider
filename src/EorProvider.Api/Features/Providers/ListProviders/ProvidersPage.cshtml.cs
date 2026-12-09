@@ -28,6 +28,17 @@ public sealed class ProvidersPageModel(AppDbContext db, SiteSettings site) : Pag
     /// <summary>Raw query values, echoed back into the form.</summary>
     public ListProvidersRequest Input { get; private set; } = new(null, null, null, null, null, null, null, null, null, null, null, null);
 
+    /// <summary>Countries listed by at least one provider, for the country <c>&lt;select&gt;</c>.</summary>
+    public IReadOnlyList<CountryOption> CountryOptions { get; private set; } = [];
+
+    /// <summary>
+    /// The raw <c>country</c> value when it matches no option (e.g. <c>US,DE</c> from a link), so the form can keep it as an
+    /// extra selected option and the filter round-trips; else null.
+    /// </summary>
+    public string? UnlistedCountry => string.IsNullOrWhiteSpace(Input.Country) || IsSelectedCountry(Input.Country, CountryOptions)
+        ? null
+        : Input.Country.Trim();
+
     public IReadOnlyDictionary<string, string[]> Errors { get; private set; } = new Dictionary<string, string[]>();
 
     /// <summary>Null when the input is invalid.</summary>
@@ -51,6 +62,7 @@ public sealed class ProvidersPageModel(AppDbContext db, SiteSettings site) : Pag
             Query("maxPrice"), Query("hasPrice"), Query("minCountries"), Query("sort"), Query("page"), Query("pageSize"));
 
         Stats = await SiteData.LoadStatsAsync(db, cancellationToken);
+        CountryOptions = await ListProvidersHandler.LoadCountryOptionsAsync(db, cancellationToken);
         var leaders = await db.Providers.AsNoTracking()
             .Where(p => p.CountriesCovered != null)
             .OrderByDescending(p => p.CountriesCovered)
@@ -81,6 +93,9 @@ public sealed class ProvidersPageModel(AppDbContext db, SiteSettings site) : Pag
         };
         return Page();
     }
+
+    /// <summary>Whether <paramref name="code"/> is the current country filter value (trimmed, case-insensitive).</summary>
+    public bool IsSelectedCountry(string code) => string.Equals(Input.Country?.Trim(), code, StringComparison.OrdinalIgnoreCase);
 
     public string? Error(string key) => Errors.TryGetValue(key, out var messages) ? string.Join(" ", messages) : null;
 
@@ -145,6 +160,9 @@ public sealed class ProvidersPageModel(AppDbContext db, SiteSettings site) : Pag
 
         return html.Append(".");
     }
+
+    private static bool IsSelectedCountry(string value, IReadOnlyList<CountryOption> options) =>
+        options.Any(o => string.Equals(value.Trim(), o.Code, StringComparison.OrdinalIgnoreCase));
 
     private string? Query(string key) => Request.Query.TryGetValue(key, out var values) ? values.ToString() : null;
 

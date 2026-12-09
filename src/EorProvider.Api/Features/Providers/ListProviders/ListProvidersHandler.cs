@@ -28,14 +28,25 @@ public static class ListProvidersHandler
             .Take(filter.PageSize)
             .Select(p => new Row(
                 p.Id, p.Slug, p.Name, p.Website, p.BasePriceUsd, p.CountriesCovered, p.FoundedYear, p.HeadquartersCountry,
-                p.EntityModel, p.Services, p.OwnedEntities, db.SourceItems.Count(s => s.ProviderId == p.Id), p.UpdatedAt))
+                p.Headquarters == null ? null : p.Headquarters.Name, p.EntityModel, p.Services, p.OwnedEntities, db.SourceItems.Count(s => s.ProviderId == p.Id), p.UpdatedAt))
             .ToListAsync(cancellationToken);
 
         var items = rows.ConvertAll(r => new ProviderSummary(
             r.Id, r.Slug, r.Name, r.Website, r.BasePriceUsd, r.CountriesCovered, r.FoundedYear, r.HeadquartersCountry,
-            r.EntityModel.ToString(), ListProvidersQuery.ServiceList(r.Services), r.OwnedEntities, r.SourceCount, r.UpdatedAt));
+            r.HeadquartersCountryName, r.EntityModel.ToString(), ListProvidersQuery.ServiceList(r.Services), r.OwnedEntities, r.SourceCount, r.UpdatedAt));
 
         return new ProviderListResponse(items, filter.Page, filter.PageSize, total);
+    }
+
+    /// <summary>Countries at least one provider lists, for the country filter; ordered by name (culture-aware, in memory).</summary>
+    public static async Task<IReadOnlyList<CountryOption>> LoadCountryOptionsAsync(AppDbContext db, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(db);
+        var options = await db.Countries.AsNoTracking()
+            .Where(c => db.ProviderCountries.Any(pc => pc.CountryCode == c.Code))
+            .Select(c => new CountryOption(c.Code, c.Name))
+            .ToListAsync(cancellationToken);
+        return options.OrderBy(o => o.Name, StringComparer.InvariantCulture).ToList();
     }
 
     private sealed record Row(
@@ -47,6 +58,7 @@ public static class ListProvidersHandler
         int? CountriesCovered,
         int? FoundedYear,
         string? HeadquartersCountry,
+        string? HeadquartersCountryName,
         EntityModel EntityModel,
         ProviderServices Services,
         int? OwnedEntities,

@@ -25,25 +25,6 @@ public sealed class DisplayTests
     public void HttpUrl_NotAbsoluteHttp_ReturnsNull(string? url) =>
         Display.HttpUrl(url).ShouldBeNull();
 
-    // ---- Country ----
-
-    [Theory]
-    [InlineData("US", "United States")]
-    [InlineData("de", "Germany")]
-    public void Country_KnownCode_ReturnsEnglishName(string code, string name) =>
-        Display.Country(code).ShouldBe(name);
-
-    [Theory]
-    [InlineData("USA")]
-    [InlineData("1A")]
-    [InlineData("")]
-    public void Country_NotTwoLetters_ReturnsInputAsIs(string code) =>
-        Display.Country(code).ShouldBe(code);
-
-    [Fact]
-    public void Country_UnknownTwoLetterCode_ReturnsUpperCaseCode() =>
-        Display.Country("zz").ShouldBe("ZZ");
-
     // ---- labels ----
 
     [Theory]

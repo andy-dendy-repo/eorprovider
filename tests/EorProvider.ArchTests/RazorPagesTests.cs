@@ -1,8 +1,7 @@
-using ArchUnitNET.Domain;
-using ArchUnitNET.Loader;
 using ArchUnitNET.xUnitV3;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
+using static EorProvider.ArchTests.ArchFixture;
 
 namespace EorProvider.ArchTests;
 
@@ -12,12 +11,6 @@ namespace EorProvider.ArchTests;
 /// </summary>
 public sealed class RazorPagesTests
 {
-    private const string Features = "EorProvider.Api.Features";
-    private const string GeneratedViews = "AspNetCoreGeneratedDocument";
-
-    private static readonly Architecture Architecture =
-        new ArchLoader().LoadAssemblies(typeof(Program).Assembly).Build();
-
     /// <summary>View class prefix (e.g. <c>Features_Providers_GetProvider_</c>) and its slice namespace, for every slice view.</summary>
     public static TheoryData<string, string> SliceViews()
     {
@@ -49,7 +42,7 @@ public sealed class RazorPagesTests
     [Fact]
     public void PageModels_AreCheckedBySliceRule()
     {
-        var slices = VerticalSliceTests.Slices().Select(row => row.Data).ToList();
+        var slices = ArchFixture.Slices().Select(row => row.Data).ToList();
 
         typeof(Program).Assembly.GetTypes()
             .Where(t => t.IsSubclassOf(typeof(PageModel)))
@@ -68,16 +61,14 @@ public sealed class RazorPagesTests
         Types().That().HaveFullNameMatching($"^{GeneratedViews}\\.{viewPrefix}")
             .Should().NotDependOnAny(Types().That()
                 .ResideInNamespaceMatching($"^{Escape(Features)}\\..*$")
-                .And().DoNotResideInNamespaceMatching($"^{Escape(slice)}(\\..*)?$"))
+                .And().DoNotResideInNamespaceMatching(NamespaceAndBelow(slice)))
             .Because("a page's markup may only use its own slice; share code via Infrastructure instead")
             .Check(Architecture);
 
     [Fact]
     public void SharedViews_DoNotDependOnFeatures() =>
         Types().That().HaveFullNameMatching($"^{GeneratedViews}\\.Features_(Shared_|_)")
-            .Should().NotDependOnAny(Types().That().ResideInNamespaceMatching($"^{Escape(Features)}(\\..*)?$"))
+            .Should().NotDependOnAny(Types().That().ResideInNamespaceMatching(NamespaceAndBelow(Features)))
             .Because("the layout, _ViewImports and _ViewStart are shared by every slice")
             .Check(Architecture);
-
-    private static string Escape(string ns) => ns.Replace(".", "\\.", StringComparison.Ordinal);
 }

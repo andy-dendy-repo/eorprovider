@@ -1,6 +1,6 @@
 ---
 name: openapi-metadata-changes-routing
-description: OpenAPI "docs-only" endpoint metadata like .Accepts<T>() changes runtime routing (415 before filters); existing behaviour tests catch it
+description: OpenAPI metadata like .Accepts<T>() changes runtime routing (415 before filters); API changes need the OpenAPI snapshot regenerated
 metadata:
   type: feedback
 ---
@@ -9,3 +9,5 @@ metadata:
 
 **Why:** plans can say "no behaviour change" for OpenAPI annotations even when that is false.
 **How to apply:** for any OpenAPI or metadata change, always run the whole existing suite, not just the new docs tests. Treat a 415 vs 400 or 401 change as a production regression to report, and never edit the old test to match. Related: [[integration-setup-gotchas]]
+
+Since 2026-12-09 `OpenApiSnapshotTests` pins `/openapi/v1.json` to the checked-in `openapi.v1.json`: any API shape change fails it. After reviewing the diff, regenerate with `UPDATE_SNAPSHOTS=1 dotnet test --project tests/EorProvider.IntegrationTests --filter-class "*OpenApiSnapshotTests"` (xUnit v3 on MTP takes `--filter-class` directly, no `--`).

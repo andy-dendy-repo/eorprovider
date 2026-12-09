@@ -6,7 +6,8 @@ namespace EorProvider.Api.Features.Providers.GetProvider;
 
 /// <summary>
 /// Loads one provider by slug with its facts, directory sources and alternatives. Shared by the JSON endpoint and the page.
-/// Each part is a small AsNoTracking projection; enums and dates are ordered in memory (SQLite cannot order DateOnly/decimal safely).
+/// Each part is a small AsNoTracking projection; enums and dates are ordered in memory (SQLite cannot order DateOnly/decimal safely),
+/// and country names too (culture-aware, so "Åland Islands" sorts under A).
 /// </summary>
 public static class GetProviderQuery
 {
@@ -28,6 +29,7 @@ public static class GetProviderQuery
                 p.CountriesCovered,
                 p.FoundedYear,
                 p.HeadquartersCountry,
+                HeadquartersCountryName = p.Headquarters == null ? null : p.Headquarters.Name,
                 p.EntityModel,
                 p.Services,
                 p.OwnedEntities,
@@ -56,6 +58,7 @@ public static class GetProviderQuery
                     f.Service,
                     f.Plan,
                     f.CountryCode,
+                    CountryName = f.Country == null ? null : f.Country.Name,
                     f.Status,
                     f.AmountMinor,
                     f.Currency,
@@ -70,7 +73,7 @@ public static class GetProviderQuery
                 .ToListAsync(cancellationToken))
             .OrderBy(f => f.Service)
             .ThenBy(f => f.CountryCode is not null)
-            .ThenBy(f => f.CountryCode, StringComparer.Ordinal)
+            .ThenBy(f => f.CountryName, StringComparer.InvariantCulture)
             .ThenBy(f => f.AmountUsdMinor ?? f.AmountMinor ?? long.MaxValue)
             .ThenBy(f => f.Plan, StringComparer.Ordinal)
             .ToList();
@@ -92,10 +95,10 @@ public static class GetProviderQuery
 
         var countries = (await db.ProviderCountries.AsNoTracking()
                 .Where(f => f.ProviderId == id)
-                .Select(f => new { f.CountryCode, f.Coverage })
+                .Select(f => new { f.CountryCode, Name = f.Country!.Name, f.Coverage })
                 .ToListAsync(cancellationToken))
-            .OrderBy(f => f.CountryCode, StringComparer.Ordinal)
-            .Select(f => new ProviderCountryDetails(f.CountryCode, f.Coverage.ToString()))
+            .OrderBy(f => f.Name, StringComparer.InvariantCulture)
+            .Select(f => new ProviderCountryDetails(f.CountryCode, f.Name, f.Coverage.ToString()))
             .ToList();
 
         var ratings = (await db.ProviderRatings.AsNoTracking()
@@ -135,13 +138,14 @@ public static class GetProviderQuery
             provider.CountriesCovered,
             provider.FoundedYear,
             provider.HeadquartersCountry,
+            provider.HeadquartersCountryName,
             provider.EntityModel.ToString(),
             ServiceList(provider.Services),
             provider.OwnedEntities,
             provider.UpdatedAt,
             aliases,
             prices.ConvertAll(f => new ProviderPriceDetails(
-                f.Service.ToString(), f.Plan, f.CountryCode, f.Status.ToString(), f.AmountMinor, f.Currency, f.AmountUsdMinor,
+                f.Service.ToString(), f.Plan, f.CountryCode, f.CountryName, f.Status.ToString(), f.AmountMinor, f.Currency, f.AmountUsdMinor,
                 f.Period.ToString(), f.Billing.ToString(), f.IsStartingPrice, f.AsStated, f.SourceUrl, f.VerifiedOn)),
             terms,
             countries,

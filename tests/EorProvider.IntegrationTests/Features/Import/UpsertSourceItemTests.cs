@@ -413,6 +413,189 @@ public sealed class UpsertSourceItemTests : IAsyncLifetime
         providers.Items.Single().BasePriceUsd.ShouldBe(599);
     }
 
+    // ---- countries ----
+
+    [Fact]
+    public async Task Put_CountryNamesAndAlpha3Codes_StoresAlpha2Codes()
+    {
+        var countries = new[]
+        {
+            new CountryRequest("United Kingdom", "OwnedEntity", null, null, Older),
+            new CountryRequest("USA", "Partner", null, null, Older),
+            new CountryRequest("DEU", "Partner", null, null, Older),
+        };
+        var provider = Provider(prices: [EorPrice(69900) with { CountryCode = "Germany" }], countries: countries);
+        provider = provider with { HeadquartersCountry = "u.k." };
+
+        await PutOkAsync(Item(provider: provider));
+
+        var stored = await _factory.QueryAsync(async db => new
+        {
+            Headquarters = await db.Providers.Select(p => p.HeadquartersCountry).SingleAsync(),
+            Price = await db.ProviderPrices.Select(p => p.CountryCode).SingleAsync(),
+            Countries = await db.ProviderCountries.OrderBy(c => c.CountryCode).Select(c => c.CountryCode).ToListAsync(),
+        });
+        stored.Headquarters.ShouldBe("GB");
+        stored.Price.ShouldBe("DE");
+        stored.Countries.ShouldBe(["DE", "GB", "US"]);
+    }
+
+    [Fact]
+    public async Task Put_NameAndCodeOfSameCountry_SecondPostIsUnchanged()
+    {
+        await PutOkAsync(Item(provider: Provider(countries: [new CountryRequest("Germany", "OwnedEntity", null, null, Older)])));
+
+        var second = await PutOkAsync(Item(provider: Provider(countries: [new CountryRequest("DE", "OwnedEntity", null, null, Older)])));
+
+        second.Status.ShouldBe("unchanged"); // the hash is taken after resolution
+    }
+
+    [Fact]
+    public async Task Put_UnknownCountry_Returns400AtFieldAndWritesNothing()
+    {
+        var provider = Provider(countries: [new CountryRequest("DE", null, null, null, null), new CountryRequest("Atlantis", null, null, null, null)]);
+
+        var response = await Client().PutAsJsonAsync(ItemsUri, Item(provider: provider), TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var errors = await Errors(response);
+        errors.Keys.ShouldBe(["provider.countries[1].countryCode"]);
+        errors["provider.countries[1].countryCode"].ShouldBe([UpsertSourceItemValidator.UnknownCountry]);
+        (await _factory.QueryAsync(db => db.SourceItems.CountAsync(TestContext.Current.CancellationToken))).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Put_UnknownHeadquartersCountry_Returns400AtField()
+    {
+        var response = await Client().PutAsJsonAsync(
+            ItemsUri, Item(provider: Provider() with { HeadquartersCountry = "ZZ" }), TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await Errors(response)).Keys.ShouldBe(["provider.headquartersCountry"]);
+    }
+
+    // ---- country prices equal to a global price ----
+
+    [Fact]
+    public async Task Put_CountryPriceEqualToGlobal_IsDeleted()
+    {
+        await PutOkAsync(Item(provider: Provider(prices: [EorPrice(59900), EorPrice(59900) with { CountryCode = "DE" }])));
+
+        var countries = await _factory.QueryAsync(db => db.ProviderPrices.Select(p => p.CountryCode).ToListAsync());
+        countries.ShouldBe([null]);
+    }
+
+    [Theory]
+    [InlineData("amount")]
+    [InlineData("plan")]
+    [InlineData("currency")]
+    [InlineData("period")]
+    [InlineData("status")]
+    public async Task Put_CountryPriceDifferingFromGlobal_IsKept(string difference)
+    {
+        var country = EorPrice(59900) with { CountryCode = "DE" };
+        country = difference switch
+        {
+            "amount" => country with { AmountMinor = 69900, AmountUsdMinor = 69900 },
+            "plan" => country with { Plan = "Growth" },
+            "currency" => country with { Currency = "EUR" },
+            "period" => country with { Period = "PerContractorMonth" },
+            "status" => country with { Status = "QuoteOnly" },
+            _ => throw new ArgumentOutOfRangeException(nameof(difference)),
+        };
+
+        await PutOkAsync(Item(provider: Provider(prices: [EorPrice(59900), country])));
+
+        var countries = await _factory.QueryAsync(db => db.ProviderPrices.OrderBy(p => p.CountryCode).Select(p => p.CountryCode).ToListAsync());
+        countries.ShouldBe([null, "DE"]);
+    }
+
+    [Fact]
+    public async Task Put_HandEnteredCountryPriceEqualToGlobal_IsKept()
+    {
+        await _factory.SeedAsync(db => db.Providers.Add(new Provider
+        {
+            Name = "Deel",
+            Prices =
+            [
+                new ProviderPrice
+                {
+                    Service = ServiceKind.Eor,
+                    CountryCode = "DE",
+                    Status = PriceStatus.Published,
+                    AmountMinor = 59900,
+                    Currency = "USD",
+                    Period = PricePeriod.PerEmployeeMonth,
+                },
+            ],
+        }));
+
+        await PutOkAsync(Item(provider: Provider(prices: [EorPrice(59900)])));
+
+        var rows = await _factory.QueryAsync(db => db.ProviderPrices.OrderBy(p => p.CountryCode).Select(p => new { p.CountryCode, p.SourceItemId }).ToListAsync());
+        rows.Count.ShouldBe(2);
+        rows[1].CountryCode.ShouldBe("DE");
+        rows[1].SourceItemId.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Put_GlobalPriceFromAnotherSourceAfterCountryPrices_DeletesEqualCountryPrices()
+    {
+        await PutOkAsync(Item(provider: Provider(prices:
+        [
+            EorPrice(59900) with { CountryCode = "DE" },
+            EorPrice(59900) with { CountryCode = "FR" },
+            EorPrice(79900) with { CountryCode = "CH" },
+        ])));
+        (await _factory.QueryAsync(db => db.ProviderPrices.CountAsync())).ShouldBe(3); // no global price yet: all kept
+
+        await PutOkAsync(Item("eorselect", "https://eorselect.example/deel", Provider(prices: [EorPrice(59900)])));
+
+        var countries = await _factory.QueryAsync(db => db.ProviderPrices.OrderBy(p => p.CountryCode).Select(p => p.CountryCode).ToListAsync());
+        countries.ShouldBe([null, "CH"]);
+    }
+
+    [Fact]
+    public async Task Put_CountryPricesAfterGlobalPriceFromAnotherSource_DeletesEqualCountryPrices()
+    {
+        await PutOkAsync(Item("eorselect", "https://eorselect.example/deel", Provider(prices: [EorPrice(59900)])));
+
+        await PutOkAsync(Item(provider: Provider(prices:
+        [
+            EorPrice(59900) with { CountryCode = "DE" },
+            EorPrice(79900) with { CountryCode = "CH" },
+        ])));
+
+        var countries = await _factory.QueryAsync(db => db.ProviderPrices.OrderBy(p => p.CountryCode).Select(p => p.CountryCode).ToListAsync());
+        countries.ShouldBe([null, "CH"]);
+    }
+
+    [Fact]
+    public async Task Put_CollapsedCountryPrices_DoNotChangeBasePrice()
+    {
+        await PutOkAsync(Item(provider: Provider(prices:
+        [
+            EorPrice(59900),
+            EorPrice(59900) with { CountryCode = "DE" },
+            EorPrice(19900) with { CountryCode = "IN" },
+        ])));
+
+        (await _factory.QueryAsync(db => db.Providers.Select(p => p.BasePriceUsd).SingleAsync())).ShouldBe(599);
+        (await _factory.QueryAsync(db => db.ProviderPrices.CountAsync())).ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task Put_CollapsedPayloadPostedAgain_IsUnchangedAndStaysCollapsed()
+    {
+        var item = Item(provider: Provider(prices: [EorPrice(59900), EorPrice(59900) with { CountryCode = "DE" }]));
+        await PutOkAsync(item);
+
+        var repost = await PutOkAsync(item);
+
+        repost.Status.ShouldBe("unchanged");
+        (await _factory.QueryAsync(db => db.ProviderPrices.Select(p => p.CountryCode).ToListAsync())).ShouldBe([null]);
+    }
+
     // ---- helpers ----
 
     private HttpClient Client()

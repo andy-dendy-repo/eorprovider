@@ -22,10 +22,19 @@
             }
         </div>
         <div>
-            <label class="form-label" for="f-country">Country (ISO code)</label>
-            <input class="form-control" id="f-country" name="country" type="text" value="@input.Country" placeholder="e.g. DE"
-                   autocomplete="off" aria-invalid="@(Model.Error("country") is null ? null : "true")"
-                   aria-describedby="@(Model.Error("country") is null ? null : "e-country")">
+            <label class="form-label" for="f-country">Country</label>
+            <select class="form-select" id="f-country" name="country" aria-invalid="@(Model.Error("country") is null ? null : "true")"
+                    aria-describedby="@(Model.Error("country") is null ? null : "e-country")">
+                <option value="">Any country</option>
+                @if (Model.UnlistedCountry is { } unlisted)
+                {
+                    <option value="@unlisted" selected>@unlisted</option>
+                }
+                @foreach (var country in Model.CountryOptions)
+                {
+                    <option value="@country.Code" selected="@Model.IsSelectedCountry(country.Code)">@country.Name</option>
+                }
+            </select>
             @if (Model.Error("country") is { } countryError)
             {
                 <div class="field-error" id="e-country">@countryError</div>
@@ -150,7 +159,7 @@ else
                             <td>@(Display.EntityModelLabel(p.EntityModel) ?? "—")</td>
                             <td>@(p.Services.Count == 0 ? "—" : string.Join(", ", p.Services.Select(Display.ServiceLabel)))</td>
                             <td class="num">@(p.FoundedYear?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "—")</td>
-                            <td>@(p.HeadquartersCountry is { } hq ? Display.Country(hq) : "—")</td>
+                            <td>@(p.HeadquartersCountryName ?? p.HeadquartersCountry ?? "—")</td>
                             <td class="num">@p.SourceCount @(p.SourceCount == 1 ? "directory" : "directories")</td>
                         </tr>
                     }

@@ -13,8 +13,9 @@ public sealed class ProviderPrice : IProviderFact
     public ServiceKind Service { get; set; }
     /// <summary>E.g. "Core", "Growth".</summary>
     public string? Plan { get; set; }
-    /// <summary>ISO 3166-1 alpha-2; null = global "from" price.</summary>
+    /// <summary>ISO 3166-1 alpha-2 (references <see cref="Domain.Country.Code"/>); null = global "from" price.</summary>
     public string? CountryCode { get; set; }
+    public Country? Country { get; set; }
     public PriceStatus Status { get; set; }
     /// <summary>59900 = 599.00 in <see cref="Currency"/>.</summary>
     public long? AmountMinor { get; set; }

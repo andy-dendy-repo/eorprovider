@@ -15,6 +15,9 @@ public static class FieldLengths
     public const int ETag = 200;
     public const int Enum = 50;
     public const int CountryCode = 2;
+    public const int Alpha3 = 3;
+    public const int CountryName = 100;
+    public const int Region = 50;
     public const int Currency = 3;
     public const int Plan = 100;
     public const int AsStated = 500;

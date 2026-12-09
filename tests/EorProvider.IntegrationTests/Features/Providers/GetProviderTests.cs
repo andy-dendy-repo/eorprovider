@@ -40,7 +40,7 @@ public sealed class GetProviderTests : IAsyncLifetime
         details.Services.ShouldBe(["Eor"]);
         details.Aliases.ShouldBe(["alpha global"]);
         details.Terms.ShouldHaveSingleItem().Kind.ShouldBe("Deposit");
-        details.Countries.ShouldHaveSingleItem().ShouldBe(new ProviderCountryDetails("US", "OwnedEntity"));
+        details.Countries.ShouldHaveSingleItem().ShouldBe(new ProviderCountryDetails("US", "United States", "OwnedEntity"));
     }
 
     [Fact]

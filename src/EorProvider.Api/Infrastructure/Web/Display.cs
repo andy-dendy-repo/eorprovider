@@ -8,25 +8,6 @@ public static class Display
 {
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
 
-    /// <summary>English country name for an ISO 3166-1 alpha-2 code; falls back to the code.</summary>
-    public static string Country(string code)
-    {
-        ArgumentNullException.ThrowIfNull(code);
-        if (code.Length != 2 || !char.IsAsciiLetter(code[0]) || !char.IsAsciiLetter(code[1]))
-        {
-            return code;
-        }
-
-        try
-        {
-            return new RegionInfo(code.ToUpperInvariant()).EnglishName;
-        }
-        catch (ArgumentException)
-        {
-            return code.ToUpperInvariant();
-        }
-    }
-
     /// <summary>Label for an entity model name (as returned by the API); null for Unknown or an unknown name.</summary>
     public static string? EntityModelLabel(string? name) =>
         Enum.TryParse<EntityModel>(name, ignoreCase: false, out var model) && Enum.IsDefined(model) ? EntityModelLabel(model) : null;

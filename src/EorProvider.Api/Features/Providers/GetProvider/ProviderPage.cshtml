@@ -41,7 +41,7 @@
             <dd>@string.Join(", ", p.Aliases)</dd>
         }
         <dt>Headquarters</dt>
-        <dd>@(p.HeadquartersCountry is { } hq ? Display.Country(hq) : "Not published")</dd>
+        <dd>@(p.HeadquartersCountryName ?? p.HeadquartersCountry ?? "Not published")</dd>
         <dt>Founded</dt>
         <dd>@(p.FoundedYear?.ToString(inv) ?? "Not published")</dd>
         <dt>Entity model</dt>
@@ -87,7 +87,7 @@
                         <tr>
                             <td>@Display.ServiceLabel(price.Service)</td>
                             <td>@(price.Plan ?? "—")</td>
-                            <td>@(price.CountryCode is { } code ? Display.Country(code) : "Global")</td>
+                            <td>@(price.CountryName ?? price.CountryCode ?? "Global")</td>
                             <td>@ProviderCopy.PriceText(price)</td>
                             <td>@ProviderCopy.Billing(price.Billing)</td>
                             <td>@SourceLink(price.SourceUrl)</td>
@@ -114,9 +114,9 @@
         <details>
             <summary>All @p.Countries.Count countries</summary>
             <ul class="country-list">
-                @foreach (var country in p.Countries.OrderBy(c => Display.Country(c.CountryCode), StringComparer.Ordinal))
+                @foreach (var country in p.Countries)
                 {
-                    <li>@Display.Country(country.CountryCode) <span class="text-body-secondary">(@ProviderCopy.Coverage(country.Coverage))</span></li>
+                    <li>@country.Name <span class="text-body-secondary">(@ProviderCopy.Coverage(country.Coverage))</span></li>
                 }
             </ul>
         </details>

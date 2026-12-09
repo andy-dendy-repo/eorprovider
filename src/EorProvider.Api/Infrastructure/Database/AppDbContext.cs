@@ -5,6 +5,7 @@ namespace EorProvider.Api.Infrastructure.Database;
 
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
+    public DbSet<Country> Countries => Set<Country>();
     public DbSet<Provider> Providers => Set<Provider>();
     public DbSet<ProviderAlias> ProviderAliases => Set<ProviderAlias>();
     public DbSet<ProviderPrice> ProviderPrices => Set<ProviderPrice>();
@@ -17,6 +18,20 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<Country>(country =>
+        {
+            country.HasKey(c => c.Code);
+            country.Property(c => c.Code).HasMaxLength(FieldLengths.CountryCode);
+            country.Property(c => c.Alpha3).HasMaxLength(FieldLengths.Alpha3);
+            country.Property(c => c.Name).HasMaxLength(FieldLengths.CountryName);
+            country.Property(c => c.Slug).HasMaxLength(FieldLengths.Slug);
+            country.Property(c => c.Region).HasMaxLength(FieldLengths.Region);
+            country.HasIndex(c => c.Slug).IsUnique();
+            country.HasIndex(c => c.Alpha3).IsUnique();
+            country.HasData(CountrySeed.All.Select(r =>
+                new Country { Code = r.Code, Alpha3 = r.Alpha3, Name = r.Name, Slug = r.Slug, Region = r.Region }));
+        });
+
         modelBuilder.Entity<Provider>(provider =>
         {
             provider.Property(p => p.Slug).HasMaxLength(FieldLengths.Slug);
@@ -25,6 +40,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             provider.Property(p => p.HeadquartersCountry).HasMaxLength(FieldLengths.CountryCode);
             provider.Property(p => p.EntityModel).HasConversion<string>().HasMaxLength(FieldLengths.Enum)
                 .HasDefaultValue(EntityModel.Unknown);
+            provider.HasOne(p => p.Headquarters).WithMany().HasForeignKey(p => p.HeadquartersCountry)
+                .OnDelete(DeleteBehavior.Restrict);
             provider.HasIndex(p => p.Slug).IsUnique(); // SQLite allows many NULLs (pre-import rows)
             provider.HasIndex(p => p.Name).IsUnique();
             provider.HasMany(p => p.Aliases).WithOne().HasForeignKey(a => a.ProviderId).OnDelete(DeleteBehavior.Cascade);
@@ -84,6 +101,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             price.Property(p => p.Period).HasConversion<string>().HasMaxLength(FieldLengths.Enum);
             price.Property(p => p.Billing).HasConversion<string>().HasMaxLength(FieldLengths.Enum);
             price.Property(p => p.AsStated).HasMaxLength(FieldLengths.AsStated);
+            price.HasOne(p => p.Country).WithMany().HasForeignKey(p => p.CountryCode).OnDelete(DeleteBehavior.Restrict);
             // Not unique: CountryCode and Plan are nullable and SQLite treats NULLs as distinct, so a unique index would not
             // enforce the natural key anyway; the import merge enforces it instead. This index only speeds up lookups.
             price.HasIndex(p => new { p.ProviderId, p.Service, p.CountryCode, p.Plan });
@@ -105,6 +123,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             country.Property(c => c.Coverage).HasConversion<string>().HasMaxLength(FieldLengths.Enum);
             country.Property(c => c.LegalEntityName).HasMaxLength(FieldLengths.LegalEntityName);
             country.HasIndex(c => new { c.ProviderId, c.CountryCode }).IsUnique();
+            country.HasOne(c => c.Country).WithMany().HasForeignKey(c => c.CountryCode).IsRequired()
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<ProviderRating>(rating =>

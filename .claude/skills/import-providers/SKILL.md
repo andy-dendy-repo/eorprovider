@@ -72,7 +72,10 @@ directory's "Visit website" redirect points, without following it), `generic_htm
   from review-page JSON-LD offers or prose. `amountMinor` + `currency` as stated; `amountUsdMinor` from the source's own
   USD figure when it has one, else the ECB reference rate (`usd_minor`). No amount → `QuoteOnly`; site says not
   published → `NotDisclosed`. `plan` keeps the vendor's plan name, so several plans can coexist.
-- **Countries**: ISO alpha-2 via `country_code()` (names from the eorselect/besteor datasets); unknown names are dropped.
+- **Countries**: ISO alpha-2 via `country_code()` (names from the eorselect/besteor datasets); names it cannot map are
+  dropped. The API also accepts alpha-3 codes and English names (`countries[].countryCode`, `prices[].countryCode`,
+  `provider.headquartersCountry`), maps them to the seeded `Countries` table and rejects an unknown country with 400.
+  Per-country prices equal to a global price of the provider are collapsed (deleted) after each import.
 - **Terms**: map the source's status words to `Charged | None | NotPublished | Offered | NotOffered`; keep the vendor's
   wording in `text` and its URL in `sourceUrl`.
 - **Ratings**: only with a platform (G2, Trustpilot, Capterra), read from that platform's own page. A directory's own

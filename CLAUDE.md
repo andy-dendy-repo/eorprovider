@@ -30,6 +30,7 @@ dotnet test --solution EorProvider.slnx             # ALL tests (xUnit v3, Micro
 dotnet test --project tests/EorProvider.ArchTests   # one project while iterating
 dotnet format EorProvider.slnx --verify-no-changes
 dotnet run --project src/EorProvider.Api            # http://localhost:5080
+UPDATE_SNAPSHOTS=1 dotnet test --project tests/EorProvider.IntegrationTests --filter-class "*OpenApiSnapshotTests"  # rewrite openapi.v1.json after an intended API change
 dotnet tool restore                                 # dotnet-ef
 ```
 
@@ -37,9 +38,12 @@ dotnet tool restore                                 # dotnet-ef
 
 - One endpoint per slice file `XxxEndpoint.cs`: a static class with `MapXxx(this IEndpointRouteBuilder)`, registered in `Program.cs`.
 - Queries live in the slice: `AsNoTracking()` + `Select` projection into the response record. Anything user-driven (sort, filters) maps through a whitelist; no raw SQL with user input.
+- Razor pages live in their slice next to the endpoint and share its query/handler: `XxxPage.cshtml` + `XxxPageModel` in `XxxPage.cshtml.cs`. A page with no API is its own slice (`Features/Site/About`); admin pages go in `Features/Admin/<Slice>/`. Shared layout only in `Features/Shared/` and `Features/_ViewImports.cshtml`/`_ViewStart.cshtml`, which must not reference slices.
 - Entities live in `Domain/`, configured in `AppDbContext.OnModelCreating`.
 - Schema changes: edit the entity, then `dotnet ef migrations add <Name> --project src/EorProvider.Api --output-dir Infrastructure/Database/Migrations`. Never hand-edit generated migrations. The app creates/migrates the DB on start (`MigrateDatabaseAsync`).
 - Packages: central versions in `Directory.Packages.props`. Never pick versions from memory; use `dotnet add package`.
+- API shape changes update the OpenAPI snapshot (`tests/EorProvider.IntegrationTests/Infrastructure/OpenApi/openapi.v1.json`) in the same PR.
+- Countries come from the seeded `Countries` table (`Infrastructure/Database/CountrySeed.cs`); country columns are FKs to it. The import maps codes and English names to it (`CountryResolver`).
 - Keep it minimal: no new projects, layers or libraries without a reason in the plan.
 
 ## Workflow (plan-first, every task)

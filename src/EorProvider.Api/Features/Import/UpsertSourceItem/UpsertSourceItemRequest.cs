@@ -1,7 +1,10 @@
+using System.ComponentModel;
+
 namespace EorProvider.Api.Features.Import.UpsertSourceItem;
 
 // Enum values arrive as names (case-insensitive) in plain strings, so an unknown value is a 400 ValidationProblem,
 // not a JSON binding failure. UpsertSourceItemValidator checks them and rewrites them to their canonical names.
+// Countries likewise arrive as an ISO 3166-1 alpha-2/alpha-3 code or an English name and are rewritten to the alpha-2 code.
 
 /// <summary>Body of <c>PUT /api/import/items</c>: one source item and the provider data it states.</summary>
 public sealed record UpsertSourceItemRequest(
@@ -24,7 +27,7 @@ public sealed record ProviderRequest(
     IReadOnlyList<string>? Aliases,
     string? Website,
     int? FoundedYear,
-    string? HeadquartersCountry,
+    [property: Description(CountryField.Description)] string? HeadquartersCountry,
     string? EntityModel,
     IReadOnlyList<string>? Services,
     int? CountriesCovered,
@@ -37,7 +40,7 @@ public sealed record ProviderRequest(
 public sealed record PriceRequest(
     string? Service,
     string? Plan,
-    string? CountryCode,
+    [property: Description(CountryField.Description + " Omit for the global price.")] string? CountryCode,
     string? Status,
     long? AmountMinor,
     string? Currency,
@@ -57,7 +60,7 @@ public sealed record TermRequest(
     DateOnly? VerifiedOn);
 
 public sealed record CountryRequest(
-    string? CountryCode,
+    [property: Description(CountryField.Description)] string? CountryCode,
     string? Coverage,
     string? LegalEntityName,
     string? SourceUrl,
@@ -70,3 +73,10 @@ public sealed record RatingRequest(
     int? ReviewCount,
     string? SourceUrl,
     DateOnly? VerifiedOn);
+
+internal static class CountryField
+{
+    public const string Description =
+        "Country as an ISO 3166-1 alpha-2 or alpha-3 code or an English name (e.g. \"DE\", \"DEU\", \"Germany\"); "
+        + "stored as the alpha-2 code. Unknown countries are rejected with 400.";
+}
