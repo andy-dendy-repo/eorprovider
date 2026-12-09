@@ -11,6 +11,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 {
     private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"eorprovider-tests-{Guid.NewGuid():N}.db");
 
+    static ApiFactory()
+    {
+        // Every host's file providers (config, wwwroot, views) open inotify instances that outlive the disposed host; with
+        // hundreds of factories per run they hit the Linux per-user limit (128) and requests fail with IOException.
+        // Polling watchers use no inotify instances. Read when each PhysicalFileProvider is created, so set it before any host.
+        Environment.SetEnvironmentVariable("DOTNET_USE_POLLING_FILE_WATCHER", "true");
+    }
+
     /// <summary>Value for <c>Import:ApiKey</c>; null leaves the import endpoint closed (404).</summary>
     public string? ImportApiKey { get; init; }
 

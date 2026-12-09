@@ -17,7 +17,6 @@ public sealed class Provider
     public string? HeadquartersCountry { get; set; }
     public Country? Headquarters { get; set; }
     public EntityModel EntityModel { get; set; }
-    public ProviderServices Services { get; set; }
     public int? OwnedEntities { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
 
@@ -26,18 +25,7 @@ public sealed class Provider
     public List<ProviderTerm> Terms { get; set; } = [];
     public List<ProviderCountry> Countries { get; set; } = [];
     public List<ProviderRating> Ratings { get; set; } = [];
+    public List<ProviderService> Services { get; set; } = [];
 }
 
 public enum EntityModel { Unknown, OwnedEntities, Partner, Hybrid, Aggregator }
-
-[Flags]
-public enum ProviderServices
-{
-    None = 0,
-    Eor = 1,
-    ContractorOfRecord = 2,
-    ContractorManagement = 4,
-    GlobalPayroll = 8,
-    Peo = 16,
-    VisaSponsorship = 32,
-}

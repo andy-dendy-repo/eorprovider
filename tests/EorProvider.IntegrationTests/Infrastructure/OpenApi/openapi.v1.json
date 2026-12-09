@@ -301,7 +301,8 @@
                         ],
                         "items": {
                           "type": "string"
-                        }
+                        },
+                        "description": "Service slugs, e.g. [\"eor\", \"global-payroll\"]; old names such as GlobalPayroll are accepted. Merged with the provider's services."
                       },
                       "countriesCovered": {
                         "pattern": "^-?(?:0|[1-9]\\d*)$",

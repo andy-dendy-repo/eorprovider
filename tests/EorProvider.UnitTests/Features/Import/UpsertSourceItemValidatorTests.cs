@@ -106,7 +106,7 @@ public sealed class UpsertSourceItemValidatorTests
     }
 
     [Fact]
-    public void Validate_EnumNamesInAnyCase_ReturnsCanonicalNames()
+    public void Validate_EnumNamesInAnyCase_ReturnsCanonicalNamesAndServiceSlugs()
     {
         var request = Request(
             Provider(services: ["eor", "PEO", "Eor"], prices: [Price(service: "eOr", status: "published")]),
@@ -117,7 +117,7 @@ public sealed class UpsertSourceItemValidatorTests
         normalized.ShouldNotBeNull();
         normalized.Type.ShouldBe("ProviderProfile");
         var provider = normalized.Provider.ShouldNotBeNull();
-        provider.Services.ShouldBe(["Eor", "Peo"]);
+        provider.Services.ShouldBe(["eor", "peo"]);
         provider.Prices.ShouldNotBeNull()[0].Service.ShouldBe("Eor");
         provider.Prices[0].Status.ShouldBe("Published");
         provider.Prices[0].Period.ShouldBe("PerEmployeeMonth");
@@ -135,6 +135,36 @@ public sealed class UpsertSourceItemValidatorTests
 
         normalized.ShouldBeNull();
         errors.Keys.ShouldBe(["provider.services[0]"]);
+    }
+
+    [Fact]
+    public void Validate_ServiceSlugsAndLegacyNames_NormalizesToDistinctSlugs()
+    {
+        var (normalized, errors) = Validate(Request(Provider(services: ["global-payroll", "GlobalPayroll", " VisaSponsorship ", "HRIS", "eor"])));
+
+        errors.ShouldBeEmpty();
+        normalized.ShouldNotBeNull().Provider.ShouldNotBeNull().Services.ShouldBe(["global-payroll", "visa-immigration", "hris", "eor"]);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Validate_BlankService_ReturnsRequiredErrorAtItsIndex(string service)
+    {
+        var (normalized, errors) = Validate(Request(Provider(services: ["eor", service])));
+
+        normalized.ShouldBeNull();
+        errors["provider.services[1]"].ShouldBe(["Required."]);
+    }
+
+    [Fact]
+    public void Validate_UnknownService_ErrorListsSlugs()
+    {
+        var (_, errors) = Validate(Request(Provider(services: ["payroll"])));
+
+        var message = errors["provider.services[0]"].ShouldHaveSingleItem();
+        message.ShouldContain("global-payroll", Case.Sensitive);
+        message.ShouldContain("compliance", Case.Sensitive);
     }
 
     [Theory]

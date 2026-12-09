@@ -21,6 +21,10 @@ metadata:
 - No XML doc file is generated, so `<param>` docs do not reach OpenAPI. For a field description use `[property: System.ComponentModel.Description("...")]` on the positional record parameter; it shows even in schemas inlined via `GetOrCreateSchemaAsync`.
 - No `caddy`/`shellcheck` in the sandbox. To validate a Caddyfile rendered by `deploy/setup.sh`, download the release tarball from GitHub into /tmp and run `caddy adapt --config <file> --adapter caddyfile` (the "not formatted" warning is just 2-space indent, pre-existing).
 
+- Repeated query keys (`service=a&service=b`) reach a minimal-API `string?` param (and `Request.Query[key].ToString()`) joined with commas: comma-list parsers handle them with no `string[]` change, so the OpenAPI shape stays the same.
+- Replacing a column with a table without losing data: (a) keep the old column mapped via a temp property `.HasColumnName("Old")` → generate; (b) empty migration + `migrationBuilder.Sql` copy (and a reverse Down); (c) drop the property → generate. EF SQLite `DropColumn` kept child FK rows (no cascade). Verify Up and Down with `dotnet ef database update <Name> --connection "Data Source=/tmp/x.db"` on rows inserted at main's schema.
+- The import content hash covers the *normalized* payload: changing normalization (e.g. service names → slugs) makes every item `changed` on the next import (new versions, `UpdatedAt` bump). Flag it.
+- `pgrep -f EorProvider.Api` matches the Bash tool's own command line; check the port with `ss -ltnp | grep 5080` instead.
 - Page smoke runs: the dev DB has no providers. Copy it to /tmp, insert a `Providers` row + child rows with python3 sqlite3 (enum columns are strings of the enum names, e.g. `ContractorManagement`, not `Contractor`; a bad name 500s the page), then `dotnet run` with `ConnectionStrings__Default`. A previous `timeout N dotnet run` still holding 5080 makes the new one fail to bind silently in the background; wait for it to exit.
 
 **How to apply:** check these before schema changes, smoke runs and auth filters. Related: [[implementer-memory]]

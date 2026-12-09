@@ -46,7 +46,7 @@
         <dt>Owned entities</dt>
         <dd>@(p.OwnedEntities is { } ownedEntities ? $"{ownedEntities.ToString(inv)} {(ownedEntities == 1 ? "country" : "countries")}" : "Not published")</dd>
         <dt>Services</dt>
-        <dd>@(p.Services.Count == 0 ? "Not published" : string.Join(", ", p.Services.Select(Display.ServiceLabel)))</dd>
+        <dd>@(Model.ServiceNames.Count == 0 ? "Not published" : string.Join(", ", Model.ServiceNames))</dd>
         <dt>EOR from</dt>
         <dd>@(p.BasePriceUsd is { } from ? $"{Display.Usd(from)} per employee per month" : "Not published")</dd>
         <dt>Last updated</dt>

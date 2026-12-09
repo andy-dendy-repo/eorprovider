@@ -6,7 +6,9 @@ namespace EorProvider.Api.Infrastructure.Database;
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
     public DbSet<Country> Countries => Set<Country>();
+    public DbSet<Service> Services => Set<Service>();
     public DbSet<Provider> Providers => Set<Provider>();
+    public DbSet<ProviderService> ProviderServices => Set<ProviderService>();
     public DbSet<ProviderAlias> ProviderAliases => Set<ProviderAlias>();
     public DbSet<ProviderPrice> ProviderPrices => Set<ProviderPrice>();
     public DbSet<ProviderTerm> ProviderTerms => Set<ProviderTerm>();
@@ -32,6 +34,22 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
                 new Country { Code = r.Code, Alpha3 = r.Alpha3, Name = r.Name, Slug = r.Slug, Region = r.Region }));
         });
 
+        modelBuilder.Entity<Service>(service =>
+        {
+            service.Property(s => s.Slug).HasMaxLength(FieldLengths.Slug);
+            service.Property(s => s.Name).HasMaxLength(FieldLengths.Name);
+            service.HasIndex(s => s.Slug).IsUnique();
+            service.HasData(ServiceSeed.All.Select(r =>
+                new Service { Id = r.Id, Slug = r.Slug, Name = r.Name, SortOrder = r.SortOrder }));
+        });
+
+        modelBuilder.Entity<ProviderService>(link =>
+        {
+            link.HasKey(ps => new { ps.ProviderId, ps.ServiceId });
+            link.HasIndex(ps => ps.ServiceId);
+            link.HasOne(ps => ps.Service).WithMany().HasForeignKey(ps => ps.ServiceId).OnDelete(DeleteBehavior.Restrict);
+        });
+
         modelBuilder.Entity<Provider>(provider =>
         {
             provider.Property(p => p.Slug).HasMaxLength(FieldLengths.Slug);
@@ -49,6 +67,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             provider.HasMany(p => p.Terms).WithOne().HasForeignKey(f => f.ProviderId).OnDelete(DeleteBehavior.Cascade);
             provider.HasMany(p => p.Countries).WithOne().HasForeignKey(f => f.ProviderId).OnDelete(DeleteBehavior.Cascade);
             provider.HasMany(p => p.Ratings).WithOne().HasForeignKey(f => f.ProviderId).OnDelete(DeleteBehavior.Cascade);
+            provider.HasMany(p => p.Services).WithOne(ps => ps.Provider).HasForeignKey(ps => ps.ProviderId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<ProviderAlias>(alias =>

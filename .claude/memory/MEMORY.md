@@ -5,3 +5,5 @@ Short, durable facts and decisions confirmed by the user. One line each; edit ra
 - Tests run locally before every PR, never in CI.
 - PRs wait for Andrii's review and merge; Claude never merges.
 - Prefer minimal solutions: no extra layers, projects or packages without a reason.
+- Data migrations: a separate, EF-generated empty migration may contain only `migrationBuilder.Sql(...)` (approved for #16); generated schema migrations stay untouched.
+- Services are a seeded `Services` table (`ServiceSeed`); APIs use slugs, legacy enum names are accepted as input aliases.

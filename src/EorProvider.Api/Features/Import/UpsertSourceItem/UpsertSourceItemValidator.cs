@@ -5,7 +5,7 @@ namespace EorProvider.Api.Features.Import.UpsertSourceItem;
 
 /// <summary>
 /// Validates an upsert request and returns its normalized form (strings trimmed, empty → null, codes upper-case,
-/// enum names canonical, country codes and names resolved to alpha-2 codes, aliases and services de-duplicated).
+/// enum names canonical, services as seeded slugs, country codes and names resolved to alpha-2 codes, aliases and services de-duplicated).
 /// The handler only ever sees normalized requests.
 /// </summary>
 public static class UpsertSourceItemValidator
@@ -93,12 +93,16 @@ public static class UpsertSourceItemValidator
         for (var i = 0; i < (provider.Services?.Count ?? 0); i++)
         {
             var path = $"provider.services[{i}]";
-            var service = EnumName<ProviderServices>(provider.Services![i], path, required: true, errors);
-            if (service == nameof(ProviderServices.None))
+            var value = provider.Services![i];
+            if (string.IsNullOrWhiteSpace(value))
             {
-                errors.Add(path, "\"None\" is not a service; leave it out.");
+                errors.Add(path, "Required.");
             }
-            else if (service is not null && !services.Contains(service))
+            else if (ServiceSeed.Resolve(value) is not { } service)
+            {
+                errors.Add(path, $"Use one of: {string.Join(", ", ServiceSeed.Slugs)} (old names such as GlobalPayroll are also accepted).");
+            }
+            else if (!services.Contains(service))
             {
                 services.Add(service);
             }

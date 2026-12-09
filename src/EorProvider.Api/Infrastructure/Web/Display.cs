@@ -21,15 +21,14 @@ public static class Display
         _ => null,
     };
 
-    /// <summary>Label for a <see cref="ProviderServices"/> or <see cref="ServiceKind"/> name; unknown names are returned as is.</summary>
+    /// <summary>Label for a <see cref="ServiceKind"/> name (price rows); unknown names are returned as is.</summary>
     public static string ServiceLabel(string name) => name switch
     {
-        nameof(ProviderServices.Eor) => "EOR",
-        nameof(ProviderServices.ContractorOfRecord) => "Contractor of record",
-        nameof(ProviderServices.ContractorManagement) => "Contractor management",
-        nameof(ProviderServices.GlobalPayroll) => "Global payroll",
-        nameof(ProviderServices.Peo) => "PEO",
-        nameof(ProviderServices.VisaSponsorship) => "Visa sponsorship",
+        nameof(ServiceKind.Eor) => "EOR",
+        nameof(ServiceKind.ContractorOfRecord) => "Contractor of record",
+        nameof(ServiceKind.ContractorManagement) => "Contractor management",
+        nameof(ServiceKind.GlobalPayroll) => "Global payroll",
+        nameof(ServiceKind.Peo) => "PEO",
         _ => name,
     };
 

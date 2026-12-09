@@ -9,7 +9,7 @@ public sealed record ProviderSearchResult(int Total, int Page, int PageSize, IRe
 /// <param name="BasePriceUsd">Lowest published global EOR price, USD per employee per month.</param>
 /// <param name="HeadquartersCountry">ISO 3166-1 alpha-2.</param>
 /// <param name="EntityModel">E.g. <c>OwnedEntities</c>, <c>Partner</c>.</param>
-/// <param name="Services">Service names, e.g. <c>["Eor", "GlobalPayroll"]</c>.</param>
+/// <param name="Services">Service slugs, e.g. <c>["eor", "global-payroll"]</c>.</param>
 /// <param name="OwnedEntities">Number of countries where the provider has its own legal entity.</param>
 /// <param name="SourceCount">Number of public directory listings matched to the provider.</param>
 public sealed record ProviderSearchItem(

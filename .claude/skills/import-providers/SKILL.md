@@ -76,6 +76,12 @@ directory's "Visit website" redirect points, without following it), `generic_htm
   dropped. The API also accepts alpha-3 codes and English names (`countries[].countryCode`, `prices[].countryCode`,
   `provider.headquartersCountry`), maps them to the seeded `Countries` table and rejects an unknown country with 400.
   Per-country prices equal to a global price of the provider are collapsed (deleted) after each import.
+- **Services** (`provider.services`): slugs from the seeded `Services` table: `eor`, `contractor-of-record`,
+  `contractor-management`, `global-payroll`, `peo`, `visa-immigration`, `benefits-administration`, `background-checks`,
+  `equipment`, `relocation`, `hris`, `compliance`. The old names (`Eor`, `ContractorOfRecord`, `ContractorManagement`,
+  `GlobalPayroll`, `Peo`, `VisaSponsorship`) are still accepted and stored as the matching slug; anything else is a 400.
+  Services are merged: an import adds services and never removes one. `prices[].service` is a separate enum
+  (`Eor | ContractorOfRecord | ContractorManagement | GlobalPayroll | Peo`) and is unchanged.
 - **Terms**: map the source's status words to `Charged | None | NotPublished | Offered | NotOffered`; keep the vendor's
   wording in `text` and its URL in `sourceUrl`.
 - **Ratings**: only with a platform (G2, Trustpilot, Capterra), read from that platform's own page. A directory's own

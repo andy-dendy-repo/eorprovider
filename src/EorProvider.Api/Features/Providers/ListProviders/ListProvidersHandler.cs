@@ -28,12 +28,13 @@ public static class ListProvidersHandler
             .Take(filter.PageSize)
             .Select(p => new Row(
                 p.Id, p.Slug, p.Name, p.Website, p.BasePriceUsd, p.CountriesCovered, p.FoundedYear, p.HeadquartersCountry,
-                p.Headquarters == null ? null : p.Headquarters.Name, p.EntityModel, p.Services, p.OwnedEntities, db.SourceItems.Count(s => s.ProviderId == p.Id), p.UpdatedAt))
+                p.Headquarters == null ? null : p.Headquarters.Name, p.EntityModel,
+                p.Services.OrderBy(ps => ps.Service!.SortOrder).Select(ps => ps.Service!.Slug).ToList(), p.OwnedEntities, db.SourceItems.Count(s => s.ProviderId == p.Id), p.UpdatedAt))
             .ToListAsync(cancellationToken);
 
         var items = rows.ConvertAll(r => new ProviderSummary(
             r.Id, r.Slug, r.Name, r.Website, r.BasePriceUsd, r.CountriesCovered, r.FoundedYear, r.HeadquartersCountry,
-            r.HeadquartersCountryName, r.EntityModel.ToString(), ListProvidersQuery.ServiceList(r.Services), r.OwnedEntities, r.SourceCount, r.UpdatedAt));
+            r.HeadquartersCountryName, r.EntityModel.ToString(), r.Services, r.OwnedEntities, r.SourceCount, r.UpdatedAt));
 
         return new ProviderListResponse(items, filter.Page, filter.PageSize, total);
     }
@@ -49,6 +50,22 @@ public static class ListProvidersHandler
         return options.OrderBy(o => o.Name, StringComparer.InvariantCulture).ToList();
     }
 
+    /// <summary>
+    /// Services at least one provider offers, plus the <paramref name="include"/> slugs (e.g. the current filter, so it stays
+    /// checked even when nothing matches); in display order.
+    /// </summary>
+    public static async Task<IReadOnlyList<ServiceOption>> LoadServiceOptionsAsync(
+        AppDbContext db, IReadOnlyCollection<string> include, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(db);
+        ArgumentNullException.ThrowIfNull(include);
+        return await db.Services.AsNoTracking()
+            .Where(s => db.ProviderServices.Any(ps => ps.ServiceId == s.Id) || include.Contains(s.Slug))
+            .OrderBy(s => s.SortOrder)
+            .Select(s => new ServiceOption(s.Slug, s.Name))
+            .ToListAsync(cancellationToken);
+    }
+
     private sealed record Row(
         int Id,
         string? Slug,
@@ -60,7 +77,7 @@ public static class ListProvidersHandler
         string? HeadquartersCountry,
         string? HeadquartersCountryName,
         EntityModel EntityModel,
-        ProviderServices Services,
+        List<string> Services,
         int? OwnedEntities,
         int SourceCount,
         DateTimeOffset UpdatedAt);

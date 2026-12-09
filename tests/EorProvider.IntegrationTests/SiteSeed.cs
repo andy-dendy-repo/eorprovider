@@ -28,7 +28,7 @@ public static class SiteSeed
                 FoundedYear = 2012,
                 HeadquartersCountry = "US",
                 EntityModel = EntityModel.OwnedEntities,
-                Services = ProviderServices.Eor,
+                Services = [new() { ServiceId = ServiceSeed.Id("eor") }],
                 UpdatedAt = AlphaUpdated,
                 Aliases = [new ProviderAlias { Alias = "alpha global" }],
                 Countries = [new ProviderCountry { CountryCode = "US", Coverage = CountryCoverage.OwnedEntity }],
@@ -57,21 +57,21 @@ public static class SiteSeed
                 BasePriceUsd = 599,
                 CountriesCovered = 150,
                 EntityModel = EntityModel.Partner,
-                Services = ProviderServices.Eor,
+                Services = [new() { ServiceId = ServiceSeed.Id("eor") }],
                 UpdatedAt = BetaUpdated,
             },
             new Provider
             {
                 Name = "Thin Co",
                 Slug = "thin-co",
-                Services = ProviderServices.Eor,
+                Services = [new() { ServiceId = ServiceSeed.Id("eor") }],
                 UpdatedAt = AlphaUpdated,
             },
             new Provider
             {
                 Name = "Legacy EOR",
                 BasePriceUsd = 999,
-                Services = ProviderServices.Eor,
+                Services = [new() { ServiceId = ServiceSeed.Id("eor") }],
                 UpdatedAt = AlphaUpdated,
             });
     }

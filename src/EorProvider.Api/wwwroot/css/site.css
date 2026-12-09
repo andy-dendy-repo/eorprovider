@@ -38,6 +38,8 @@ section > p, .faq p { max-width: 75ch; }
 .filters-grid { display: grid; gap: .75rem 1rem; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); align-items: end; }
 .filters .form-label { font-size: .85rem; color: var(--site-muted); margin-bottom: .25rem; }
 .filters-check { padding-bottom: .4rem; }
+.filters-services { grid-column: 1 / -1; margin: 0; }
+.filters-services .form-check { display: inline-block; margin-right: 1rem; }
 .filters-actions { display: flex; gap: .25rem; align-items: center; }
 .field-error { color: #b02a37; font-size: .85rem; margin-top: .25rem; }
 

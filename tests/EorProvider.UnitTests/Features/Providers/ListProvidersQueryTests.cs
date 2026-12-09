@@ -1,5 +1,6 @@
 using EorProvider.Api.Domain;
 using EorProvider.Api.Features.Providers.ListProviders;
+using EorProvider.Api.Infrastructure.Database;
 
 namespace EorProvider.UnitTests.Features.Providers;
 
@@ -34,7 +35,7 @@ public sealed class ListProvidersQueryTests
         filter.Text.ShouldBeNull();
         filter.Countries.ShouldBeEmpty();
         filter.OwnedEntity.ShouldBeFalse();
-        filter.Services.ShouldBe(ProviderServices.None);
+        filter.Services.ShouldBeEmpty();
         filter.EntityModels.ShouldBeEmpty();
         filter.MinPrice.ShouldBeNull();
         filter.MaxPrice.ShouldBeNull();
@@ -140,7 +141,7 @@ public sealed class ListProvidersQueryTests
     {
         var filter = ParseOk(Empty with { Service = "eor, GLOBALPAYROLL,,eor" });
 
-        filter.Services.ShouldBe(ProviderServices.Eor | ProviderServices.GlobalPayroll);
+        filter.Services.ShouldBe(["eor", "global-payroll"]);
     }
 
     [Theory]
@@ -154,14 +155,63 @@ public sealed class ListProvidersQueryTests
         ParseErrors(Empty with { Service = service }).Keys.ShouldBe(["service"]);
 
     [Fact]
-    public void Parse_InvalidService_ListsAllowedNamesWithoutNone()
+    public void Parse_InvalidService_ListsAllowedSlugs()
     {
         var message = ParseErrors(Empty with { Service = "x" })["service"].ShouldHaveSingleItem();
 
-        message.ShouldContain("Eor");
-        message.ShouldContain("VisaSponsorship");
-        message.ShouldNotContain("None");
+        message.ShouldBe("Use one or more of: " + string.Join(", ", ServiceSeed.Slugs) + ".");
     }
+
+    [Fact]
+    public void Parse_ServiceSlugs_ReturnsSlugsInInputOrder()
+    {
+        var filter = ParseOk(Empty with { Service = "peo,eor" });
+
+        filter.Services.ShouldBe(["peo", "eor"]);
+    }
+
+    [Fact]
+    public void Parse_RepeatedServiceKeysJoinedWithCommas_ReturnsEverySlug()
+    {
+        // ASP.NET Core binds service=eor&service=global-payroll to a string as "eor,global-payroll".
+        var filter = ParseOk(Empty with { Service = "eor,global-payroll" });
+
+        filter.Services.ShouldBe(["eor", "global-payroll"]);
+    }
+
+    [Theory]
+    [InlineData("Eor", "eor")]
+    [InlineData("ContractorOfRecord", "contractor-of-record")]
+    [InlineData("ContractorManagement", "contractor-management")]
+    [InlineData("GlobalPayroll", "global-payroll")]
+    [InlineData("Peo", "peo")]
+    [InlineData("VisaSponsorship", "visa-immigration")]
+    [InlineData("visasponsorship", "visa-immigration")]
+    public void Parse_LegacyServiceName_ReturnsSlug(string service, string expected) =>
+        ParseOk(Empty with { Service = service }).Services.ShouldBe([expected]);
+
+    [Theory]
+    [InlineData("EOR")]
+    [InlineData("Global-Payroll")]
+    [InlineData(" HRIS ")]
+    public void Parse_SlugInAnyCase_ReturnsLowerCaseSlug(string service) =>
+        ParseOk(Empty with { Service = service }).Services.ShouldHaveSingleItem().ShouldBe(service.Trim().ToLowerInvariant());
+
+    [Fact]
+    public void Parse_SlugAndItsLegacyName_ReturnsOneSlug()
+    {
+        var filter = ParseOk(Empty with { Service = "visa-immigration,VisaSponsorship,VISA-IMMIGRATION" });
+
+        filter.Services.ShouldBe(["visa-immigration"]);
+    }
+
+    [Fact]
+    public void Parse_OneUnknownAmongValidServices_ReturnsErrorUnderService() =>
+        ParseErrors(Empty with { Service = "eor,payroll" }).Keys.ShouldBe(["service"]);
+
+    [Fact]
+    public void Parse_BlankService_ReturnsNoServiceFilter() =>
+        ParseOk(Empty with { Service = " , " }).Services.ShouldBeEmpty();
 
     // ---- entityModel ----
 
@@ -290,15 +340,4 @@ public sealed class ListProvidersQueryTests
 
         errors.Keys.ShouldBe(["country", "service", "sort", "pageSize"], ignoreOrder: true);
     }
-
-    // ---- ServiceList ----
-
-    [Fact]
-    public void ServiceList_Flags_ReturnsNamesInDeclarationOrder() =>
-        ListProvidersQuery.ServiceList(ProviderServices.VisaSponsorship | ProviderServices.Eor | ProviderServices.Peo)
-            .ShouldBe(["Eor", "Peo", "VisaSponsorship"]);
-
-    [Fact]
-    public void ServiceList_None_ReturnsEmpty() =>
-        ListProvidersQuery.ServiceList(ProviderServices.None).ShouldBeEmpty();
 }

@@ -31,7 +31,7 @@ public static class GetProviderQuery
                 p.HeadquartersCountry,
                 HeadquartersCountryName = p.Headquarters == null ? null : p.Headquarters.Name,
                 p.EntityModel,
-                p.Services,
+                Services = p.Services.OrderBy(ps => ps.Service!.SortOrder).Select(ps => ps.Service!.Slug).ToList(),
                 p.OwnedEntities,
                 p.UpdatedAt,
             })
@@ -140,7 +140,7 @@ public static class GetProviderQuery
             provider.HeadquartersCountry,
             provider.HeadquartersCountryName,
             provider.EntityModel.ToString(),
-            ServiceList(provider.Services),
+            provider.Services,
             provider.OwnedEntities,
             provider.UpdatedAt,
             aliases,
@@ -153,11 +153,4 @@ public static class GetProviderQuery
             sources,
             alternatives);
     }
-
-    /// <summary>Flag names in enum declaration order, without <see cref="ProviderServices.None"/>.</summary>
-    public static IReadOnlyList<string> ServiceList(ProviderServices services) =>
-        Enum.GetValues<ProviderServices>()
-            .Where(flag => flag != ProviderServices.None && services.HasFlag(flag))
-            .Select(flag => flag.ToString())
-            .ToArray();
 }
