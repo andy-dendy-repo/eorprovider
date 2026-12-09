@@ -6,6 +6,8 @@
         ?? new PageMeta(SiteSettings.SiteName, "Neutral comparison of Employer of Record (EOR) providers.", null) { Robots = PageMeta.NoIndexRobots };
     var canonical = meta.CanonicalPath is null ? null : Site.Absolute(meta.CanonicalPath);
     var analyticsId = Analytics.MeasurementId;
+    var mainClass = ViewData[PageMeta.FullBleedKey] is true ? "site-main" : "container site-container site-main page-body";
+    var isHome = Context.Request.Path.Value is "/" or "";
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -28,15 +30,16 @@
         <meta property="og:url" content="@canonical">
     }
     <meta name="twitter:card" content="summary">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/lib/bootstrap/5.3.9/bootstrap.min.css">
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
     @if (meta.JsonLd is not null)
     {
         <!script type="application/ld+json">@Html.Raw(meta.JsonLd)</!script>
     }
+    <script src="~/js/nav.js" asp-append-version="true" defer></script>
     @if (analyticsId is not null)
     {
-        <script src="~/js/nav.js" asp-append-version="true" defer></script>
         <script src="~/js/consent.js" asp-append-version="true" defer data-ga-id="@analyticsId"></script>
     }
     @await RenderSectionAsync("Head", required: false)
@@ -44,9 +47,13 @@
 <body>
     <a class="visually-hidden-focusable skip-link" href="#main">Skip to content</a>
     <header class="site-header">
-        <div class="container site-container d-flex align-items-center justify-content-between">
-            <a class="site-name" href="/">@SiteSettings.SiteName</a>
+        <div class="container site-container site-header-inner">
+            <a class="site-name" href="/">
+                <svg class="brand-mark" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect width="28" height="28" rx="7" fill="#0b5cad"/><path d="M8 14.5l4 4 8-9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>@SiteSettings.SiteName</span>
+            </a>
             <nav aria-label="Main">
+                <a class="site-nav-link" href="/" aria-current="@(isHome ? "page" : null)">Providers</a>
                 <details class="site-nav-menu">
                     <summary class="site-nav-link">Services</summary>
                     <ul class="site-nav-dropdown">
@@ -59,42 +66,65 @@
                 </details>
                 <a class="site-nav-link" href="/developers">API &amp; MCP</a>
                 <a class="site-nav-link" href="/about">About</a>
+                <a class="btn btn-primary btn-sm site-nav-cta" href="mailto:@SiteSettings.ContactEmail?subject=Listing%20inquiry">List your company</a>
             </nav>
         </div>
     </header>
-    <main id="main" class="container site-container" tabindex="-1">
+    <main id="main" class="@mainClass" tabindex="-1">
         @RenderBody()
     </main>
     <footer class="site-footer">
         <div class="container site-container">
-            <nav aria-label="Services" class="mb-1">
-                @for (var i = 0; i < ServicePages.All.Count; i++)
-                {
-                    if (i > 0)
+            <div class="footer-grid">
+                <div class="footer-brand">
+                    <a class="site-name" href="/">
+                        <svg class="brand-mark" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect width="28" height="28" rx="7" fill="#0b5cad"/><path d="M8 14.5l4 4 8-9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <span>@SiteSettings.SiteName</span>
+                    </a>
+                    <p>Independent comparison of Employer of Record providers. No paid placements, no affiliate rankings.</p>
+                </div>
+                <div>
+                    <p class="footer-title">Directory</p>
+                    <nav aria-label="Services">
+                        <ul class="footer-links">
+                            <li><a href="/">All providers</a></li>
+                            @foreach (var service in ServicePages.All)
+                            {
+                                <li><a href="@service.Path">@service.NavName providers</a></li>
+                            }
+                        </ul>
+                    </nav>
+                </div>
+                <div>
+                    <p class="footer-title">Developers</p>
+                    <ul class="footer-links">
+                        <li><a href="/developers">API &amp; MCP</a></li>
+                        <li><a href="/llms.txt">llms.txt</a></li>
+                        <li><a href="/swagger">API reference</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <p class="footer-title">Company</p>
+                    <ul class="footer-links">
+                        <li><a href="/about">About</a></li>
+                        <li><a href="/about#privacy">Privacy</a></li>
+                        <li>Listing inquiries: <a href="mailto:@SiteSettings.ContactEmail">@SiteSettings.ContactEmail</a></li>
+                    </ul>
+                    @if (analyticsId is not null)
                     {
-                        <span aria-hidden="true">·</span>
+                        <span data-consent-settings hidden>
+                            <button type="button" class="link-button" data-consent-open>Cookie settings</button>
+                        </span>
                     }
-                    <a href="@ServicePages.All[i].Path">@ServicePages.All[i].NavName providers</a>
-                }
-            </nav>
-            <p class="mb-1">
-                <a href="/about">About</a>
-                <span aria-hidden="true">·</span>
-                Listing inquiries: <a href="mailto:@SiteSettings.ContactEmail">@SiteSettings.ContactEmail</a>
-                <span aria-hidden="true">·</span>
-                <a href="/developers">API &amp; MCP</a>
-                @if (analyticsId is not null)
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p class="mb-0">&copy; @DateTime.UtcNow.Year @SiteSettings.SiteName</p>
+                @if (meta.DataUpdated is { } updated)
                 {
-                    <span data-consent-settings hidden>
-                        <span aria-hidden="true">·</span>
-                        <button type="button" class="link-button" data-consent-open>Cookie settings</button>
-                    </span>
+                    <p class="mb-0">Data updated <time datetime="@Display.IsoDate(updated)">@Display.Date(updated)</time>.</p>
                 }
-            </p>
-            @if (meta.DataUpdated is { } updated)
-            {
-                <p class="mb-0">Data updated <time datetime="@Display.IsoDate(updated)">@Display.Date(updated)</time>.</p>
-            }
+            </div>
         </div>
     </footer>
     @if (analyticsId is not null)

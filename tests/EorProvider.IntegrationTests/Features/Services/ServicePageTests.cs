@@ -570,7 +570,7 @@ public sealed partial class ServicePageTests : IAsyncLifetime
     [GeneratedRegex("<th scope=\"row\"[^>]*>\\s*<a href=\"([^\"]+)\">[^<]*</a>\\s*</th>\\s*<td class=\"num\">([^<]*)</td>\\s*<td>((?:(?!</td>).)*)</td>", RegexOptions.Singleline)]
     private static partial Regex PriceRows();
 
-    [GeneratedRegex("<a href=\"/providers/corb\">Corb</a>\\s*</th>\\s*<td class=\"num\">([^<]*)</td>")]
+    [GeneratedRegex("<a href=\"/providers/corb\">Corb</a>\\s*</th>\\s*<td class=\"num[^\"]*\"[^>]*>([^<]*)</td>")]
     private static partial Regex ListingPrice();
 
     [GeneratedRegex("<dt>EOR from</dt>\\s*<dd>([^<]*) per employee per month</dd>")]

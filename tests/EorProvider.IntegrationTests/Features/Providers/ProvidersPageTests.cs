@@ -1,10 +1,14 @@
 using System.Net;
+using System.Text.RegularExpressions;
+using EorProvider.Api.Domain;
+using EorProvider.Api.Features.Providers.ListProviders;
+using EorProvider.Api.Infrastructure.Database;
 using EorProvider.Api.Infrastructure.Web;
 
 namespace EorProvider.IntegrationTests.Features.Providers;
 
 /// <summary>The listing page at <c>/</c>. Seed: <see cref="SiteSeed"/>, written before the first request (pages are output-cached).</summary>
-public sealed class ProvidersPageTests : IAsyncLifetime
+public sealed partial class ProvidersPageTests : IAsyncLifetime
 {
     private readonly ApiFactory _factory = new();
 
@@ -15,6 +19,9 @@ public sealed class ProvidersPageTests : IAsyncLifetime
     }
 
     public ValueTask DisposeAsync() => _factory.DisposeAsync();
+
+    private static readonly string[] ColumnLabels =
+        ["Provider", "From (USD/employee/month)", "Countries", "Services", "Founded", "HQ", "Listed on"];
 
     [Fact]
     public async Task Get_EmptyDatabase_Returns200WithNoTable()
@@ -171,11 +178,197 @@ public sealed class ProvidersPageTests : IAsyncLifetime
         response.Headers.Location.ShouldBe(new Uri("/", UriKind.Relative));
     }
 
-    private async Task<string> GetHtmlAsync(string url)
+    // ---- hero search (outside the filter form, submits it through form="filters") ----
+
+    [Fact]
+    public async Task Get_Seeded_SearchInputSubmitsFilterFormFromOutsideIt()
     {
-        var response = await _factory.CreateClient().GetAsync(new Uri(url, UriKind.Relative), TestContext.Current.CancellationToken);
+        var html = await GetHtmlAsync("/");
+
+        var input = SearchInput().Match(html);
+        input.Success.ShouldBeTrue("page has no #f-q input");
+        input.Value.ShouldContain("form=\"filters\"", Case.Sensitive);
+        input.Value.ShouldContain("name=\"q\"", Case.Sensitive);
+        Html.Slice(html, "<form id=\"filters\"", "</form>").ShouldNotContain("id=\"f-q\"");
+    }
+
+    [Fact]
+    public async Task Get_Seeded_HeroSearchButtonSubmitsFilterForm()
+    {
+        var hero = Html.Slice(await GetHtmlAsync("/"), "<section class=\"hero\"", "</section>");
+
+        var button = SubmitButton().Match(hero);
+        button.Success.ShouldBeTrue("hero has no submit button");
+        button.Value.ShouldContain("form=\"filters\"", Case.Sensitive);
+    }
+
+    [Fact]
+    public async Task Get_Query_KeepsSearchTextInHeroInput() =>
+        SearchInput().Match(await GetHtmlAsync("/?q=beta")).Value.ShouldContain("value=\"beta\"", Case.Sensitive);
+
+    // ---- hero quick links and stats card ----
+
+    [Fact]
+    public async Task Get_Seeded_QuickLinksPointToEveryServicePage()
+    {
+        var quickLinks = Html.Slice(await GetHtmlAsync("/"), "<nav class=\"quick-links\" aria-label=\"Browse by service\">", "</nav>");
+
+        Hrefs().Matches(quickLinks).Select(m => m.Groups[1].Value).ShouldBe(ServicePages.All.Select(s => s.Path));
+    }
+
+    [Fact]
+    public async Task Get_Seeded_StatsCardShowsProviderCountryAndPricedCounts()
+    {
+        var stats = StatsCard(await GetHtmlAsync("/"));
+
+        Stat(stats, "providers listed").ShouldBe("4");
+        Stat(stats, "countries with listed providers").ShouldBe("1"); // only Alpha has country rows (US)
+        Html.Text(stats).ShouldContain("3 providers publish a price.", Case.Sensitive);
+    }
+
+    [Fact]
+    public async Task Get_Seeded_StatsCardShowsMedianAndRange()
+    {
+        var stats = StatsCard(await GetHtmlAsync("/"));
+
+        Stat(stats, "median published price").ShouldBe("$599 /employee/month"); // "/employee/month" is a <small> after the amount
+        Stat(stats, "price range").ShouldBe("$399 to $999");
+    }
+
+    [Fact]
+    public async Task Get_Seeded_HeroShowsDataUpdatedTime()
+    {
+        var hero = Html.Slice(await GetHtmlAsync("/"), "<section class=\"hero\"", "</section>");
+
+        hero.ShouldContain("Data updated <time datetime=\"2026-11-20\">20 Nov 2026</time>", Case.Sensitive);
+    }
+
+    [Fact]
+    public async Task Get_NoPublishedPrices_MedianNotPublishedAndNoRange()
+    {
+        await using var unpriced = new ApiFactory();
+        _ = unpriced.Server;
+        await unpriced.SeedAsync(db => db.Providers.Add(new Provider
+        {
+            Name = "Unpriced EOR",
+            Slug = "unpriced-eor",
+            CountriesCovered = 40,
+            Services = [new() { ServiceId = ServiceSeed.Id("employer-of-record") }],
+            UpdatedAt = SiteSeed.AlphaUpdated,
+        }));
+
+        var stats = StatsCard(await GetHtmlAsync(unpriced, "/"));
+
+        Stat(stats, "providers listed").ShouldBe("1");
+        Stat(stats, "median published price").ShouldBe("Not published");
+        stats.ShouldNotContain("price range");
+        Html.Text(stats).ShouldContain("0 providers publish a price.", Case.Sensitive);
+    }
+
+    [Fact]
+    public async Task Get_EmptyDatabase_StatsShowZeroAndNoDataUpdated()
+    {
+        await using var empty = new ApiFactory();
+
+        var html = await GetHtmlAsync(empty, "/");
+
+        Stat(StatsCard(html), "providers listed").ShouldBe("0");
+        StatsCard(html).ShouldNotContain("price range");
+        Html.Slice(html, "<section class=\"hero\"", "</section>").ShouldNotContain("<time");
+    }
+
+    // ---- table, method section, layout ----
+
+    [Fact]
+    public async Task Get_Seeded_EveryCellHasItsColumnLabel()
+    {
+        var tbody = Html.Slice(await GetHtmlAsync("/"), "<tbody", "</tbody>");
+
+        var rows = Rows().Matches(tbody).Select(m => m.Value).ToList();
+        rows.Count.ShouldBe(4);
+        rows.ShouldAllBe(row => Html.CellLabels(row).SequenceEqual(ColumnLabels));
+    }
+
+    [Fact]
+    public async Task Get_Seeded_PriceCellsShowPriceOrNotPublished()
+    {
+        var html = await GetHtmlAsync("/");
+
+        Html.CellTexts(html, "Provider").ShouldBe(["A Alpha EOR", "B Beta EOR", "L Legacy EOR", "T Thin Co"]);
+        Html.CellTexts(html, "From (USD/employee/month)").ShouldBe(["$399", "$599", "$999", "Not published"]);
+    }
+
+    [Fact]
+    public async Task Get_Seeded_RowsHaveMonograms()
+    {
+        var html = await GetHtmlAsync("/");
+
+        html.ShouldContain($"<span class=\"monogram {ProvidersPageModel.MonogramClass("Alpha EOR")}\" aria-hidden=\"true\">A</span>", Case.Sensitive);
+    }
+
+    [Fact]
+    public async Task Get_SortedByPrice_MobileSortMarksOnlyPriceCurrent()
+    {
+        var sortNav = Html.Slice(await GetHtmlAsync("/?sort=-price"), "<nav class=\"sort-nav", "</nav>");
+
+        CurrentSortLinks().Matches(sortNav).Select(m => m.Groups[1].Value).ShouldBe(["Price "]); // text, then the direction arrow span
+        sortNav.ShouldContain("<span class=\"visually-hidden\">(descending)</span>");
+    }
+
+    [Fact]
+    public async Task Get_Seeded_HasMethodSectionLabelledByItsHeading()
+    {
+        var html = await GetHtmlAsync("/");
+
+        html.ShouldContain("<section class=\"method\" aria-labelledby=\"method-title\">", Case.Sensitive);
+        html.ShouldContain("<h2 id=\"method-title\">", Case.Sensitive);
+    }
+
+    [Fact]
+    public async Task Get_Seeded_FaqKeepsTitleAndQuestionHeadings()
+    {
+        var faq = Html.Slice(await GetHtmlAsync("/"), "<section class=\"faq\" aria-labelledby=\"faq-title\">", "</section>");
+
+        faq.ShouldContain("<h2 id=\"faq-title\">", Case.Sensitive);
+        Regex.Count(faq, "<h3>").ShouldBe(3);
+    }
+
+    [Fact]
+    public async Task Get_Seeded_MainIsFullBleed() =>
+        (await GetHtmlAsync("/")).ShouldContain("<main id=\"main\" class=\"site-main\" tabindex=\"-1\">", Case.Sensitive);
+
+    private Task<string> GetHtmlAsync(string url) => GetHtmlAsync(_factory, url);
+
+    private static async Task<string> GetHtmlAsync(ApiFactory factory, string url)
+    {
+        var response = await factory.CreateClient().GetAsync(new Uri(url, UriKind.Relative), TestContext.Current.CancellationToken);
         var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         response.StatusCode.ShouldBe(HttpStatusCode.OK, html);
         return html;
     }
+
+    private static string StatsCard(string html) => Html.Slice(html, "<aside class=\"stats-card\"", "</aside>");
+
+    /// <summary>Text of the <c>dd</c> after the <c>dt</c> with this label in the stats card.</summary>
+    private static string Stat(string stats, string label)
+    {
+        var match = Regex.Match(stats, $"<dt>{Regex.Escape(label)}</dt>\\s*<dd>(.*?)</dd>", RegexOptions.Singleline);
+        match.Success.ShouldBeTrue($"stats card has no '{label}'");
+        return Html.Text(match.Groups[1].Value);
+    }
+
+    [GeneratedRegex("<input[^>]*id=\"f-q\"[^>]*>")]
+    private static partial Regex SearchInput();
+
+    [GeneratedRegex("<button[^>]*type=\"submit\"[^>]*>")]
+    private static partial Regex SubmitButton();
+
+    [GeneratedRegex("<a href=\"([^\"]*)\"")]
+    private static partial Regex Hrefs();
+
+    [GeneratedRegex("<tr[ >].*?</tr>", RegexOptions.Singleline)]
+    private static partial Regex Rows();
+
+    [GeneratedRegex("<a href=\"[^\"]*\" aria-current=\"true\">([^<]*)<")]
+    private static partial Regex CurrentSortLinks();
 }

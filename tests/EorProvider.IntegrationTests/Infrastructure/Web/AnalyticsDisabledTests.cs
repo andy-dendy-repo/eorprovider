@@ -21,6 +21,13 @@ public sealed class AnalyticsDisabledTests
     }
 
     [Theory]
+    [InlineData(null, "/")]
+    [InlineData(null, "/about")]
+    [InlineData("UA-123456-1", "/providers/alpha-eor")]
+    public async Task Get_Page_StillLoadsVersionedNavScript(string? measurementId, string url) =>
+        (await ReadAsync(measurementId, url)).ShouldContain("<script src=\"/js/nav.js?v=", Case.Sensitive);
+
+    [Theory]
     [InlineData(null)]
     [InlineData("UA-123456-1")]
     public async Task About_Get_SaysNoAnalytics(string? measurementId)

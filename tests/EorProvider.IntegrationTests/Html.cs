@@ -26,6 +26,43 @@ public static partial class Html
             .Where(node => node.GetProperty("@type").GetString() == type)
             .ToList();
 
+    /// <summary>
+    /// Text of every table cell (<c>td</c> or row <c>th</c>) with this <c>data-label</c>, in document order:
+    /// HTML-decoded, tags stripped, whitespace collapsed.
+    /// </summary>
+    public static IReadOnlyList<string> CellTexts(string html, string label) =>
+        LabelledCell().Matches(html)
+            .Where(m => System.Net.WebUtility.HtmlDecode(m.Groups["label"].Value) == label)
+            .Select(m => Text(m.Groups["body"].Value))
+            .ToList();
+
+    /// <summary>All <c>data-label</c> values of the cells in one row, in order.</summary>
+    public static IReadOnlyList<string> CellLabels(string rowHtml) =>
+        LabelledCell().Matches(rowHtml).Select(m => System.Net.WebUtility.HtmlDecode(m.Groups["label"].Value)).ToList();
+
+    /// <summary>The slice from the first <paramref name="start"/> to the next <paramref name="end"/> after it (fails when missing).</summary>
+    public static string Slice(string html, string start, string end)
+    {
+        var from = html.IndexOf(start, StringComparison.Ordinal);
+        from.ShouldBeGreaterThan(-1, $"page has no {start}");
+        var to = html.IndexOf(end, from, StringComparison.Ordinal);
+        to.ShouldBeGreaterThan(-1, $"no {end} after {start}");
+        return html[from..(to + end.Length)];
+    }
+
+    /// <summary>HTML-decoded text with tags stripped and whitespace collapsed.</summary>
+    public static string Text(string fragment) =>
+        Whitespace().Replace(System.Net.WebUtility.HtmlDecode(Tag().Replace(fragment, " ")), " ").Trim();
+
+    [GeneratedRegex("<(?<tag>td|th)\\b[^>]*\\bdata-label=\"(?<label>[^\"]*)\"[^>]*>(?<body>(?:(?!</\\k<tag>>).)*)</\\k<tag>>", RegexOptions.Singleline)]
+    private static partial Regex LabelledCell();
+
+    [GeneratedRegex("<[^>]+>")]
+    private static partial Regex Tag();
+
+    [GeneratedRegex("\\s+")]
+    private static partial Regex Whitespace();
+
     [GeneratedRegex("<meta name=\"robots\" content=\"([^\"]*)\"")]
     private static partial Regex MetaRobots();
 
