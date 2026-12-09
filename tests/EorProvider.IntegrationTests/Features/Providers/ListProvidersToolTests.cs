@@ -120,14 +120,14 @@ public sealed class ListProvidersToolTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Search_Item_EnumsAreNamesAndUnpublishedValuesNull()
+    public async Task Search_Item_EnumsAreNamesServicesAreSlugsAndUnpublishedValuesNull()
     {
         var items = Items(Mcp.Structured(await Mcp.CallAsync(_client, Search)));
         var alpha = items.Single(i => Str(i, "slug") == "alpha-eor");
         var thin = items.Single(i => Str(i, "slug") == "thin-co");
 
         Str(alpha, "entityModel").ShouldBe("OwnedEntities");
-        alpha.GetProperty("services").EnumerateArray().Select(s => s.GetString()).ShouldBe(["Eor"]);
+        alpha.GetProperty("services").EnumerateArray().Select(s => s.GetString()).ShouldBe(["eor"]);
         alpha.GetProperty("basePriceUsd").GetInt32().ShouldBe(399);
         thin.GetProperty("basePriceUsd").ValueKind.ShouldBe(JsonValueKind.Null);
     }
@@ -148,7 +148,7 @@ public sealed class ListProvidersToolTests : IAsyncLifetime
     {
         var error = Mcp.Error(await Mcp.CallAsync(_client, Search, Arguments("""{"services":["Payroll"]}""")));
 
-        error.ShouldContain("services: Use one or more of: Eor, ContractorOfRecord, ContractorManagement, GlobalPayroll, Peo, VisaSponsorship.", Case.Sensitive);
+        error.ShouldContain("services: Use one or more of: eor, contractor-of-record, contractor-management, global-payroll, peo, visa-immigration, benefits-administration, background-checks, equipment, relocation, hris, compliance.", Case.Sensitive);
     }
 
     [Fact]

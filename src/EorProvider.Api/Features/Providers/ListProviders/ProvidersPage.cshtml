@@ -40,46 +40,23 @@
                 <div class="field-error" id="e-country">@countryError</div>
             }
         </div>
-        <div>
-            <label class="form-label" for="f-service">Service</label>
-            <select class="form-select" id="f-service" name="service" aria-invalid="@(Model.Error("service") is null ? null : "true")"
-                    aria-describedby="@(Model.Error("service") is null ? null : "e-service")">
-                <option value="">Any service</option>
-                @foreach (var service in ProvidersPageModel.ServiceOptions)
-                {
-                    <option value="@service" selected="@(string.Equals(input.Service?.Trim(), service, StringComparison.OrdinalIgnoreCase))">@Display.ServiceLabel(service)</option>
-                }
-            </select>
+        <fieldset class="filters-services" aria-describedby="@(Model.Error("service") is null ? null : "e-service")">
+            <legend class="form-label">Services</legend>
+            @foreach (var service in Model.ServiceOptions)
+            {
+                <div class="form-check">
+                    <input class="form-check-input" id="f-service-@service.Slug" name="service" type="checkbox" value="@service.Slug"
+                           checked="@Model.IsSelectedService(service.Slug)"
+                           aria-invalid="@(Model.Error("service") is null ? null : "true")"
+                           aria-describedby="@(Model.Error("service") is null ? null : "e-service")">
+                    <label class="form-check-label" for="f-service-@service.Slug">@service.Name</label>
+                </div>
+            }
             @if (Model.Error("service") is { } serviceError)
             {
                 <div class="field-error" id="e-service">@serviceError</div>
             }
-        </div>
-        <div>
-            <label class="form-label" for="f-entity">Entity model</label>
-            <select class="form-select" id="f-entity" name="entityModel" aria-invalid="@(Model.Error("entityModel") is null ? null : "true")"
-                    aria-describedby="@(Model.Error("entityModel") is null ? null : "e-entity")">
-                <option value="">Any model</option>
-                @foreach (var option in ProvidersPageModel.EntityModelOptions)
-                {
-                    <option value="@option" selected="@(string.Equals(input.EntityModel?.Trim(), option, StringComparison.OrdinalIgnoreCase))">@Display.EntityModelLabel(option)</option>
-                }
-            </select>
-            @if (Model.Error("entityModel") is { } entityError)
-            {
-                <div class="field-error" id="e-entity">@entityError</div>
-            }
-        </div>
-        <div>
-            <label class="form-label" for="f-max">Max price (USD/month)</label>
-            <input class="form-control" id="f-max" name="maxPrice" type="number" min="0" step="1" inputmode="numeric" value="@input.MaxPrice"
-                   aria-invalid="@(Model.Error("maxPrice") is null ? null : "true")"
-                   aria-describedby="@(Model.Error("maxPrice") is null ? null : "e-max")">
-            @if (Model.Error("maxPrice") is { } maxError)
-            {
-                <div class="field-error" id="e-max">@maxError</div>
-            }
-        </div>
+        </fieldset>
         <div class="filters-check">
             <div class="form-check">
                 <input class="form-check-input" id="f-has-price" name="hasPrice" type="checkbox" value="true"
@@ -99,7 +76,7 @@
         </div>
     </div>
     @{
-        var shownKeys = new[] { "q", "country", "service", "entityModel", "maxPrice", "hasPrice" };
+        var shownKeys = new[] { "q", "country", "service", "hasPrice" };
         var otherErrors = Model.Errors.Where(e => !shownKeys.Contains(e.Key)).ToList();
     }
     @if (otherErrors.Count > 0)
@@ -127,13 +104,12 @@ else
     {
         <div class="table-wrap">
             <table class="table table-hover align-middle table-providers">
-                <caption class="visually-hidden">EOR providers with published price, countries covered, entity model, services, founding year, headquarters and number of directories listing them</caption>
+                <caption class="visually-hidden">EOR providers with published price, countries covered, services, founding year, headquarters and number of directories listing them</caption>
                 <thead>
                     <tr>
                         <th scope="col" aria-sort="@Model.AriaSort("name")"><a href="@Model.SortUrl("name")">Provider</a></th>
                         <th scope="col" class="num" aria-sort="@Model.AriaSort("price")"><a href="@Model.SortUrl("price")">From <span class="unit">(USD/employee/month)</span></a></th>
                         <th scope="col" class="num" aria-sort="@Model.AriaSort("countries")"><a href="@Model.SortUrl("countries")">Countries</a></th>
-                        <th scope="col">Entity model</th>
                         <th scope="col">Services</th>
                         <th scope="col" class="num" aria-sort="@Model.AriaSort("founded")"><a href="@Model.SortUrl("founded")">Founded</a></th>
                         <th scope="col">HQ</th>
@@ -156,8 +132,7 @@ else
                             </th>
                             <td class="num">@(p.BasePriceUsd is { } price ? Display.Usd(price) : "Not published")</td>
                             <td class="num">@(p.CountriesCovered?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "—")</td>
-                            <td>@(Display.EntityModelLabel(p.EntityModel) ?? "—")</td>
-                            <td>@(p.Services.Count == 0 ? "—" : string.Join(", ", p.Services.Select(Display.ServiceLabel)))</td>
+                            <td>@(p.Services.Count == 0 ? "—" : string.Join(", ", p.Services.Select(Model.ServiceName)))</td>
                             <td class="num">@(p.FoundedYear?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "—")</td>
                             <td>@(p.HeadquartersCountryName ?? p.HeadquartersCountry ?? "—")</td>
                             <td class="num">@p.SourceCount @(p.SourceCount == 1 ? "directory" : "directories")</td>

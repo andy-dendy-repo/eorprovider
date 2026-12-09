@@ -117,7 +117,7 @@ public sealed class McpServerTests : IAsyncLifetime
         }
 
         properties.GetProperty("services").GetProperty("description").GetString().ShouldNotBeNull()
-            .ShouldContain("Eor, ContractorOfRecord, ContractorManagement, GlobalPayroll, Peo, VisaSponsorship", Case.Sensitive);
+            .ShouldContain("eor, contractor-of-record, contractor-management, global-payroll, peo, visa-immigration, benefits-administration, background-checks, equipment, relocation, hris, compliance", Case.Sensitive);
     }
 
     [Fact]

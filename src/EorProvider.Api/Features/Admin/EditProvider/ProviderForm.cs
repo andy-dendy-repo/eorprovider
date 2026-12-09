@@ -42,8 +42,8 @@ public sealed class ProviderForm
     [Display(Name = "Entity model")]
     public EntityModel EntityModel { get; set; }
 
-    /// <summary>Checked services (one value per checkbox); combined into <see cref="ProviderServices"/> flags.</summary>
-    public List<ProviderServices> Services { get; set; } = [];
+    /// <summary>Checked service slugs (one value per checkbox); replace the provider's services on save.</summary>
+    public List<string> Services { get; set; } = [];
 
     [Display(Name = "Owned entities")]
     [Range(0, MaxCountries)]

@@ -1,5 +1,4 @@
 using System.Globalization;
-using EorProvider.Api.Domain;
 using EorProvider.Api.Infrastructure.Database;
 using EorProvider.Api.Infrastructure.Web;
 using Microsoft.AspNetCore.Html;
@@ -19,17 +18,17 @@ public sealed class ProvidersPageModel(AppDbContext db, SiteSettings site) : Pag
     private static readonly string[] QueryKeys =
         ["q", "country", "ownedEntity", "service", "entityModel", "minPrice", "maxPrice", "hasPrice", "minCountries", "sort", "page", "pageSize"];
 
-    public static IReadOnlyList<string> ServiceOptions { get; } = Enum.GetNames<ProviderServices>()
-        .Where(name => name != nameof(ProviderServices.None)).ToArray();
-
-    public static IReadOnlyList<string> EntityModelOptions { get; } = Enum.GetNames<EntityModel>()
-        .Where(name => name != nameof(EntityModel.Unknown)).ToArray();
-
     /// <summary>Raw query values, echoed back into the form.</summary>
     public ListProvidersRequest Input { get; private set; } = new(null, null, null, null, null, null, null, null, null, null, null, null);
 
     /// <summary>Countries listed by at least one provider, for the country <c>&lt;select&gt;</c>.</summary>
     public IReadOnlyList<CountryOption> CountryOptions { get; private set; } = [];
+
+    /// <summary>Services offered by at least one provider (plus any selected one), for the service checkboxes.</summary>
+    public IReadOnlyList<ServiceOption> ServiceOptions { get; private set; } = [];
+
+    /// <summary>Slugs of the services in the current filter (valid values only).</summary>
+    public IReadOnlyList<string> SelectedServices { get; private set; } = [];
 
     /// <summary>
     /// The raw <c>country</c> value when it matches no option (e.g. <c>US,DE</c> from a link), so the form can keep it as an
@@ -63,6 +62,8 @@ public sealed class ProvidersPageModel(AppDbContext db, SiteSettings site) : Pag
 
         Stats = await SiteData.LoadStatsAsync(db, cancellationToken);
         CountryOptions = await ListProvidersHandler.LoadCountryOptionsAsync(db, cancellationToken);
+        SelectedServices = ListProvidersQuery.ParseServices(Input.Service, new());
+        ServiceOptions = await ListProvidersHandler.LoadServiceOptionsAsync(db, SelectedServices.ToList(), cancellationToken);
         var leaders = await db.Providers.AsNoTracking()
             .Where(p => p.CountriesCovered != null)
             .OrderByDescending(p => p.CountriesCovered)
@@ -96,6 +97,11 @@ public sealed class ProvidersPageModel(AppDbContext db, SiteSettings site) : Pag
 
     /// <summary>Whether <paramref name="code"/> is the current country filter value (trimmed, case-insensitive).</summary>
     public bool IsSelectedCountry(string code) => string.Equals(Input.Country?.Trim(), code, StringComparison.OrdinalIgnoreCase);
+
+    public bool IsSelectedService(string slug) => SelectedServices.Contains(slug, StringComparer.Ordinal);
+
+    /// <summary>Name of a service slug from <see cref="ServiceOptions"/>; the slug itself when unknown.</summary>
+    public string ServiceName(string slug) => ServiceOptions.FirstOrDefault(o => o.Slug == slug)?.Name ?? slug;
 
     public string? Error(string key) => Errors.TryGetValue(key, out var messages) ? string.Join(" ", messages) : null;
 

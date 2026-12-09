@@ -107,12 +107,12 @@
 
     <fieldset class="mb-3">
         <legend class="form-label fs-6">Services</legend>
-        @foreach (var service in EditProviderPageModel.ServiceOptions)
+        @foreach (var service in Model.ServiceOptions)
         {
             <div class="form-check form-check-inline">
-                <input class="form-check-input" type="checkbox" id="service-@service" name="Form.Services" value="@service"
-                       checked="@form.Services.Contains(service)">
-                <label class="form-check-label" for="service-@service">@Display.ServiceLabel(service.ToString())</label>
+                <input class="form-check-input" type="checkbox" id="service-@service.Slug" name="Form.Services" value="@service.Slug"
+                       checked="@form.Services.Contains(service.Slug)">
+                <label class="form-check-label" for="service-@service.Slug">@service.Name</label>
             </div>
         }
         <div><span class="text-danger small" asp-validation-for="Form.Services"></span></div>

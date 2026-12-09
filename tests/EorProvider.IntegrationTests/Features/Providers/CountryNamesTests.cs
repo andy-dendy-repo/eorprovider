@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using EorProvider.Api.Domain;
 using EorProvider.Api.Features.Providers.GetProvider;
 using EorProvider.Api.Features.Providers.ListProviders;
+using EorProvider.Api.Infrastructure.Database;
 
 namespace EorProvider.IntegrationTests.Features.Providers;
 
@@ -27,7 +28,7 @@ public sealed partial class CountryNamesTests : IAsyncLifetime
                 BasePriceUsd = 599,
                 CountriesCovered = 4,
                 HeadquartersCountry = "GB",
-                Services = ProviderServices.Eor,
+                Services = [new() { ServiceId = ServiceSeed.Id("eor") }],
                 UpdatedAt = SiteSeed.AlphaUpdated,
                 Countries =
                 [
@@ -47,7 +48,7 @@ public sealed partial class CountryNamesTests : IAsyncLifetime
             {
                 Name = "Delta EOR",
                 Slug = "delta-eor",
-                Services = ProviderServices.Eor,
+                Services = [new() { ServiceId = ServiceSeed.Id("eor") }],
                 UpdatedAt = SiteSeed.AlphaUpdated,
                 Countries = [new ProviderCountry { CountryCode = "FR", Coverage = CountryCoverage.Partner }],
             },
@@ -56,7 +57,7 @@ public sealed partial class CountryNamesTests : IAsyncLifetime
                 Name = "Epsilon EOR",
                 Slug = "epsilon-eor",
                 HeadquartersCountry = "NL",
-                Services = ProviderServices.Eor,
+                Services = [new() { ServiceId = ServiceSeed.Id("eor") }],
                 UpdatedAt = SiteSeed.AlphaUpdated,
             }));
     }

@@ -2090,9 +2090,6 @@ namespace EorProvider.Api.Infrastructure.Database.Migrations
                     b.Property<int?>("OwnedEntities")
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("Services")
-                        .HasColumnType("INTEGER");
-
                     b.Property<string>("Slug")
                         .HasMaxLength(200)
                         .HasColumnType("TEXT");
@@ -2304,6 +2301,21 @@ namespace EorProvider.Api.Infrastructure.Database.Migrations
                     b.ToTable("ProviderRatings");
                 });
 
+            modelBuilder.Entity("EorProvider.Api.Domain.ProviderService", b =>
+                {
+                    b.Property<int>("ProviderId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ServiceId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("ProviderId", "ServiceId");
+
+                    b.HasIndex("ServiceId");
+
+                    b.ToTable("ProviderServices");
+                });
+
             modelBuilder.Entity("EorProvider.Api.Domain.ProviderTerm", b =>
                 {
                     b.Property<int>("Id")
@@ -2345,6 +2357,119 @@ namespace EorProvider.Api.Infrastructure.Database.Migrations
                         .IsUnique();
 
                     b.ToTable("ProviderTerms");
+                });
+
+            modelBuilder.Entity("EorProvider.Api.Domain.Service", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.ToTable("Services");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "Employer of Record",
+                            Slug = "eor",
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "Contractor of record",
+                            Slug = "contractor-of-record",
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Name = "Contractor management",
+                            Slug = "contractor-management",
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Name = "Global payroll",
+                            Slug = "global-payroll",
+                            SortOrder = 4
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Name = "PEO",
+                            Slug = "peo",
+                            SortOrder = 5
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Name = "Visa & immigration",
+                            Slug = "visa-immigration",
+                            SortOrder = 6
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Name = "Benefits administration",
+                            Slug = "benefits-administration",
+                            SortOrder = 7
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Name = "Background checks",
+                            Slug = "background-checks",
+                            SortOrder = 8
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Name = "Equipment & device management",
+                            Slug = "equipment",
+                            SortOrder = 9
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Name = "Relocation",
+                            Slug = "relocation",
+                            SortOrder = 10
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Name = "HRIS",
+                            Slug = "hris",
+                            SortOrder = 11
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Name = "Compliance & misclassification protection",
+                            Slug = "compliance",
+                            SortOrder = 12
+                        });
                 });
 
             modelBuilder.Entity("EorProvider.Api.Domain.Source", b =>
@@ -2569,6 +2694,25 @@ namespace EorProvider.Api.Infrastructure.Database.Migrations
                     b.Navigation("SourceItem");
                 });
 
+            modelBuilder.Entity("EorProvider.Api.Domain.ProviderService", b =>
+                {
+                    b.HasOne("EorProvider.Api.Domain.Provider", "Provider")
+                        .WithMany("Services")
+                        .HasForeignKey("ProviderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EorProvider.Api.Domain.Service", "Service")
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Provider");
+
+                    b.Navigation("Service");
+                });
+
             modelBuilder.Entity("EorProvider.Api.Domain.ProviderTerm", b =>
                 {
                     b.HasOne("EorProvider.Api.Domain.Provider", null)
@@ -2623,6 +2767,8 @@ namespace EorProvider.Api.Infrastructure.Database.Migrations
                     b.Navigation("Prices");
 
                     b.Navigation("Ratings");
+
+                    b.Navigation("Services");
 
                     b.Navigation("Terms");
                 });

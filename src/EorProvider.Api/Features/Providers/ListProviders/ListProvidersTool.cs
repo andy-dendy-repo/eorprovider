@@ -20,8 +20,10 @@ public static class ListProvidersTool
     /// <summary>Default page size for agents (smaller than the JSON API's <see cref="ListProvidersQuery.DefaultPageSize"/>).</summary>
     public const int DefaultPageSize = 20;
 
-    /// <summary>Valid <c>services</c> values: <see cref="Domain.ProviderServices"/> names without <c>None</c>.</summary>
-    public const string ServiceNames = "Eor, ContractorOfRecord, ContractorManagement, GlobalPayroll, Peo, VisaSponsorship";
+    /// <summary>Valid <c>services</c> values: the slugs of <see cref="Infrastructure.Database.ServiceSeed"/>, in display order.</summary>
+    public const string ServiceNames =
+        "eor, contractor-of-record, contractor-management, global-payroll, peo, visa-immigration, benefits-administration, "
+        + "background-checks, equipment, relocation, hris, compliance";
 
     /// <summary>Valid <c>entityModels</c> values: <see cref="Domain.EntityModel"/> names.</summary>
     public const string EntityModelNames = "Unknown, OwnedEntities, Partner, Hybrid, Aggregator";
@@ -50,7 +52,9 @@ public static class ListProvidersTool
         string[]? countries = null,
         [Description("Only with countries: true = every country must be covered through the provider's own entity (not a partner).")]
         bool? ownedEntity = null,
-        [Description("Required services (provider must offer all). Values: " + ServiceNames + ".")] string[]? services = null,
+        [Description("Required services (provider must offer all). Values: " + ServiceNames
+            + ". Old names such as GlobalPayroll are also accepted.")]
+        string[]? services = null,
         [Description("Allowed entity models (any of them). Values: " + EntityModelNames + ".")] string[]? entityModels = null,
         [Description("Minimum base EOR price in USD per employee per month (providers without a published price are excluded).")]
         int? minPrice = null,

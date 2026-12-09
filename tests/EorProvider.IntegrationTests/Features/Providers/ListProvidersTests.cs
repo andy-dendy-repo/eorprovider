@@ -3,14 +3,15 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using EorProvider.Api.Domain;
 using EorProvider.Api.Features.Providers.ListProviders;
+using EorProvider.Api.Infrastructure.Database;
 using Microsoft.AspNetCore.Http;
 
 namespace EorProvider.IntegrationTests.Features.Providers;
 
 /// <summary>
-/// Seed: Alpha (399, 100 countries, 2012, OwnedEntities, Eor+GlobalPayroll, US owned + DE partner, alias "alpha global", 1 source item),
-/// Beta (599, 150, 2019, Partner, Eor+ContractorOfRecord, US partner + DE/GB owned, 3 source items),
-/// Gamma Payroll (no price/countries/founded, Hybrid, GlobalPayroll, GB partner, alias "gamma hr", 0 source items).
+/// Seed: Alpha (399, 100 countries, 2012, OwnedEntities, global-payroll+eor (inserted in that order), US owned + DE partner, alias "alpha global", 1 source item),
+/// Beta (599, 150, 2019, Partner, eor+contractor-of-record, US partner + DE/GB owned, 3 source items),
+/// Gamma Payroll (no price/countries/founded, Hybrid, global-payroll, GB partner, alias "gamma hr", 0 source items).
 /// </summary>
 public sealed class ListProvidersTests : IAsyncLifetime
 {
@@ -31,7 +32,7 @@ public sealed class ListProvidersTests : IAsyncLifetime
                 FoundedYear = 2012,
                 HeadquartersCountry = "US",
                 EntityModel = EntityModel.OwnedEntities,
-                Services = ProviderServices.GlobalPayroll | ProviderServices.Eor,
+                Services = [new() { ServiceId = ServiceSeed.Id("global-payroll") }, new() { ServiceId = ServiceSeed.Id("eor") }],
                 OwnedEntities = 50,
                 UpdatedAt = new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero),
                 Aliases = [new ProviderAlias { Alias = "alpha global" }],
@@ -49,7 +50,7 @@ public sealed class ListProvidersTests : IAsyncLifetime
                 CountriesCovered = 150,
                 FoundedYear = 2019,
                 EntityModel = EntityModel.Partner,
-                Services = ProviderServices.Eor | ProviderServices.ContractorOfRecord,
+                Services = [new() { ServiceId = ServiceSeed.Id("eor") }, new() { ServiceId = ServiceSeed.Id("contractor-of-record") }],
                 Countries =
                 [
                     new ProviderCountry { CountryCode = "US", Coverage = CountryCoverage.Partner },
@@ -61,7 +62,7 @@ public sealed class ListProvidersTests : IAsyncLifetime
             {
                 Name = "Gamma Payroll",
                 EntityModel = EntityModel.Hybrid,
-                Services = ProviderServices.GlobalPayroll,
+                Services = [new() { ServiceId = ServiceSeed.Id("global-payroll") }],
                 Aliases = [new ProviderAlias { Alias = "gamma hr" }],
                 Countries = [new ProviderCountry { CountryCode = "GB", Coverage = CountryCoverage.Partner }],
             };
@@ -109,7 +110,7 @@ public sealed class ListProvidersTests : IAsyncLifetime
         alpha.FoundedYear.ShouldBe(2012);
         alpha.HeadquartersCountry.ShouldBe("US");
         alpha.EntityModel.ShouldBe("OwnedEntities");
-        alpha.Services.ShouldBe(["Eor", "GlobalPayroll"]);
+        alpha.Services.ShouldBe(["eor", "global-payroll"]);
         alpha.OwnedEntities.ShouldBe(50);
         alpha.SourceCount.ShouldBe(1);
         alpha.UpdatedAt.ShouldBe(new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero));
@@ -128,7 +129,7 @@ public sealed class ListProvidersTests : IAsyncLifetime
         root.GetProperty("pageSize").GetInt32().ShouldBe(50);
         var item = root.GetProperty("items").EnumerateArray().ShouldHaveSingleItem();
         item.GetProperty("entityModel").GetString().ShouldBe("Partner");
-        item.GetProperty("services").EnumerateArray().Select(s => s.GetString()).ShouldBe(["Eor", "ContractorOfRecord"]);
+        item.GetProperty("services").EnumerateArray().Select(s => s.GetString()).ShouldBe(["eor", "contractor-of-record"]);
         item.GetProperty("sourceCount").GetInt32().ShouldBe(3);
     }
 
@@ -186,6 +187,17 @@ public sealed class ListProvidersTests : IAsyncLifetime
     [InlineData("service=GlobalPayroll", new[] { "Alpha EOR", "Gamma Payroll" })]
     [InlineData("service=eor,globalpayroll", new[] { "Alpha EOR" })]
     [InlineData("service=Peo", new string[0])]
+    [InlineData("service=global-payroll", new[] { "Alpha EOR", "Gamma Payroll" })]
+    [InlineData("service=eor&service=global-payroll", new[] { "Alpha EOR" })]
+    [InlineData("service=eor&service=contractor-of-record", new[] { "Beta EOR" })]
+    [InlineData("service=EOR&service=Contractor-Of-Record", new[] { "Beta EOR" })]
+    [InlineData("service=eor,ContractorOfRecord", new[] { "Beta EOR" })]
+    [InlineData("service=eor&service=global-payroll,contractor-of-record", new string[0])]
+    [InlineData("service=eor&service=Eor&service=EOR", new[] { "Alpha EOR", "Beta EOR" })]
+    [InlineData("service=GlobalPayroll&service=global-payroll", new[] { "Alpha EOR", "Gamma Payroll" })]
+    [InlineData("service=hris", new string[0])]
+    [InlineData("service=VisaSponsorship", new string[0])]
+    [InlineData("service=", new[] { "Alpha EOR", "Beta EOR", "Gamma Payroll" })]
     [InlineData("entityModel=Partner,hybrid", new[] { "Beta EOR", "Gamma Payroll" })]
     [InlineData("minPrice=400", new[] { "Beta EOR" })]
     [InlineData("maxPrice=500", new[] { "Alpha EOR" })]
@@ -269,6 +281,9 @@ public sealed class ListProvidersTests : IAsyncLifetime
     [InlineData("country=US&ownedEntity=yes", "ownedEntity")]
     [InlineData("service=None", "service")]
     [InlineData("service=1", "service")]
+    [InlineData("service=payroll", "service")]
+    [InlineData("service=eor&service=payroll", "service")]
+    [InlineData("service=eor,payroll", "service")]
     [InlineData("entityModel=1", "entityModel")]
     [InlineData("minPrice=-1", "minPrice")]
     [InlineData("minPrice=500&maxPrice=100", "minPrice")]
@@ -284,6 +299,34 @@ public sealed class ListProvidersTests : IAsyncLifetime
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await ErrorsAsync(response)).Keys.ShouldBe([key]);
+    }
+
+    [Fact]
+    public async Task List_UnknownService_ErrorListsServiceSlugs()
+    {
+        var response = await GetAsync("/api/providers?service=payroll");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await ErrorsAsync(response))["service"].ShouldBe(["Use one or more of: " + string.Join(", ", ServiceSeed.Slugs) + "."]);
+    }
+
+    [Fact]
+    public async Task List_ProviderServices_AreSlugsInSortOrder()
+    {
+        // Alpha's rows were inserted as global-payroll then eor; eor has the lower SortOrder.
+        var alpha = (await GetListAsync("/api/providers?q=alpha")).Items.ShouldHaveSingleItem();
+
+        alpha.Services.ShouldBe(["eor", "global-payroll"]);
+    }
+
+    [Fact]
+    public async Task List_ProviderWithoutServices_ReturnsEmptyServices()
+    {
+        await _factory.SeedAsync(db => db.Providers.Add(new Provider { Name = "Zeta Bare" }));
+
+        var zeta = (await GetListAsync("/api/providers?q=zeta")).Items.ShouldHaveSingleItem();
+
+        zeta.Services.ShouldBeEmpty();
     }
 
     [Fact]

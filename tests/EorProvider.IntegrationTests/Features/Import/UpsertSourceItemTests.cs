@@ -4,6 +4,7 @@ using System.Text;
 using EorProvider.Api.Domain;
 using EorProvider.Api.Features.Import.UpsertSourceItem;
 using EorProvider.Api.Features.Providers.ListProviders;
+using EorProvider.Api.Infrastructure.Database;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 
@@ -225,6 +226,92 @@ public sealed class UpsertSourceItemTests : IAsyncLifetime
         provider.Id.ShouldBe(second.ProviderId!.Value);
         provider.Aliases.Select(a => a.Alias).ShouldBe(["deel"]);
         provider.Prices.Single().AmountMinor.ShouldBe(59900);
+    }
+
+    // ---- services ----
+
+    [Fact]
+    public async Task Put_ServiceSlugsAndLegacyNames_StoresSeededServices()
+    {
+        await PutOkAsync(Item(provider: Provider(services: ["global-payroll", "Eor", "VisaSponsorship", "HRIS", "eor"])));
+
+        (await StoredServicesAsync()).ShouldBe(["eor", "global-payroll", "visa-immigration", "hris"]);
+    }
+
+    [Fact]
+    public async Task Put_LaterPostWithOtherServices_AddsWithoutRemoving()
+    {
+        await PutOkAsync(Item(provider: Provider(services: ["eor", "peo"])));
+
+        await PutOkAsync(Item("eorselect", "https://eorselect.example/deel", Provider(services: ["hris", "peo"])));
+
+        (await StoredServicesAsync()).ShouldBe(["eor", "peo", "hris"]);
+    }
+
+    [Fact]
+    public async Task Put_ChangedPayloadWithFewerServices_KeepsEarlierServices()
+    {
+        await PutOkAsync(Item(provider: Provider(services: ["eor", "peo"])));
+
+        var second = await PutOkAsync(Item(provider: Provider(services: ["eor"])));
+
+        second.Status.ShouldBe("changed");
+        (await StoredServicesAsync()).ShouldBe(["eor", "peo"]);
+    }
+
+    [Fact]
+    public async Task Put_ProviderWithHandEnteredServices_KeepsThemAndAddsNew()
+    {
+        await _factory.SeedAsync(db => db.Providers.Add(new Provider
+        {
+            Name = "Deel",
+            Services = [new() { ServiceId = ServiceSeed.Id("compliance") }, new() { ServiceId = ServiceSeed.Id("eor") }],
+        }));
+
+        await PutOkAsync(Item(provider: Provider(services: ["Eor", "GlobalPayroll"])));
+
+        (await StoredServicesAsync()).ShouldBe(["eor", "global-payroll", "compliance"]);
+    }
+
+    [Fact]
+    public async Task Put_NoServices_KeepsStoredServices()
+    {
+        await PutOkAsync(Item(provider: Provider(services: ["peo"])));
+
+        await PutOkAsync(Item(provider: Provider(services: [])));
+
+        (await StoredServicesAsync()).ShouldBe(["peo"]);
+    }
+
+    [Fact]
+    public async Task Put_LegacyNameThenSameSlug_IsUnchanged()
+    {
+        await PutOkAsync(Item(provider: Provider(services: ["GlobalPayroll"])));
+
+        var repost = await PutOkAsync(Item(provider: Provider(services: ["global-payroll"])));
+
+        repost.Status.ShouldBe("unchanged");
+    }
+
+    [Fact]
+    public async Task Put_UnknownService_Returns400AtItsIndexAndWritesNothing()
+    {
+        var response = await Client().PutAsJsonAsync(
+            ItemsUri, Item(provider: Provider(services: ["eor", "payroll"])), TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await Errors(response)).Keys.ShouldBe(["provider.services[1]"]);
+        (await _factory.QueryAsync(db => db.Providers.CountAsync())).ShouldBe(0);
+        (await _factory.QueryAsync(db => db.ProviderServices.CountAsync())).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Put_UnknownService_ErrorListsSlugs()
+    {
+        var response = await Client().PutAsJsonAsync(
+            ItemsUri, Item(provider: Provider(services: ["payroll"])), TestContext.Current.CancellationToken);
+
+        (await Errors(response))["provider.services[0]"].ShouldHaveSingleItem().ShouldContain("eor, contractor-of-record", Case.Sensitive);
     }
 
     // ---- provider matching ----
@@ -605,6 +692,11 @@ public sealed class UpsertSourceItemTests : IAsyncLifetime
         return client;
     }
 
+    /// <summary>Slugs of the single stored provider's services, in display order.</summary>
+    private Task<List<string>> StoredServicesAsync() =>
+        _factory.QueryAsync(db => db.ProviderServices
+            .OrderBy(ps => ps.Service!.SortOrder).Select(ps => ps.Service!.Slug).ToListAsync());
+
     private async Task<UpsertSourceItemResponse> PutOkAsync(UpsertSourceItemRequest request)
     {
         var response = await Client().PutAsJsonAsync(ItemsUri, request, TestContext.Current.CancellationToken);
@@ -635,8 +727,9 @@ public sealed class UpsertSourceItemTests : IAsyncLifetime
         IReadOnlyList<TermRequest>? terms = null,
         IReadOnlyList<CountryRequest>? countries = null,
         IReadOnlyList<RatingRequest>? ratings = null,
-        int? countriesCovered = null) =>
-        new(name, aliases, null, null, null, null, ["Eor"], countriesCovered, null, prices, terms, countries, ratings);
+        int? countriesCovered = null,
+        IReadOnlyList<string>? services = null) =>
+        new(name, aliases, null, null, null, null, services ?? ["Eor"], countriesCovered, null, prices, terms, countries, ratings);
 
     private static PriceRequest EorPrice(long? usdMinor, DateOnly? verifiedOn = null) =>
         new("Eor", null, null, "Published", usdMinor, "USD", usdMinor, "PerEmployeeMonth", "Monthly", true, null, null, verifiedOn);

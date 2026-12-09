@@ -21,9 +21,6 @@ public sealed partial class EditProviderPageModel(AppDbContext db, IOutputCacheS
     /// <summary>Route value for the create form.</summary>
     public const string NewId = "new";
 
-    public static IReadOnlyList<ProviderServices> ServiceOptions { get; } =
-        Enum.GetValues<ProviderServices>().Where(s => s != ProviderServices.None).ToArray();
-
     public static IReadOnlyList<EntityModel> EntityModelOptions { get; } = Enum.GetValues<EntityModel>();
 
     [BindProperty]
@@ -37,6 +34,9 @@ public sealed partial class EditProviderPageModel(AppDbContext db, IOutputCacheS
 
     /// <summary>Stored slug, for the link to the public page; null on the create form.</summary>
     public string? StoredSlug { get; private set; }
+
+    /// <summary>Service checkboxes: every row of the Services table, in display order.</summary>
+    public IReadOnlyList<ServiceChoice> ServiceOptions { get; private set; } = [];
 
     /// <summary>Options of the headquarters <c>&lt;select&gt;</c>, by name.</summary>
     public IReadOnlyList<CountryChoice> Countries { get; private set; } = [];
@@ -66,7 +66,7 @@ public sealed partial class EditProviderPageModel(AppDbContext db, IOutputCacheS
                         EntityModel = p.EntityModel,
                         OwnedEntities = p.OwnedEntities,
                     },
-                    p.Services,
+                    Services = p.Services.OrderBy(ps => ps.Service!.SortOrder).Select(ps => ps.Service!.Slug).ToList(),
                 })
                 .FirstOrDefaultAsync(cancellationToken);
             if (stored is null)
@@ -75,7 +75,7 @@ public sealed partial class EditProviderPageModel(AppDbContext db, IOutputCacheS
             }
 
             Form = stored.Form;
-            Form.Services = ServiceOptions.Where(s => stored.Services.HasFlag(s)).ToList();
+            Form.Services = stored.Services;
             ProviderId = existingId;
             StoredName = stored.Form.Name;
             StoredSlug = stored.Form.Slug;
@@ -94,7 +94,7 @@ public sealed partial class EditProviderPageModel(AppDbContext db, IOutputCacheS
         Provider? provider = null;
         if (providerId is { } existingId)
         {
-            provider = await db.Providers.FirstOrDefaultAsync(p => p.Id == existingId, cancellationToken);
+            provider = await db.Providers.Include(p => p.Services).FirstOrDefaultAsync(p => p.Id == existingId, cancellationToken);
             if (provider is null)
             {
                 return NotFound();
@@ -126,7 +126,14 @@ public sealed partial class EditProviderPageModel(AppDbContext db, IOutputCacheS
         provider.FoundedYear = Form.FoundedYear;
         provider.HeadquartersCountry = Form.HeadquartersCountry;
         provider.EntityModel = Form.EntityModel;
-        provider.Services = Form.Services.Aggregate(ProviderServices.None, (all, s) => all | s);
+        var serviceSlugs = Form.Services;
+        var serviceIds = await db.Services.Where(s => serviceSlugs.Contains(s.Slug)).Select(s => s.Id).ToListAsync(cancellationToken);
+        provider.Services.RemoveAll(ps => !serviceIds.Contains(ps.ServiceId));
+        foreach (var serviceId in serviceIds.Where(serviceId => !provider.Services.Exists(ps => ps.ServiceId == serviceId)))
+        {
+            provider.Services.Add(new ProviderService { ServiceId = serviceId });
+        }
+
         provider.OwnedEntities = Form.OwnedEntities;
         provider.UpdatedAt = clock.GetUtcNow();
         await db.SaveChangesAsync(cancellationToken);
@@ -159,6 +166,10 @@ public sealed partial class EditProviderPageModel(AppDbContext db, IOutputCacheS
             .OrderBy(c => c.Name)
             .Select(c => new CountryChoice(c.Code, c.Name))
             .ToListAsync(cancellationToken);
+        ServiceOptions = await db.Services.AsNoTracking()
+            .OrderBy(s => s.SortOrder)
+            .Select(s => new ServiceChoice(s.Slug, s.Name))
+            .ToListAsync(cancellationToken);
         ViewData["Title"] = StoredName is null ? "New provider" : $"Edit {StoredName}";
         return Page();
     }
@@ -170,7 +181,7 @@ public sealed partial class EditProviderPageModel(AppDbContext db, IOutputCacheS
         Form.Slug = Form.Slug?.Trim().ToLowerInvariant();
         Form.Website = string.IsNullOrWhiteSpace(Form.Website) ? null : Form.Website.Trim();
         Form.HeadquartersCountry = string.IsNullOrWhiteSpace(Form.HeadquartersCountry) ? null : Form.HeadquartersCountry.Trim().ToUpperInvariant();
-        Form.Services = Form.Services.Distinct().ToList();
+        Form.Services = Form.Services.Select(s => s?.Trim().ToLowerInvariant() ?? string.Empty).Distinct().ToList();
 
         if (!string.IsNullOrEmpty(Form.Slug) && !SlugPattern().IsMatch(Form.Slug))
         {
@@ -193,7 +204,9 @@ public sealed partial class EditProviderPageModel(AppDbContext db, IOutputCacheS
             ModelState.AddModelError("Form.EntityModel", "Choose an entity model from the list.");
         }
 
-        if (Form.Services.Exists(s => s == ProviderServices.None || !Enum.IsDefined(s)))
+        var services = Form.Services;
+        if (services.Count > 0
+            && await db.Services.CountAsync(s => services.Contains(s.Slug), cancellationToken) != services.Count)
         {
             ModelState.AddModelError("Form.Services", "Choose services from the list.");
         }
@@ -231,3 +244,6 @@ public sealed partial class EditProviderPageModel(AppDbContext db, IOutputCacheS
 
 /// <summary>One option of the headquarters country select.</summary>
 public sealed record CountryChoice(string Code, string Name);
+
+/// <summary>One service checkbox: the slug is the posted value.</summary>
+public sealed record ServiceChoice(string Slug, string Name);

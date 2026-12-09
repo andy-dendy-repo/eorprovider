@@ -100,9 +100,23 @@ public static class UpsertSourceItemHandler
             provider.EntityModel = Enum.Parse<EntityModel>(payload.EntityModel);
         }
 
-        foreach (var service in payload.Services ?? [])
+        var serviceSlugs = payload.Services ?? [];
+        if (serviceSlugs.Count > 0)
         {
-            provider.Services |= Enum.Parse<ProviderServices>(service);
+            var serviceIds = await db.Services
+                .Where(s => serviceSlugs.Contains(s.Slug))
+                .Select(s => s.Id)
+                .ToListAsync(cancellationToken);
+            var existingIds = provider.Id == 0
+                ? []
+                : await db.ProviderServices
+                    .Where(ps => ps.ProviderId == provider.Id)
+                    .Select(ps => ps.ServiceId)
+                    .ToListAsync(cancellationToken);
+            foreach (var serviceId in serviceIds.Except(existingIds))
+            {
+                provider.Services.Add(new ProviderService { ServiceId = serviceId }); // merged: never removes a service
+            }
         }
 
         // The latest import's claim wins; without one, step 8 may fill it from the country rows.

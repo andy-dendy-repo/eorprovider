@@ -6,7 +6,7 @@ namespace EorProvider.Api.Features.Providers.GetProvider;
 /// <param name="HeadquartersCountry">ISO 3166-1 alpha-2.</param>
 /// <param name="HeadquartersCountryName">English name of <paramref name="HeadquartersCountry"/>.</param>
 /// <param name="EntityModel">Entity model name, e.g. <c>OwnedEntities</c>.</param>
-/// <param name="Services">Service flag names in declaration order, e.g. <c>["Eor", "GlobalPayroll"]</c>.</param>
+/// <param name="Services">Service slugs in display order, e.g. <c>["eor", "global-payroll"]</c>.</param>
 /// <param name="Aliases">Other (normalized, lower-case) spellings used by sources; excludes the name itself.</param>
 /// <param name="Sources">Directory listings matched to this provider.</param>
 /// <param name="Alternatives">Up to 5 other providers: closest published price, else widest coverage.</param>

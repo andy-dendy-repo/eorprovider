@@ -17,3 +17,5 @@ Cell markup with Razor control flow (`@if` inside `<td>`) renders the text on it
 
 **Why:** found while writing the Razor pages tests on 2026-12-08; each one caused a false failure or would have hidden a gap.
 **How to apply:** any new page, SEO endpoint or arch rule touching views. Related: [[integration-setup-gotchas]]
+
+Repeated query keys (`service=a&service=b`) reach minimal-API `string` parameters and `Request.Query[key].ToString()` joined with commas, so parser unit tests can feed `"a,b"`; still cover the repeated form once through HTTP. Found 2026-12-09 (issue #16).

@@ -1,13 +1,14 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using EorProvider.Api.Domain;
+using EorProvider.Api.Infrastructure.Database;
 using EorProvider.Api.Infrastructure.Web;
 
 namespace EorProvider.IntegrationTests.Features.Providers;
 
 /// <summary>
 /// The provider page at <c>/providers/{slug}</c>. Seed: <see cref="SiteSeed"/>, a provider whose name contains a script tag,
-/// and Gamma (gamma-eor) with an alias, a global price, one price shared by three countries, a single-country price,
+/// and Gamma (gamma-eor) with three services (inserted out of display order), an alias, a global price, one price shared by three countries, a single-country price,
 /// a term, a rating and a directory listing, all with source URLs.
 /// </summary>
 public sealed partial class ProviderPageTests : IAsyncLifetime
@@ -48,7 +49,12 @@ public sealed partial class ProviderPageTests : IAsyncLifetime
                 Website = "https://gamma.example",
                 BasePriceUsd = 499,
                 CountriesCovered = 40,
-                Services = ProviderServices.Eor,
+                Services =
+                [
+                    new() { ServiceId = ServiceSeed.Id("visa-immigration") },
+                    new() { ServiceId = ServiceSeed.Id("eor") },
+                    new() { ServiceId = ServiceSeed.Id("global-payroll") },
+                ],
                 UpdatedAt = SiteSeed.BetaUpdated,
                 Aliases = [new ProviderAlias { Alias = "gamma people" }],
                 Prices =
@@ -296,6 +302,25 @@ public sealed partial class ProviderPageTests : IAsyncLifetime
 
     [GeneratedRegex("<th scope=\"col\"[^>]*>([^<]*)</th>")]
     private static partial Regex HeaderCells();
+
+    [Fact]
+    public async Task Get_ProviderWithServices_ShowsServiceNamesInSortOrder()
+    {
+        var html = WebUtility.HtmlDecode(await GetOkAsync("/providers/gamma-eor"));
+
+        ServicesFact().Match(html).Groups[1].Value.ShouldBe("Employer of Record, Global payroll, Visa & immigration");
+    }
+
+    [Fact]
+    public async Task Get_ProviderWithoutServices_ServicesNotPublished()
+    {
+        var html = await GetOkAsync("/providers/evil");
+
+        ServicesFact().Match(html).Groups[1].Value.ShouldBe("Not published");
+    }
+
+    [GeneratedRegex(@"<dt>Services</dt>\s*<dd>([^<]*)</dd>")]
+    private static partial Regex ServicesFact();
 
     private async Task<string> GetOkAsync(string url)
     {

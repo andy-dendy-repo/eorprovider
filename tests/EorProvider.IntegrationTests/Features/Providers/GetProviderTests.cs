@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using EorProvider.Api.Domain;
 using EorProvider.Api.Features.Providers.GetProvider;
+using EorProvider.Api.Infrastructure.Database;
 
 namespace EorProvider.IntegrationTests.Features.Providers;
 
@@ -50,10 +51,38 @@ public sealed class GetProviderTests : IAsyncLifetime
         details.BasePriceCheckedOn.ShouldBe(new DateOnly(2026, 10, 15));
         details.BasePriceSourceUrl.ShouldBe("https://alpha.example/pricing");
         details.EntityModel.ShouldBe("OwnedEntities");
-        details.Services.ShouldBe(["Eor"]);
+        details.Services.ShouldBe(["eor"]);
         details.Aliases.ShouldBe(["alpha global"]);
         details.Terms.ShouldHaveSingleItem().Kind.ShouldBe("Deposit");
         details.Countries.ShouldHaveSingleItem().ShouldBe(new ProviderCountryDetails("US", "United States", "OwnedEntity"));
+    }
+
+    [Fact]
+    public async Task Get_ProviderWithSeveralServices_ReturnsSlugsInSortOrder()
+    {
+        await _factory.SeedAsync(db => db.Providers.Add(new Provider
+        {
+            Name = "Omega EOR",
+            Slug = "omega-eor",
+            Services =
+            [
+                new() { ServiceId = ServiceSeed.Id("compliance") },
+                new() { ServiceId = ServiceSeed.Id("visa-immigration") },
+                new() { ServiceId = ServiceSeed.Id("eor") },
+            ],
+        }));
+
+        var details = await ReadAsync("/api/providers/omega-eor");
+
+        details.Services.ShouldBe(["eor", "visa-immigration", "compliance"]);
+    }
+
+    [Fact]
+    public async Task Get_ProviderWithoutServices_ReturnsEmptyServices()
+    {
+        await _factory.SeedAsync(db => db.Providers.Add(new Provider { Name = "Bare EOR", Slug = "bare-eor" }));
+
+        (await ReadAsync("/api/providers/bare-eor")).Services.ShouldBeEmpty();
     }
 
     [Fact]

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using EorProvider.Api.Domain;
+using EorProvider.Api.Infrastructure.Database;
 
 namespace EorProvider.Api.Features.Providers.ListProviders;
 
@@ -14,9 +15,6 @@ public static partial class ListProvidersQuery
     public const int MaxCountries = 10;
     public const int DefaultPageSize = 50;
     public const int MaxPageSize = 200;
-
-    private static readonly string[] ServiceNames = Enum.GetNames<ProviderServices>()
-        .Where(name => name != nameof(ProviderServices.None)).ToArray();
 
     private static readonly string[] EntityModelNames = Enum.GetNames<EntityModel>();
 
@@ -86,10 +84,10 @@ public static partial class ListProvidersQuery
                 : providers.Where(p => p.Countries.Any(c => c.CountryCode == code));
         }
 
-        if (filter.Services != ProviderServices.None)
+        foreach (var slug in filter.Services)
         {
-            var services = filter.Services;
-            providers = providers.Where(p => (p.Services & services) == services);
+            var serviceId = ServiceSeed.Id(slug);
+            providers = providers.Where(p => p.Services.Any(ps => ps.ServiceId == serviceId));
         }
 
         if (filter.EntityModels.Count > 0)
@@ -122,13 +120,6 @@ public static partial class ListProvidersQuery
 
         return providers;
     }
-
-    /// <summary>Flag names in enum declaration order, without <see cref="ProviderServices.None"/>.</summary>
-    public static IReadOnlyList<string> ServiceList(ProviderServices services) =>
-        Enum.GetValues<ProviderServices>()
-            .Where(flag => flag != ProviderServices.None && services.HasFlag(flag))
-            .Select(flag => flag.ToString())
-            .ToArray();
 
     private static string? ParseText(string? value, Dictionary<string, string[]> errors)
     {
@@ -174,21 +165,29 @@ public static partial class ListProvidersQuery
         return codes;
     }
 
-    private static ProviderServices ParseServices(string? value, Dictionary<string, string[]> errors)
+    /// <summary>
+    /// Seeded service slugs (or legacy flag names such as <c>GlobalPayroll</c>), case-insensitive, de-duplicated, in input order.
+    /// Repeated <c>service</c> keys arrive here joined with commas.
+    /// </summary>
+    public static List<string> ParseServices(string? value, Dictionary<string, string[]> errors)
     {
-        var services = ProviderServices.None;
+        ArgumentNullException.ThrowIfNull(errors);
+        var slugs = new List<string>();
         foreach (var item in Items(value))
         {
-            if (!TryParseEnum<ProviderServices>(item, out var service) || service == ProviderServices.None)
+            if (ServiceSeed.Resolve(item) is not { } slug)
             {
-                errors["service"] = [$"Use one or more of: {string.Join(", ", ServiceNames)}."];
-                return ProviderServices.None;
+                errors["service"] = [$"Use one or more of: {string.Join(", ", ServiceSeed.Slugs)}."];
+                return [];
             }
 
-            services |= service;
+            if (!slugs.Contains(slug))
+            {
+                slugs.Add(slug);
+            }
         }
 
-        return services;
+        return slugs;
     }
 
     private static List<EntityModel> ParseEntityModels(string? value, Dictionary<string, string[]> errors)

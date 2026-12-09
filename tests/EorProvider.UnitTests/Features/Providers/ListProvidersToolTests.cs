@@ -1,14 +1,14 @@
 using EorProvider.Api.Domain;
 using EorProvider.Api.Features.Providers.ListProviders;
+using EorProvider.Api.Infrastructure.Database;
 
 namespace EorProvider.UnitTests.Features.Providers;
 
 public sealed class ListProvidersToolTests
 {
     [Fact]
-    public void ServiceNames_Always_MatchProviderServicesWithoutNone() =>
-        ListProvidersTool.ServiceNames.Split(", ").ShouldBe(
-            Enum.GetNames<ProviderServices>().Where(name => name != nameof(ProviderServices.None)));
+    public void ServiceNames_Always_MatchSeededServiceSlugs() =>
+        ListProvidersTool.ServiceNames.Split(", ").ShouldBe(ServiceSeed.Slugs);
 
     [Fact]
     public void EntityModelNames_Always_MatchEntityModel() =>
