@@ -106,12 +106,12 @@ jobs:
           if [ -n "$GA_MEASUREMENT_ID" ] && ! [[ "$GA_MEASUREMENT_ID" =~ ^G-[A-Z0-9]{4,20}$ ]]; then
             echo "::error::GA_MEASUREMENT_ID must look like G-XXXXXXXXXX"; exit 1
           fi
-          # Same rule as the app (AdminSettings), which also refuses paths the site uses (providers, not-found).
+          # Same rule as the app (AdminSettings), which also refuses paths the site uses (providers, not-found, developers).
           if [ -n "$ADMIN_PATH" ] && ! [[ "$ADMIN_PATH" =~ ^[A-Za-z0-9_-]{8,64}$ ]]; then
             echo "::error::ADMIN_PATH must be 8-64 characters of letters, digits, '-' or '_' (no slashes)"; exit 1
           fi
-          case "${ADMIN_PATH,,}" in providers|not-found)
-            echo "::error::ADMIN_PATH must not be a path the site already uses (providers, not-found)"; exit 1;;
+          case "${ADMIN_PATH,,}" in providers|not-found|developers)
+            echo "::error::ADMIN_PATH must not be a path the site already uses (providers, not-found, developers)"; exit 1;;
           esac
           content=""
           if [ -n "$IMPORT_API_KEY" ]; then content+="Import__ApiKey=$IMPORT_API_KEY"$'\n'; fi

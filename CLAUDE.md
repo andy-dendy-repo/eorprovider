@@ -39,6 +39,7 @@ dotnet tool restore                                 # dotnet-ef
 - One endpoint per slice file `XxxEndpoint.cs`: a static class with `MapXxx(this IEndpointRouteBuilder)`, registered in `Program.cs`.
 - Queries live in the slice: `AsNoTracking()` + `Select` projection into the response record. Anything user-driven (sort, filters) maps through a whitelist; no raw SQL with user input.
 - Razor pages live in their slice next to the endpoint and share its query/handler: `XxxPage.cshtml` + `XxxPageModel` in `XxxPage.cshtml.cs`. A page with no API is its own slice (`Features/Site/About`); admin pages go in `Features/Admin/<Slice>/`. Shared layout only in `Features/Shared/` and `Features/_ViewImports.cshtml`/`_ViewStart.cshtml`, which must not reference slices.
+- MCP tools (`XxxTool.cs`, `[McpServerToolType]`) live in the slice whose handler they call, like Razor pages; server setup is `Infrastructure/Web/McpSetup.cs`, endpoint `/mcp`.
 - Entities live in `Domain/`, configured in `AppDbContext.OnModelCreating`.
 - Schema changes: edit the entity, then `dotnet ef migrations add <Name> --project src/EorProvider.Api --output-dir Infrastructure/Database/Migrations`. Never hand-edit generated migrations. The app creates/migrates the DB on start (`MigrateDatabaseAsync`).
 - Packages: central versions in `Directory.Packages.props`. Never pick versions from memory; use `dotnet add package`.

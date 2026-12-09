@@ -17,4 +17,6 @@ metadata:
 - Admin pages: relative `@page "x"` gives selector template `Admin/Slice/XxxPage/x` (PageRouteModel has no RouteTemplate property); `AdminSetup` strips that prefix. `[EnableRateLimiting]` on a PageModel does reach endpoint metadata; `MapRazorPages().Finally(...)` also runs for the lazily compiled page endpoints (metadata has `CompiledPageActionDescriptor`).
 - Debug endpoint metadata with a temporary `app.Use` before `UseRateLimiter` printing `ctx.GetEndpoint()?.Metadata` types; revert after.
 - Smoke-testing rate limits: send `-H "CF-Connecting-IP: 1.2.3.4"` to get a fresh partition. Env var names with dots need `env Name.With.Dots=v cmd` in bash.
+- A non-2xx GET/HEAD outside `/api` with an *empty body* is re-executed as the HTML not-found page (keeps the status). Plain endpoints that return e.g. 405 should return a text body.
+- Adding a page or sitemap URL breaks guard tests with hard-coded lists (`ArchTests.RazorPagesTests.SliceViews_AreFoundForEveryPage`, `SeoFilesTests.Sitemap_*` loc lists). Expected; flag them for the test-writer.
 **How to apply:** check before writing Razor pages or page tests. Related: [[gotchas-dotnet-env]]

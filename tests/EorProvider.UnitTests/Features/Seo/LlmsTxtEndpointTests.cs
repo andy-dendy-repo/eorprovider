@@ -34,6 +34,11 @@ public sealed class LlmsTxtEndpointTests
     }
 
     [Fact]
+    public void Build_Always_ListsDevelopersPageWithMcpUrl() =>
+        LlmsTxtEndpoint.Build(Site, NoStats, []).ShouldContain(
+            "- [API and MCP server](https://eorprovider.com/developers): public read-only MCP server at https://eorprovider.com/mcp");
+
+    [Fact]
     public void Build_Provider_LineHasPriceCountriesAndModel() =>
         LlmsTxtEndpoint.Build(Site, Stats, [Deel]).ShouldContain(
             "- [Deel](https://eorprovider.com/providers/deel): EOR from $599/employee/month, 150 countries, entity model: Owned entities\n");

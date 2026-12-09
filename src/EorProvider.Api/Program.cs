@@ -1,9 +1,12 @@
 using EorProvider.Api.Features.Import.UpsertSourceItem;
 using EorProvider.Api.Features.Providers.GetProvider;
 using EorProvider.Api.Features.Providers.ListProviders;
+using EorProvider.Api.Features.Seo.AiCatalog;
 using EorProvider.Api.Features.Seo.LlmsTxt;
 using EorProvider.Api.Features.Seo.Robots;
+using EorProvider.Api.Features.Seo.ServerCard;
 using EorProvider.Api.Features.Seo.Sitemap;
+using EorProvider.Api.Features.Site.Developers;
 using EorProvider.Api.Infrastructure.Database;
 using EorProvider.Api.Infrastructure.OpenApi;
 using EorProvider.Api.Infrastructure.Web;
@@ -17,6 +20,7 @@ builder.Services.AddApiDocs();
 builder.Services.AddSiteWeb(builder.Configuration);
 builder.Services.AddSiteRateLimiting(builder.Configuration);
 builder.Services.AddAdmin(builder.Configuration);
+builder.Services.AddSiteMcp(builder.Configuration);
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto);
 
@@ -28,6 +32,7 @@ app.UseForwardedHeaders();
 app.UseSiteStatusCodePages();
 app.UseSiteStaticFiles();
 app.UseRouting();
+app.UseMcpRequestSizeLimit(); // /mcp bodies capped at 64 KB
 app.UseRateLimiter(); // after UseRouting; only the public API (PublicApiPolicy) and admin login POSTs (AdminLoginPolicy) are limited
 app.UseAuthentication(); // admin cookie (scoped to /{Admin:Path}); public pages see an anonymous user
 app.UseAuthorization(); // only the admin pages require a user
@@ -42,6 +47,10 @@ app.MapUpsertSourceItem();
 app.MapRobots();
 app.MapSitemap();
 app.MapLlmsTxt();
+app.MapSiteMcp(); // POST /mcp: rate limited like the API, never output-cached
+app.MapMcpBrowserRedirect();
+app.MapServerCard();
+app.MapAiCatalog();
 app.MapRazorPages()
     .CacheOutput(SiteCache.PagesPolicy)
     .Finally(AdminSetup.NeverCacheAdminPages); // admin pages (Features/Admin) are never output-cached
