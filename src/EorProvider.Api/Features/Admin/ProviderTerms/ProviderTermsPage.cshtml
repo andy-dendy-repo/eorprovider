@@ -1,0 +1,139 @@
+@page "providers/{id:int}/terms"
+@using EorProvider.Api.Features.Admin.ProviderTerms
+@model ProviderTermsPageModel
+@inject AdminSettings Admin
+@{
+    Layout = "_AdminLayout";
+    var pageUrl = Admin.Url($"providers/{Model.ProviderId}/terms");
+    var editing = Model.Rows.Any(r => r.Kind == Model.Kind);
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="@Admin.Url()">Providers</a></li>
+        <li class="breadcrumb-item"><a href="@Admin.Url($"providers/{Model.ProviderId}")">@Model.ProviderName</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Terms</li>
+    </ol>
+</nav>
+
+<h1 class="h3 mb-3">Terms <span class="text-body-secondary fs-6">(@Model.Rows.Count)</span></h1>
+
+@if (!string.IsNullOrEmpty(Model.Done))
+{
+    <div class="alert alert-success" role="status">@Model.Done. Public pages show the change now.</div>
+}
+
+<p class="text-body-secondary small">
+    Rows saved here are manual: imports never overwrite them. Deleting an imported row only lasts until the next import of its
+    source page.
+</p>
+
+@if (Model.Rows.Count == 0)
+{
+    <p>No terms yet.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Kind</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Text</th>
+                    <th scope="col">Source</th>
+                    <th scope="col">Verified</th>
+                    <th scope="col">Origin</th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    var source = Display.HttpUrl(row.SourceUrl);
+                    <tr>
+                        <td>@row.Kind</td>
+                        <td>@row.Status</td>
+                        <td>@row.Text</td>
+                        <td>
+                            @if (source is not null)
+                            {
+                                <a href="@source" rel="noopener noreferrer" target="_blank">link</a>
+                            }
+                        </td>
+                        <td>@(row.VerifiedOn is { } verified ? Display.Date(verified) : "")</td>
+                        <td>@(row.Manual ? "manual" : "import")</td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-outline-primary btn-sm" href="@pageUrl?edit=@row.Kind">Edit</a>
+                            <form class="d-inline" method="post" action="@pageUrl?handler=Delete" asp-antiforgery="true">
+                                <input type="hidden" name="kind" value="@row.Kind">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<h2 class="h5 mt-4">@(editing ? $"Edit {Model.Kind}" : "Add or replace a term")</h2>
+<form method="post" action="@pageUrl" class="col-lg-8" novalidate>
+    @if (Model.Errors.Count > 0)
+    {
+        <div class="alert alert-danger" role="alert">
+            Nothing was saved.
+            <ul class="mb-0">
+                @foreach (var error in Model.Errors)
+                {
+                    <li>@error</li>
+                }
+            </ul>
+        </div>
+    }
+
+    <div class="row">
+        <div class="col-sm-6 mb-3">
+            <label class="form-label" for="Kind">Kind</label>
+            <select class="form-select" id="Kind" name="Kind" required>
+                <option value="">Choose a kind</option>
+                @foreach (var option in ProviderTermsPageModel.KindOptions)
+                {
+                    <option value="@option" selected="@(option == Model.Kind)">@option</option>
+                }
+            </select>
+        </div>
+        <div class="col-sm-6 mb-3">
+            <label class="form-label" asp-for="Form.Status">Status</label>
+            <select class="form-select" asp-for="Form.Status" required>
+                <option value="">Choose a status</option>
+                @foreach (var option in ProviderTermsPageModel.StatusOptions)
+                {
+                    <option value="@option">@option</option>
+                }
+            </select>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label" asp-for="Form.Text">Text</label>
+        <textarea class="form-control" asp-for="Form.Text" rows="2"></textarea>
+    </div>
+
+    <div class="row">
+        <div class="col-sm-8 mb-3">
+            <label class="form-label" asp-for="Form.SourceUrl">Source URL</label>
+            <input class="form-control" asp-for="Form.SourceUrl" type="url" placeholder="https://">
+        </div>
+        <div class="col-sm-4 mb-3">
+            <label class="form-label" asp-for="Form.VerifiedOn">Verified on</label>
+            <input class="form-control" asp-for="Form.VerifiedOn" type="date">
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Save term</button>
+    @if (editing)
+    {
+        <a class="btn btn-link" href="@pageUrl">Cancel</a>
+    }
+</form>

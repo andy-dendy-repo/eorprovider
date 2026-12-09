@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.RegularExpressions;
 using EorProvider.Api.Domain;
 using EorProvider.Api.Infrastructure.Database;
 using EorProvider.Api.Infrastructure.Web;
@@ -11,11 +10,12 @@ using Microsoft.EntityFrameworkCore;
 namespace EorProvider.Api.Features.Admin.EditProvider;
 
 /// <summary>
-/// <c>/{Admin:Path}/providers/new</c> creates a provider, <c>/{Admin:Path}/providers/{id}</c> edits its core fields (child facts
-/// stay as they are). Invalid input answers 400 with the form and its errors. A save sets <c>UpdatedAt</c>, evicts the public
-/// pages from the output cache and redirects to the admin list (<c>?saved={slug}</c>).
+/// <c>/{Admin:Path}/providers/new</c> creates a provider, <c>/{Admin:Path}/providers/{id}</c> edits its core fields (facts have
+/// their own pages, linked with their counts; visibility has a Hide/Show button). Validation and save are
+/// <see cref="SaveProviderHandler"/>, shared with the admin API. Invalid input answers 400 with the form and its errors. A save
+/// redirects to the admin list (<c>?saved={slug}</c>).
 /// </summary>
-public sealed partial class EditProviderPageModel(AppDbContext db, IOutputCacheStore outputCache, TimeProvider clock, AdminSettings admin)
+public sealed class EditProviderPageModel(AppDbContext db, IOutputCacheStore outputCache, TimeProvider clock, AdminSettings admin)
     : PageModel
 {
     /// <summary>Route value for the create form.</summary>
@@ -35,6 +35,12 @@ public sealed partial class EditProviderPageModel(AppDbContext db, IOutputCacheS
     /// <summary>Stored slug, for the link to the public page; null on the create form.</summary>
     public string? StoredSlug { get; private set; }
 
+    /// <summary>Whether the stored provider is shown on the public site; true on the create form.</summary>
+    public bool IsVisible { get; private set; } = true;
+
+    /// <summary>How many facts and aliases the stored provider has, for the links to their pages; null on the create form.</summary>
+    public FactCounts? Facts { get; private set; }
+
     /// <summary>Service checkboxes: every row of the Services table, in display order.</summary>
     public IReadOnlyList<ServiceChoice> ServiceOptions { get; private set; } = [];
 
@@ -50,7 +56,7 @@ public sealed partial class EditProviderPageModel(AppDbContext db, IOutputCacheS
 
         if (providerId is { } existingId)
         {
-            var stored = await db.Providers.AsNoTracking()
+            var stored = await AdminProviders.All(db).AsNoTracking()
                 .Where(p => p.Id == existingId)
                 .Select(p => new
                 {
@@ -67,6 +73,7 @@ public sealed partial class EditProviderPageModel(AppDbContext db, IOutputCacheS
                         OwnedEntities = p.OwnedEntities,
                     },
                     Services = p.Services.OrderBy(ps => ps.Service!.SortOrder).Select(ps => ps.Service!.Slug).ToList(),
+                    p.IsVisible,
                 })
                 .FirstOrDefaultAsync(cancellationToken);
             if (stored is null)
@@ -79,6 +86,7 @@ public sealed partial class EditProviderPageModel(AppDbContext db, IOutputCacheS
             ProviderId = existingId;
             StoredName = stored.Form.Name;
             StoredSlug = stored.Form.Slug;
+            IsVisible = stored.IsVisible;
         }
 
         return await FormPageAsync(cancellationToken);
@@ -94,7 +102,7 @@ public sealed partial class EditProviderPageModel(AppDbContext db, IOutputCacheS
         Provider? provider = null;
         if (providerId is { } existingId)
         {
-            provider = await db.Providers.Include(p => p.Services).FirstOrDefaultAsync(p => p.Id == existingId, cancellationToken);
+            provider = await SaveProviderHandler.LoadAsync(db, existingId, cancellationToken);
             if (provider is null)
             {
                 return NotFound();
@@ -103,43 +111,29 @@ public sealed partial class EditProviderPageModel(AppDbContext db, IOutputCacheS
             ProviderId = existingId;
             StoredName = provider.Name;
             StoredSlug = provider.Slug;
+            IsVisible = provider.IsVisible;
         }
 
-        await ValidateAsync(providerId, cancellationToken);
+        var errors = await SaveProviderHandler.ValidateAsync(db, providerId, Form, clock.GetUtcNow(), cancellationToken);
+        foreach (var (field, messages) in errors)
+        {
+            // Binding already ran the attribute checks; add only what it did not report.
+            var key = "Form." + field;
+            var reported = ModelState.TryGetValue(key, out var entry) ? entry.Errors.Select(e => e.ErrorMessage).ToList() : [];
+            foreach (var message in messages.Where(m => !reported.Contains(m)))
+            {
+                ModelState.AddModelError(key, message);
+            }
+        }
+
         if (!ModelState.IsValid)
         {
             Response.StatusCode = StatusCodes.Status400BadRequest;
             return await FormPageAsync(cancellationToken);
         }
 
-        if (provider is null)
-        {
-            provider = new Provider { Name = Form.Name! };
-            db.Providers.Add(provider);
-        }
-
-        provider.Name = Form.Name!;
-        provider.Slug = Form.Slug!;
-        provider.Website = Form.Website;
-        provider.BasePriceUsd = Form.BasePriceUsd;
-        provider.CountriesCovered = Form.CountriesCovered;
-        provider.FoundedYear = Form.FoundedYear;
-        provider.HeadquartersCountry = Form.HeadquartersCountry;
-        provider.EntityModel = Form.EntityModel;
-        var serviceSlugs = Form.Services;
-        var serviceIds = await db.Services.Where(s => serviceSlugs.Contains(s.Slug)).Select(s => s.Id).ToListAsync(cancellationToken);
-        provider.Services.RemoveAll(ps => !serviceIds.Contains(ps.ServiceId));
-        foreach (var serviceId in serviceIds.Where(serviceId => !provider.Services.Exists(ps => ps.ServiceId == serviceId)))
-        {
-            provider.Services.Add(new ProviderService { ServiceId = serviceId });
-        }
-
-        provider.OwnedEntities = Form.OwnedEntities;
-        provider.UpdatedAt = clock.GetUtcNow();
-        await db.SaveChangesAsync(cancellationToken);
-        await outputCache.EvictByTagAsync(SiteCache.ProvidersTag, cancellationToken); // public pages show the change now
-
-        return LocalRedirect(admin.Url() + "?saved=" + Uri.EscapeDataString(provider.Slug));
+        provider = await SaveProviderHandler.SaveAsync(db, outputCache, provider, Form, clock.GetUtcNow(), cancellationToken);
+        return LocalRedirect(admin.Url() + "?saved=" + Uri.EscapeDataString(provider.Slug!));
     }
 
     /// <summary><c>new</c> → null; a positive int → that id; anything else is not a valid id.</summary>
@@ -162,6 +156,14 @@ public sealed partial class EditProviderPageModel(AppDbContext db, IOutputCacheS
 
     private async Task<PageResult> FormPageAsync(CancellationToken cancellationToken)
     {
+        if (ProviderId is { } id)
+        {
+            Facts = await AdminProviders.All(db).AsNoTracking()
+                .Where(p => p.Id == id)
+                .Select(p => new FactCounts(p.Countries.Count, p.Terms.Count, p.Ratings.Count, p.Prices.Count, p.Aliases.Count))
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+
         Countries = await db.Countries.AsNoTracking()
             .OrderBy(c => c.Name)
             .Select(c => new CountryChoice(c.Code, c.Name))
@@ -173,74 +175,10 @@ public sealed partial class EditProviderPageModel(AppDbContext db, IOutputCacheS
         ViewData["Title"] = StoredName is null ? "New provider" : $"Edit {StoredName}";
         return Page();
     }
-
-    /// <summary>Normalizes <see cref="Form"/> in place and adds model errors (on top of the attribute checks done by binding).</summary>
-    private async Task ValidateAsync(int? providerId, CancellationToken cancellationToken)
-    {
-        Form.Name = Form.Name?.Trim();
-        Form.Slug = Form.Slug?.Trim().ToLowerInvariant();
-        Form.Website = string.IsNullOrWhiteSpace(Form.Website) ? null : Form.Website.Trim();
-        Form.HeadquartersCountry = string.IsNullOrWhiteSpace(Form.HeadquartersCountry) ? null : Form.HeadquartersCountry.Trim().ToUpperInvariant();
-        Form.Services = Form.Services.Select(s => s?.Trim().ToLowerInvariant() ?? string.Empty).Distinct().ToList();
-
-        if (!string.IsNullOrEmpty(Form.Slug) && !SlugPattern().IsMatch(Form.Slug))
-        {
-            ModelState.AddModelError("Form.Slug", "Use lowercase letters and digits separated by single hyphens, e.g. acme-global.");
-        }
-
-        if (Form.Website is not null && Display.HttpUrl(Form.Website) is null)
-        {
-            ModelState.AddModelError("Form.Website", "Enter an absolute http:// or https:// URL.");
-        }
-
-        var maxYear = clock.GetUtcNow().Year + 1;
-        if (Form.FoundedYear is < 1800 || Form.FoundedYear > maxYear)
-        {
-            ModelState.AddModelError("Form.FoundedYear", $"Enter a year between 1800 and {maxYear}.");
-        }
-
-        if (!Enum.IsDefined(Form.EntityModel))
-        {
-            ModelState.AddModelError("Form.EntityModel", "Choose an entity model from the list.");
-        }
-
-        var services = Form.Services;
-        if (services.Count > 0
-            && await db.Services.CountAsync(s => services.Contains(s.Slug), cancellationToken) != services.Count)
-        {
-            ModelState.AddModelError("Form.Services", "Choose services from the list.");
-        }
-
-        var country = Form.HeadquartersCountry;
-        if (country is not null && !await db.Countries.AnyAsync(c => c.Code == country, cancellationToken))
-        {
-            ModelState.AddModelError("Form.HeadquartersCountry", "Choose a country from the list.");
-        }
-
-        var name = Form.Name;
-        if (!string.IsNullOrEmpty(name))
-        {
-            var lowerName = name.ToLowerInvariant();
-#pragma warning disable CA1304, CA1311, CA1862 // ToLower() is translated to SQLite lower(); culture does not apply.
-            var taken = await db.Providers.AnyAsync(p => p.Id != providerId && p.Name.ToLower() == lowerName, cancellationToken);
-#pragma warning restore CA1304, CA1311, CA1862
-            if (taken)
-            {
-                ModelState.AddModelError("Form.Name", "Another provider already has this name.");
-            }
-        }
-
-        var slug = Form.Slug;
-        if (!string.IsNullOrEmpty(slug) && await db.Providers.AnyAsync(p => p.Id != providerId && p.Slug == slug, cancellationToken))
-        {
-            ModelState.AddModelError("Form.Slug", "Another provider already uses this slug.");
-        }
-    }
-
-    /// <summary>Same format as the public route <c>/providers/{slug}</c>.</summary>
-    [GeneratedRegex("^[a-z0-9]+(-[a-z0-9]+)*$", RegexOptions.CultureInvariant)]
-    private static partial Regex SlugPattern();
 }
+
+/// <summary>Number of each kind of fact of a provider, shown on the links to the fact pages.</summary>
+public sealed record FactCounts(int Countries, int Terms, int Ratings, int Prices, int Aliases);
 
 /// <summary>One option of the headquarters country select.</summary>
 public sealed record CountryChoice(string Code, string Name);

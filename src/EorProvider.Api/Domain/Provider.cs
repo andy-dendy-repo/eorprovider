@@ -19,6 +19,11 @@ public sealed class Provider
     public EntityModel EntityModel { get; set; }
     public int? OwnedEntities { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
+    /// <summary>
+    /// False hides the provider from every public page, API, MCP tool and SEO file (a global query filter); admin pages, the
+    /// admin API and the import still see it. New providers are visible; imports never change the flag.
+    /// </summary>
+    public bool IsVisible { get; set; } = true;
 
     public List<ProviderAlias> Aliases { get; set; } = [];
     public List<ProviderPrice> Prices { get; set; } = [];

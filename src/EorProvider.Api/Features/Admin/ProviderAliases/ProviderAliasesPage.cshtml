@@ -1,0 +1,68 @@
+@page "providers/{id:int}/aliases"
+@model EorProvider.Api.Features.Admin.ProviderAliases.ProviderAliasesPageModel
+@inject AdminSettings Admin
+@{
+    Layout = "_AdminLayout";
+    var pageUrl = Admin.Url($"providers/{Model.ProviderId}/aliases");
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="@Admin.Url()">Providers</a></li>
+        <li class="breadcrumb-item"><a href="@Admin.Url($"providers/{Model.ProviderId}")">@Model.ProviderName</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Aliases</li>
+    </ol>
+</nav>
+
+<h1 class="h3 mb-3">Aliases <span class="text-body-secondary fs-6">(@Model.Rows.Count)</span></h1>
+
+@if (!string.IsNullOrEmpty(Model.Done))
+{
+    <div class="alert alert-success" role="status">@Model.Done.</div>
+}
+
+<p class="text-body-secondary small">
+    Imports match providers by alias (lower-case, whitespace collapsed). An alias belongs to one provider. Imports add the names
+    they see again, so deleting an imported alias only lasts until the next import that uses it.
+</p>
+
+@if (Model.Rows.Count == 0)
+{
+    <p>No aliases yet.</p>
+}
+else
+{
+    <ul class="list-group col-lg-6 mb-3">
+        @foreach (var row in Model.Rows)
+        {
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+                <span>@row.Alias</span>
+                <form method="post" action="@pageUrl?handler=Delete" asp-antiforgery="true">
+                    <input type="hidden" name="aliasId" value="@row.Id">
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                </form>
+            </li>
+        }
+    </ul>
+}
+
+<h2 class="h5 mt-4">Add an alias</h2>
+<form method="post" action="@pageUrl" class="col-lg-6" novalidate>
+    @if (Model.Errors.Count > 0)
+    {
+        <div class="alert alert-danger" role="alert">
+            Nothing was saved.
+            <ul class="mb-0">
+                @foreach (var error in Model.Errors)
+                {
+                    <li>@error</li>
+                }
+            </ul>
+        </div>
+    }
+    <div class="input-group">
+        <label class="visually-hidden" asp-for="Form.Alias">Alias</label>
+        <input class="form-control" asp-for="Form.Alias" required placeholder="e.g. acme global inc">
+        <button type="submit" class="btn btn-primary">Add alias</button>
+    </div>
+</form>

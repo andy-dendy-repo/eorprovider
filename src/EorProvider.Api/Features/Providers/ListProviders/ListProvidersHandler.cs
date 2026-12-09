@@ -44,7 +44,8 @@ public static class ListProvidersHandler
     {
         ArgumentNullException.ThrowIfNull(db);
         var options = await db.Countries.AsNoTracking()
-            .Where(c => db.ProviderCountries.Any(pc => pc.CountryCode == c.Code))
+            // Through Providers, so the visibility filter applies (a hidden provider's countries are not options).
+            .Where(c => db.Providers.Any(p => p.Countries.Any(pc => pc.CountryCode == c.Code)))
             .Select(c => new CountryOption(c.Code, c.Name))
             .ToListAsync(cancellationToken);
         return options.OrderBy(o => o.Name, StringComparer.InvariantCulture).ToList();
@@ -60,7 +61,7 @@ public static class ListProvidersHandler
         ArgumentNullException.ThrowIfNull(db);
         ArgumentNullException.ThrowIfNull(include);
         return await db.Services.AsNoTracking()
-            .Where(s => db.ProviderServices.Any(ps => ps.ServiceId == s.Id) || include.Contains(s.Slug))
+            .Where(s => db.Providers.Any(p => p.Services.Any(ps => ps.ServiceId == s.Id)) || include.Contains(s.Slug)) // visible providers only
             .OrderBy(s => s.SortOrder)
             .Select(s => new ServiceOption(s.Slug, s.Name))
             .ToListAsync(cancellationToken);

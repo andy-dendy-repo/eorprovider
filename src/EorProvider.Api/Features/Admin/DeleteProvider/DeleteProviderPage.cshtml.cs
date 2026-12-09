@@ -8,9 +8,8 @@ using Microsoft.EntityFrameworkCore;
 namespace EorProvider.Api.Features.Admin.DeleteProvider;
 
 /// <summary>
-/// <c>/{Admin:Path}/providers/{id}/delete</c>: GET shows what will be removed, POST deletes the provider permanently. Its facts
-/// and aliases cascade; source items are unlinked (FK set null), so a later import of the same page can recreate it. Evicts the
-/// public pages from the output cache and redirects to the admin list (<c>?deleted={name}</c>).
+/// <c>/{Admin:Path}/providers/{id}/delete</c>: GET shows what will be removed, POST deletes the provider permanently with
+/// <see cref="DeleteProviderHandler"/> (shared with the API) and redirects to the admin list (<c>?deleted={name}</c>).
 /// </summary>
 public sealed class DeleteProviderPageModel(AppDbContext db, IOutputCacheStore outputCache, AdminSettings admin) : PageModel
 {
@@ -18,7 +17,7 @@ public sealed class DeleteProviderPageModel(AppDbContext db, IOutputCacheStore o
 
     public async Task<IActionResult> OnGetAsync(int id, CancellationToken cancellationToken)
     {
-        var provider = await db.Providers.AsNoTracking()
+        var provider = await AdminProviders.All(db).AsNoTracking()
             .Where(p => p.Id == id)
             .Select(p => new DeleteSummary(
                 p.Id,
@@ -43,15 +42,11 @@ public sealed class DeleteProviderPageModel(AppDbContext db, IOutputCacheStore o
 
     public async Task<IActionResult> OnPostAsync(int id, CancellationToken cancellationToken)
     {
-        var name = await db.Providers.AsNoTracking().Where(p => p.Id == id).Select(p => p.Name).FirstOrDefaultAsync(cancellationToken);
+        var name = await DeleteProviderHandler.HandleAsync(db, outputCache, id, cancellationToken);
         if (name is null)
         {
             return NotFound();
         }
-
-        // One DELETE; the database cascades facts and aliases and sets SourceItems.ProviderId to null.
-        await db.Providers.Where(p => p.Id == id).ExecuteDeleteAsync(cancellationToken);
-        await outputCache.EvictByTagAsync(SiteCache.ProvidersTag, cancellationToken); // public pages drop it now
 
         return LocalRedirect(admin.Url() + "?deleted=" + Uri.EscapeDataString(name));
     }

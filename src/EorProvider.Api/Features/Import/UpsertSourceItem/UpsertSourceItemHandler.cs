@@ -203,7 +203,9 @@ public static class UpsertSourceItemHandler
     private static async Task<Provider?> MatchProviderAsync(
         AppDbContext db, int? itemProviderId, string normalizedName, List<string> aliases, CancellationToken cancellationToken)
     {
-        if (itemProviderId is { } id && await db.Providers.FindAsync([id], cancellationToken) is { } existing)
+        // IgnoreQueryFilters (not FindAsync, which applies them): hidden providers still match, so imports never duplicate them.
+        if (itemProviderId is { } id
+            && await db.Providers.IgnoreQueryFilters().FirstOrDefaultAsync(p => p.Id == id, cancellationToken) is { } existing)
         {
             return existing;
         }
@@ -215,12 +217,12 @@ public static class UpsertSourceItemHandler
         var match = matches.Find(a => a.Alias == normalizedName) ?? matches.FirstOrDefault();
         if (match is not null)
         {
-            return await db.Providers.FindAsync([match.ProviderId], cancellationToken);
+            return await db.Providers.IgnoreQueryFilters().FirstOrDefaultAsync(p => p.Id == match.ProviderId, cancellationToken);
         }
 
         // Providers entered before imports existed have no aliases.
 #pragma warning disable CA1304, CA1311, CA1862 // ToLower() is translated to SQLite lower(); culture does not apply.
-        return await db.Providers
+        return await db.Providers.IgnoreQueryFilters()
             .Where(p => aliases.Contains(p.Name.ToLower()))
             .OrderBy(p => p.Id)
             .FirstOrDefaultAsync(cancellationToken);
@@ -237,7 +239,7 @@ public static class UpsertSourceItemHandler
 
         slug = slug[..Math.Min(slug.Length, FieldLengths.Slug - 10)].TrimEnd('-');
         var prefix = slug + "-";
-        var taken = await db.Providers
+        var taken = await db.Providers.IgnoreQueryFilters()
             .Where(p => p.Slug == slug || (p.Slug != null && p.Slug.StartsWith(prefix)))
             .Select(p => p.Slug!)
             .ToListAsync(cancellationToken);

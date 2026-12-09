@@ -1,0 +1,137 @@
+@page "providers/{id:int}/ratings"
+@using System.Globalization
+@using EorProvider.Api.Features.Admin.ProviderRatings
+@model ProviderRatingsPageModel
+@inject AdminSettings Admin
+@{
+    Layout = "_AdminLayout";
+    var pageUrl = Admin.Url($"providers/{Model.ProviderId}/ratings");
+    var editing = Model.Rows.Any(r => r.Platform == Model.Platform);
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="@Admin.Url()">Providers</a></li>
+        <li class="breadcrumb-item"><a href="@Admin.Url($"providers/{Model.ProviderId}")">@Model.ProviderName</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Ratings</li>
+    </ol>
+</nav>
+
+<h1 class="h3 mb-3">Ratings <span class="text-body-secondary fs-6">(@Model.Rows.Count)</span></h1>
+
+@if (!string.IsNullOrEmpty(Model.Done))
+{
+    <div class="alert alert-success" role="status">@Model.Done. Public pages show the change now.</div>
+}
+
+<p class="text-body-secondary small">
+    Rows saved here are manual: imports never overwrite them. Deleting an imported row only lasts until the next import of its
+    source page.
+</p>
+
+@if (Model.Rows.Count == 0)
+{
+    <p>No ratings yet.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Platform</th>
+                    <th scope="col" class="text-end">Score</th>
+                    <th scope="col" class="text-end">Reviews</th>
+                    <th scope="col">Source</th>
+                    <th scope="col">Verified</th>
+                    <th scope="col">Origin</th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    var source = Display.HttpUrl(row.SourceUrl);
+                    <tr>
+                        <td>@row.Platform</td>
+                        <td class="text-end">@row.Score.ToString(CultureInfo.InvariantCulture) / @row.Scale.ToString(CultureInfo.InvariantCulture)</td>
+                        <td class="text-end">@row.ReviewCount.ToString("N0", CultureInfo.InvariantCulture)</td>
+                        <td>
+                            @if (source is not null)
+                            {
+                                <a href="@source" rel="noopener noreferrer" target="_blank">link</a>
+                            }
+                        </td>
+                        <td>@(row.VerifiedOn is { } verified ? Display.Date(verified) : "")</td>
+                        <td>@(row.Manual ? "manual" : "import")</td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-outline-primary btn-sm" href="@pageUrl?edit=@row.Platform">Edit</a>
+                            <form class="d-inline" method="post" action="@pageUrl?handler=Delete" asp-antiforgery="true">
+                                <input type="hidden" name="platform" value="@row.Platform">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<h2 class="h5 mt-4">@(editing ? $"Edit {Model.Platform}" : "Add or replace a rating")</h2>
+<form method="post" action="@pageUrl" class="col-lg-8" novalidate>
+    @if (Model.Errors.Count > 0)
+    {
+        <div class="alert alert-danger" role="alert">
+            Nothing was saved.
+            <ul class="mb-0">
+                @foreach (var error in Model.Errors)
+                {
+                    <li>@error</li>
+                }
+            </ul>
+        </div>
+    }
+
+    <div class="row">
+        <div class="col-sm-3 mb-3">
+            <label class="form-label" for="Platform">Platform</label>
+            <select class="form-select" id="Platform" name="Platform" required>
+                <option value="">Choose</option>
+                @foreach (var option in ProviderRatingsPageModel.PlatformOptions)
+                {
+                    <option value="@option" selected="@(option == Model.Platform)">@option</option>
+                }
+            </select>
+        </div>
+        <div class="col-sm-3 mb-3">
+            <label class="form-label" asp-for="Form.Score">Score</label>
+            <input class="form-control" asp-for="Form.Score" type="number" step="0.01" min="0" required>
+        </div>
+        <div class="col-sm-3 mb-3">
+            <label class="form-label" asp-for="Form.Scale">Scale</label>
+            <input class="form-control" asp-for="Form.Scale" type="number" step="0.01" min="0" placeholder="5">
+        </div>
+        <div class="col-sm-3 mb-3">
+            <label class="form-label" asp-for="Form.ReviewCount">Reviews</label>
+            <input class="form-control" asp-for="Form.ReviewCount" type="number" min="0" placeholder="0">
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-sm-8 mb-3">
+            <label class="form-label" asp-for="Form.SourceUrl">Source URL</label>
+            <input class="form-control" asp-for="Form.SourceUrl" type="url" placeholder="https://">
+        </div>
+        <div class="col-sm-4 mb-3">
+            <label class="form-label" asp-for="Form.VerifiedOn">Verified on</label>
+            <input class="form-control" asp-for="Form.VerifiedOn" type="date">
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Save rating</button>
+    @if (editing)
+    {
+        <a class="btn btn-link" href="@pageUrl">Cancel</a>
+    }
+</form>

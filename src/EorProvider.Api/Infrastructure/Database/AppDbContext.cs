@@ -1,10 +1,17 @@
 using EorProvider.Api.Domain;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace EorProvider.Api.Infrastructure.Database;
 
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
+    /// <summary>
+    /// Name of the global query filter that hides providers with <see cref="Provider.IsVisible"/> false. Public queries get it
+    /// automatically; admin pages, the admin API and the import opt out with <c>IgnoreQueryFilters()</c>.
+    /// </summary>
+    public const string VisibleFilter = "Visible";
+
     public DbSet<Country> Countries => Set<Country>();
     public DbSet<Service> Services => Set<Service>();
     public DbSet<Provider> Providers => Set<Provider>();
@@ -17,6 +24,15 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Source> Sources => Set<Source>();
     public DbSet<SourceItem> SourceItems => Set<SourceItem>();
     public DbSet<SourceItemVersion> SourceItemVersions => Set<SourceItemVersion>();
+
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(optionsBuilder);
+        // Intended: facts, aliases and service links of a hidden provider drop out together with it (the filter is only on
+        // Provider). Public queries that start from a child table go through Providers so the filter applies.
+        optionsBuilder.ConfigureWarnings(warnings =>
+            warnings.Ignore(CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning));
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -62,6 +78,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
                 .OnDelete(DeleteBehavior.Restrict);
             provider.HasIndex(p => p.Slug).IsUnique(); // SQLite allows many NULLs (pre-import rows)
             provider.HasIndex(p => p.Name).IsUnique();
+            // Existing rows stay visible; the sentinel makes EF send false explicitly (true is left to the column default).
+            provider.Property(p => p.IsVisible).HasDefaultValue(true).HasSentinel(true);
+            provider.HasQueryFilter(VisibleFilter, p => p.IsVisible);
             provider.HasMany(p => p.Aliases).WithOne().HasForeignKey(a => a.ProviderId).OnDelete(DeleteBehavior.Cascade);
             provider.HasMany(p => p.Prices).WithOne().HasForeignKey(f => f.ProviderId).OnDelete(DeleteBehavior.Cascade);
             provider.HasMany(p => p.Terms).WithOne().HasForeignKey(f => f.ProviderId).OnDelete(DeleteBehavior.Cascade);

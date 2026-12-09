@@ -1,0 +1,21 @@
+@page "swagger"
+@model EorProvider.Api.Features.Admin.ApiDocs.AdminApiDocsPageModel
+@inject AdminSettings Admin
+@{
+    Layout = "_AdminLayout";
+}
+
+<h1 class="h3 mb-3">Admin API</h1>
+<p class="text-body-secondary">
+    Every request needs header <code>X-Import-Key</code> (the access key): click <strong>Authorize</strong> before
+    <strong>Try it out</strong>. Prefer hiding a provider to deleting it; deleting an imported fact lasts only until the next import.
+</p>
+
+<link rel="stylesheet" href="/swagger/swagger-ui.css">
+<div id="swagger-ui"></div>
+<script src="/swagger/swagger-ui-bundle.js"></script>
+<script>
+    window.addEventListener("load", function () {
+        SwaggerUIBundle({ url: "@Admin.Url("openapi.json")", dom_id: "#swagger-ui", deepLinking: true });
+    });
+</script>

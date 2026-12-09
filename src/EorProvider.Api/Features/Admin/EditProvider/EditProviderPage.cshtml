@@ -18,7 +18,20 @@
     <h1 class="h3 mb-0">@ViewData["Title"]</h1>
     @if (Model.ProviderId is { } providerId)
     {
-        <div class="d-flex gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            @if (Model.IsVisible)
+            {
+                <span class="badge text-bg-success">Visible</span>
+            }
+            else
+            {
+                <span class="badge text-bg-secondary">Hidden</span>
+            }
+            <form method="post" action="@Admin.Url($"providers/{providerId}/visibility")" asp-antiforgery="true">
+                <input type="hidden" name="isVisible" value="@(Model.IsVisible ? "false" : "true")">
+                <input type="hidden" name="returnUrl" value="@Admin.Url($"providers/{providerId}")">
+                <button type="submit" class="btn btn-outline-secondary btn-sm">@(Model.IsVisible ? "Hide" : "Show")</button>
+            </form>
             @if (Model.StoredSlug is not null)
             {
                 <a class="btn btn-outline-secondary btn-sm" href="/providers/@Model.StoredSlug">Public page</a>
@@ -27,6 +40,21 @@
         </div>
     }
 </div>
+
+@if (Model.ProviderId is { } factsId && Model.Facts is { } facts)
+{
+    <nav class="nav nav-pills flex-wrap gap-1 mb-3" aria-label="Facts">
+        <a class="nav-link border" href="@Admin.Url($"providers/{factsId}/countries")">Countries (@facts.Countries)</a>
+        <a class="nav-link border" href="@Admin.Url($"providers/{factsId}/prices")">Prices (@facts.Prices)</a>
+        <a class="nav-link border" href="@Admin.Url($"providers/{factsId}/terms")">Terms (@facts.Terms)</a>
+        <a class="nav-link border" href="@Admin.Url($"providers/{factsId}/ratings")">Ratings (@facts.Ratings)</a>
+        <a class="nav-link border" href="@Admin.Url($"providers/{factsId}/aliases")">Aliases (@facts.Aliases)</a>
+    </nav>
+    @if (!Model.IsVisible)
+    {
+        <div class="alert alert-secondary" role="status">Hidden: no public page, API, MCP or SEO file shows this provider.</div>
+    }
+}
 
 <form method="post" class="col-lg-8" novalidate>
     @if (!ViewData.ModelState.IsValid)

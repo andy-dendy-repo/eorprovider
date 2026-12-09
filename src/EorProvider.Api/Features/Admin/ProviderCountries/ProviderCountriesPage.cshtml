@@ -1,0 +1,138 @@
+@page "providers/{id:int}/countries"
+@using EorProvider.Api.Features.Admin.ProviderCountries
+@model ProviderCountriesPageModel
+@inject AdminSettings Admin
+@{
+    Layout = "_AdminLayout";
+    var pageUrl = Admin.Url($"providers/{Model.ProviderId}/countries");
+    var editing = Model.Rows.Any(r => r.CountryCode == Model.Code);
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="@Admin.Url()">Providers</a></li>
+        <li class="breadcrumb-item"><a href="@Admin.Url($"providers/{Model.ProviderId}")">@Model.ProviderName</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Countries</li>
+    </ol>
+</nav>
+
+<h1 class="h3 mb-3">Countries <span class="text-body-secondary fs-6">(@Model.Rows.Count)</span></h1>
+
+@if (!string.IsNullOrEmpty(Model.Done))
+{
+    <div class="alert alert-success" role="status">@Model.Done. Public pages show the change now.</div>
+}
+
+<p class="text-body-secondary small">
+    Rows saved here are manual: imports never overwrite them. Deleting an imported row only lasts until the next import of its
+    source page. The provider's "countries covered" number is not recomputed.
+</p>
+
+@if (Model.Rows.Count == 0)
+{
+    <p>No countries yet.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Country</th>
+                    <th scope="col">Coverage</th>
+                    <th scope="col">Legal entity</th>
+                    <th scope="col">Source</th>
+                    <th scope="col">Verified</th>
+                    <th scope="col">Origin</th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    var source = Display.HttpUrl(row.SourceUrl);
+                    <tr>
+                        <td>@row.CountryName (@row.CountryCode)</td>
+                        <td>@row.Coverage</td>
+                        <td>@row.LegalEntityName</td>
+                        <td>
+                            @if (source is not null)
+                            {
+                                <a href="@source" rel="noopener noreferrer" target="_blank">link</a>
+                            }
+                        </td>
+                        <td>@(row.VerifiedOn is { } verified ? Display.Date(verified) : "")</td>
+                        <td>@(row.Manual ? "manual" : "import")</td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-outline-primary btn-sm" href="@pageUrl?edit=@row.CountryCode">Edit</a>
+                            <form class="d-inline" method="post" action="@pageUrl?handler=Delete" asp-antiforgery="true">
+                                <input type="hidden" name="code" value="@row.CountryCode">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<h2 class="h5 mt-4">@(editing ? $"Edit {Model.Code}" : "Add or replace a country")</h2>
+<form method="post" action="@pageUrl" class="col-lg-8" novalidate>
+    @if (Model.Errors.Count > 0)
+    {
+        <div class="alert alert-danger" role="alert">
+            Nothing was saved.
+            <ul class="mb-0">
+                @foreach (var error in Model.Errors)
+                {
+                    <li>@error</li>
+                }
+            </ul>
+        </div>
+    }
+
+    <div class="row">
+        <div class="col-sm-6 mb-3">
+            <label class="form-label" for="Code">Country</label>
+            <select class="form-select" id="Code" name="Code" required>
+                <option value="">Choose a country</option>
+                @foreach (var country in Model.Countries)
+                {
+                    <option value="@country.Code" selected="@(country.Code == Model.Code)">@country.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-sm-6 mb-3">
+            <label class="form-label" asp-for="Form.Coverage">Coverage</label>
+            <select class="form-select" asp-for="Form.Coverage">
+                @foreach (var option in ProviderCountriesPageModel.CoverageOptions)
+                {
+                    <option value="@option">@option</option>
+                }
+            </select>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label" asp-for="Form.LegalEntityName">Legal entity name</label>
+        <input class="form-control" asp-for="Form.LegalEntityName">
+    </div>
+
+    <div class="row">
+        <div class="col-sm-8 mb-3">
+            <label class="form-label" asp-for="Form.SourceUrl">Source URL</label>
+            <input class="form-control" asp-for="Form.SourceUrl" type="url" placeholder="https://">
+        </div>
+        <div class="col-sm-4 mb-3">
+            <label class="form-label" asp-for="Form.VerifiedOn">Verified on</label>
+            <input class="form-control" asp-for="Form.VerifiedOn" type="date">
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Save country</button>
+    @if (editing)
+    {
+        <a class="btn btn-link" href="@pageUrl">Cancel</a>
+    }
+</form>

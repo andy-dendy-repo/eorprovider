@@ -48,6 +48,7 @@ else
                     <th scope="col" class="text-end">EOR from</th>
                     <th scope="col" class="text-end">Countries</th>
                     <th scope="col">Updated</th>
+                    <th scope="col">Status</th>
                     <th scope="col"><span class="visually-hidden">Actions</span></th>
                 </tr>
             </thead>
@@ -72,7 +73,18 @@ else
                         <td class="text-end">@(row.BasePriceUsd is { } price ? Display.Usd(price) : "")</td>
                         <td class="text-end">@row.CountriesCovered?.ToString(CultureInfo.InvariantCulture)</td>
                         <td>@Display.Date(Display.UtcDate(row.UpdatedAt))</td>
+                        <td>
+                            @if (!row.IsVisible)
+                            {
+                                <span class="badge text-bg-secondary">Hidden</span>
+                            }
+                        </td>
                         <td class="text-end text-nowrap">
+                            <form class="d-inline" method="post" action="@Admin.Url($"providers/{row.Id}/visibility")" asp-antiforgery="true">
+                                <input type="hidden" name="isVisible" value="@(row.IsVisible ? "false" : "true")">
+                                <input type="hidden" name="returnUrl" value="@Model.CurrentUrl">
+                                <button type="submit" class="btn btn-outline-secondary btn-sm">@(row.IsVisible ? "Hide" : "Show")</button>
+                            </form>
                             <a class="btn btn-outline-primary btn-sm" href="@Admin.Url($"providers/{row.Id}")">Edit</a>
                             <a class="btn btn-outline-danger btn-sm" href="@Admin.Url($"providers/{row.Id}/delete")">Delete</a>
                         </td>

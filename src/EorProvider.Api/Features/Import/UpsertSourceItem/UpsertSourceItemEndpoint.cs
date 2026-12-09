@@ -1,50 +1,25 @@
-using System.Text.Json;
 using EorProvider.Api.Infrastructure.Database;
-using EorProvider.Api.Infrastructure.OpenApi;
 using EorProvider.Api.Infrastructure.Web;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.OpenApi;
 
 namespace EorProvider.Api.Features.Import.UpsertSourceItem;
 
 /// <summary>
 /// PUT /api/import/items: upsert one imported source item and its provider payload.
-/// Needs header <c>X-Import-Key</c> equal to config <c>Import:ApiKey</c>; without a configured key the endpoint is 404.
+/// Needs header <c>X-Import-Key</c> equal to config <c>Import:ApiKey</c>; without a configured key the endpoint is 404
+/// (<see cref="AdminApi.RequireAccessKey{TBuilder}"/>).
 /// </summary>
 public static class UpsertSourceItemEndpoint
 {
-    private const string KeyHeader = OpenApiSetup.ImportKeyHeader;
-
     public static IEndpointRouteBuilder MapUpsertSourceItem(this IEndpointRouteBuilder app)
     {
         app.MapPut("/api/import/items", HandleAsync)
-            .AddEndpointFilter(RequireImportKeyAsync)
+            .RequireAccessKey() // X-Import-Key; described in the admin OpenAPI document, not the public one
             .WithName("UpsertSourceItem")
-            .Produces(StatusCodes.Status401Unauthorized)
-            .Produces(StatusCodes.Status404NotFound)
-            .AddOpenApiOperationTransformer(async (operation, context, cancellationToken) =>
-            {
-                // Docs only. Not .Accepts<T>(): that makes routing answer 415 before the key filter runs.
-                operation.RequestBody = new OpenApiRequestBody
-                {
-                    Required = true,
-                    Content = new Dictionary<string, OpenApiMediaType>
-                    {
-                        ["application/json"] = new()
-                        {
-                            Schema = await context.GetOrCreateSchemaAsync(typeof(UpsertSourceItemRequest), cancellationToken: cancellationToken),
-                        },
-                    },
-                };
-                operation.Security ??= [];
-                operation.Security.Add(new OpenApiSecurityRequirement
-                {
-                    [new OpenApiSecuritySchemeReference(OpenApiSetup.ImportKeySchemeId, context.Document)] = [],
-                });
-            });
+            .WithJsonBody<UpsertSourceItemRequest>();
         return app;
     }
 
@@ -55,19 +30,10 @@ public static class UpsertSourceItemEndpoint
         [FromServices] IOutputCacheStore outputCache,
         CancellationToken cancellationToken)
     {
-        if (!httpRequest.HasJsonContentType())
+        var (body, problem) = await AdminApi.ReadJsonAsync<UpsertSourceItemRequest>(httpRequest, cancellationToken);
+        if (problem is not null)
         {
-            return Invalid("body", "Send application/json.");
-        }
-
-        UpsertSourceItemRequest? body;
-        try
-        {
-            body = await httpRequest.ReadFromJsonAsync<UpsertSourceItemRequest>(cancellationToken);
-        }
-        catch (JsonException exception)
-        {
-            return Invalid(exception.Path is { Length: > 2 } path ? path[2..] : "body", "Invalid JSON for this field.");
+            return problem;
         }
 
         var countryRows = await db.Countries.AsNoTracking()
@@ -89,24 +55,4 @@ public static class UpsertSourceItemEndpoint
 
         return TypedResults.Ok(response);
     }
-
-    private static async ValueTask<object?> RequireImportKeyAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
-    {
-        var expected = AccessKey.Configured(context.HttpContext.RequestServices.GetRequiredService<IConfiguration>());
-        if (expected is null)
-        {
-            return TypedResults.NotFound(); // closed until a key is configured
-        }
-
-        var provided = context.HttpContext.Request.Headers[KeyHeader].ToString();
-        if (provided.Length == 0 || !AccessKey.Matches(expected, provided))
-        {
-            return TypedResults.Unauthorized();
-        }
-
-        return await next(context);
-    }
-
-    private static ValidationProblem Invalid(string field, string message) =>
-        TypedResults.ValidationProblem(new Dictionary<string, string[]> { [field] = [message] });
 }
