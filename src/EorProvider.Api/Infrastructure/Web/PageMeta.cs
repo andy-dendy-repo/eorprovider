@@ -13,6 +13,12 @@ public sealed record PageMeta(string Title, string Description, string? Canonica
     public const string IndexRobots = "index, follow, max-snippet:-1, max-image-preview:large";
     public const string NoIndexRobots = "noindex, follow";
 
+    /// <summary>
+    /// <c>ViewData</c> key: when <c>true</c>, the layout renders <c>&lt;main&gt;</c> without a container so the page can lay out
+    /// full-width bands with its own containers (the home page).
+    /// </summary>
+    public const string FullBleedKey = "FullBleed";
+
     private const string TitleSuffix = " | " + SiteSettings.SiteName;
 
     public string Robots { get; init; } = IndexRobots;

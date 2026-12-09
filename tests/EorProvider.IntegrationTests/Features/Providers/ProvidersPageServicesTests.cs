@@ -208,13 +208,18 @@ public sealed partial class ProvidersPageServicesTests : IAsyncLifetime
     {
         var html = await GetHtmlAsync("/");
 
-        Row(html, "alpha-eor").ShouldContain("<td>Employer of Record, Global payroll</td>", Case.Sensitive);
-        Row(html, "beta-eor").ShouldContain("<td>Employer of Record, PEO</td>", Case.Sensitive);
+        Chips(Row(html, "alpha-eor")).ShouldBe(["Employer of Record", "Global payroll"]);
+        Chips(Row(html, "beta-eor")).ShouldBe(["Employer of Record", "PEO"]);
     }
 
     [Fact]
-    public async Task Get_ProviderWithoutServices_ServicesCellIsDash() =>
-        Row(await GetHtmlAsync("/"), "gamma-payroll").ShouldContain("<td>—</td>", Case.Sensitive);
+    public async Task Get_ProviderWithoutServices_ServicesCellIsDash()
+    {
+        var row = Row(await GetHtmlAsync("/"), "gamma-payroll");
+
+        Html.CellTexts(row, "Services").ShouldBe(["—"]);
+        Chips(row).ShouldBeEmpty();
+    }
 
     // ---- helpers ----
 
@@ -225,6 +230,14 @@ public sealed partial class ProvidersPageServicesTests : IAsyncLifetime
         return input.Value.Contains("checked=\"checked\"", StringComparison.Ordinal);
     }
 
+    /// <summary>Service chip texts in the Services cell of one row.</summary>
+    private static List<string> Chips(string row)
+    {
+        var cell = ServicesCell().Match(row);
+        cell.Success.ShouldBeTrue("row has no Services cell");
+        return Chip().Matches(cell.Groups[1].Value).Select(m => m.Groups[1].Value).ToList();
+    }
+
     private static string Table(string html) =>
         html[html.IndexOf("<table", StringComparison.Ordinal)..html.IndexOf("</table>", StringComparison.Ordinal)];
 
@@ -233,7 +246,7 @@ public sealed partial class ProvidersPageServicesTests : IAsyncLifetime
         var table = Table(html);
         var link = table.IndexOf($"/providers/{slug}\"", StringComparison.Ordinal);
         link.ShouldBeGreaterThan(-1, $"no row for {slug}");
-        var start = table.LastIndexOf("<tr>", link, StringComparison.Ordinal);
+        var start = table.LastIndexOf("<tr", link, StringComparison.Ordinal);
         var end = table.IndexOf("</tr>", link, StringComparison.Ordinal);
         return System.Net.WebUtility.HtmlDecode(table[start..end]);
     }
@@ -248,6 +261,12 @@ public sealed partial class ProvidersPageServicesTests : IAsyncLifetime
 
     [GeneratedRegex("<input[^>]*id=\"f-service-([a-z-]+)\"")]
     private static partial Regex ServiceCheckboxIds();
+
+    [GeneratedRegex("<td data-label=\"Services\"[^>]*>(.*?)</td>", RegexOptions.Singleline)]
+    private static partial Regex ServicesCell();
+
+    [GeneratedRegex("<span class=\"chip\">([^<]*)</span>")]
+    private static partial Regex Chip();
 
     [GeneratedRegex("<th scope=\"col\"[^>]*>(.*?)</th>", RegexOptions.Singleline)]
     private static partial Regex HeaderCells();

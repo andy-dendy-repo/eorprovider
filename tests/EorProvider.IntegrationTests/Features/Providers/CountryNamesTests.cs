@@ -183,10 +183,11 @@ public sealed partial class CountryNamesTests : IAsyncLifetime
     [Fact]
     public async Task ListingPage_Headquarters_ShowsName()
     {
-        var html = WebUtility.HtmlDecode(await GetHtmlAsync("/"));
+        var hq = Html.CellTexts(await GetHtmlAsync("/"), "HQ");
 
-        html.ShouldContain("<td>United Kingdom</td>", Case.Sensitive);
-        html.ShouldContain("<td>Netherlands</td>", Case.Sensitive);
+        hq.ShouldContain("United Kingdom");
+        hq.ShouldContain("Netherlands");
+        hq.ShouldContain("—"); // Delta has no headquarters
     }
 
     // ---- helpers ----

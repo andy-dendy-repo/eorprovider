@@ -43,6 +43,9 @@ public sealed class ProvidersPageModel(AppDbContext db, SiteSettings site) : Pag
     /// <summary>Null when the input is invalid.</summary>
     public ProviderListResponse? Result { get; private set; }
 
+    /// <summary>Number of monogram tints in site.css (<c>.mono-0</c> to <c>.mono-5</c>).</summary>
+    private const int MonogramTints = 6;
+
     public SiteStats Stats { get; private set; } = new(0, 0, null, null, null, null);
 
     public string Lead { get; private set; } = string.Empty;
@@ -84,6 +87,7 @@ public sealed class ProvidersPageModel(AppDbContext db, SiteSettings site) : Pag
             Result = await ListProvidersHandler.HandleAsync(db, filter, cancellationToken);
         }
 
+        ViewData[PageMeta.FullBleedKey] = true;
         Lead = ListingCopy.Lead(Stats);
         Faq = ListingCopy.Faq(Stats, leaders);
         ViewData[PageMeta.ViewDataKey] = new PageMeta(ListingCopy.Title(Stats.ProviderCount), ListingCopy.Description(Stats), "/")
@@ -141,6 +145,37 @@ public sealed class ProvidersPageModel(AppDbContext db, SiteSettings site) : Pag
         }
 
         return pages;
+    }
+
+    /// <summary>First letter or digit of <paramref name="name"/>, uppercased (invariant); <c>#</c> when there is none.</summary>
+    public static string Monogram(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        foreach (var c in name)
+        {
+            if (char.IsLetterOrDigit(c))
+            {
+                return char.ToUpperInvariant(c).ToString();
+            }
+        }
+
+        return "#";
+    }
+
+    /// <summary>
+    /// Tint class for a monogram, stable across processes (sum of the UTF-16 code units mod the tint count;
+    /// <see cref="string.GetHashCode()"/> is randomized per process).
+    /// </summary>
+    public static string MonogramClass(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        var sum = 0;
+        foreach (var c in name)
+        {
+            sum = (sum + c) % MonogramTints;
+        }
+
+        return "mono-" + sum.ToString(CultureInfo.InvariantCulture);
     }
 
     /// <summary>The coverage answer with provider names linked; the text is identical to <see cref="ListingCopy.CoverageAnswer"/>.</summary>
