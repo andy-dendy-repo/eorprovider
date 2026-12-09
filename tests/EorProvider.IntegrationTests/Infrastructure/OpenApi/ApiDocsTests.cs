@@ -15,53 +15,47 @@ public sealed class ApiDocsTests(ApiFactory factory) : IClassFixture<ApiFactory>
         response.Content.Headers.ContentType?.MediaType.ShouldBe("application/json");
     }
 
-    [Theory]
-    [InlineData("/api/providers")]
-    [InlineData("/api/import/items")]
-    public async Task OpenApiDocument_Paths_ContainEndpoint(string path)
+    [Fact]
+    public async Task OpenApiDocument_Paths_AreOnlyThePublicApi()
     {
         using var document = await GetDocumentAsync();
 
-        document.RootElement.GetProperty("paths").TryGetProperty(path, out _).ShouldBeTrue();
+        document.RootElement.GetProperty("paths").EnumerateObject().Select(p => p.Name)
+            .ShouldBe(["/api/providers", "/api/providers/{slug}"], ignoreOrder: true);
     }
 
     [Fact]
-    public async Task OpenApiDocument_SecuritySchemes_DescribeImportKeyHeader()
+    public async Task OpenApiDocument_Paths_HaveOnlyGetOperations()
     {
         using var document = await GetDocumentAsync();
 
-        var scheme = document.RootElement.GetProperty("components").GetProperty("securitySchemes").GetProperty("ImportKey");
-        scheme.GetProperty("type").GetString().ShouldBe("apiKey");
-        scheme.GetProperty("in").GetString().ShouldBe("header");
-        scheme.GetProperty("name").GetString().ShouldBe("X-Import-Key");
-    }
-
-    [Fact]
-    public async Task OpenApiDocument_ImportOperation_RequiresImportKey()
-    {
-        using var document = await GetDocumentAsync();
-
-        var security = ImportOperation(document).GetProperty("security");
-        security.EnumerateArray().Any(requirement => requirement.TryGetProperty("ImportKey", out _)).ShouldBeTrue();
-    }
-
-    [Fact]
-    public async Task OpenApiDocument_ImportOperation_HasJsonRequestBody()
-    {
-        using var document = await GetDocumentAsync();
-
-        ImportOperation(document).GetProperty("requestBody").GetProperty("content")
-            .TryGetProperty("application/json", out _).ShouldBeTrue();
+        document.RootElement.GetProperty("paths").EnumerateObject()
+            .SelectMany(path => path.Value.EnumerateObject().Select(operation => operation.Name))
+            .Where(name => name != "parameters")
+            .ShouldAllBe(name => name == "get");
     }
 
     [Theory]
-    [InlineData("401")]
-    [InlineData("404")]
-    public async Task OpenApiDocument_ImportOperation_DocumentsResponse(string status)
+    [InlineData("/api/import")]
+    [InlineData("/api/admin")]
+    [InlineData("X-Import-Key")]
+    [InlineData("ImportKey")]
+    public async Task OpenApiDocument_Text_NeverMentionsImportOrAdmin(string text)
+    {
+        var json = await factory.CreateClient().GetStringAsync(
+            new Uri("/openapi/v1.json", UriKind.Relative), TestContext.Current.CancellationToken);
+
+        json.ShouldNotContain(text);
+    }
+
+    [Fact]
+    public async Task OpenApiDocument_HasNoSecuritySchemes()
     {
         using var document = await GetDocumentAsync();
 
-        ImportOperation(document).GetProperty("responses").TryGetProperty(status, out _).ShouldBeTrue();
+        var hasSchemes = document.RootElement.TryGetProperty("components", out var components)
+            && components.TryGetProperty("securitySchemes", out _);
+        hasSchemes.ShouldBeFalse();
     }
 
     [Fact]
@@ -74,13 +68,30 @@ public sealed class ApiDocsTests(ApiFactory factory) : IClassFixture<ApiFactory>
         response.Content.Headers.ContentType?.MediaType.ShouldBe("text/html");
     }
 
+    [Fact]
+    public async Task SwaggerUi_Config_ListsOnlyPublicDocument()
+    {
+        // Swashbuckle serves the UI config (ConfigObject with the document URLs) from index.js, not index.html.
+        var script = await factory.CreateClient().GetStringAsync(
+            new Uri("/swagger/index.js", UriKind.Relative), TestContext.Current.CancellationToken);
+
+        script.ShouldContain("/openapi/v1.json", Case.Sensitive);
+        script.ShouldNotContain("admin");
+    }
+
+    [Fact]
+    public async Task AdminDocument_PublicOpenApiUrl_Returns404()
+    {
+        var response = await factory.CreateClient().GetAsync(
+            new Uri("/openapi/admin.json", UriKind.Relative), TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
     private async Task<JsonDocument> GetDocumentAsync()
     {
         var json = await factory.CreateClient().GetStringAsync(
             new Uri("/openapi/v1.json", UriKind.Relative), TestContext.Current.CancellationToken);
         return JsonDocument.Parse(json);
     }
-
-    private static JsonElement ImportOperation(JsonDocument document) =>
-        document.RootElement.GetProperty("paths").GetProperty("/api/import/items").GetProperty("put");
 }

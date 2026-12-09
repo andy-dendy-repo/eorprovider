@@ -160,8 +160,13 @@ public sealed class ProviderServicesMigrationTests : IAsyncDisposable
         return db;
     }
 
+    /// <summary>
+    /// Ignores query filters: the provider visibility filter reads <c>Providers.IsVisible</c>, which does not exist yet at the
+    /// mid-history targets these tests migrate to.
+    /// </summary>
     private static Task<List<string>> SlugsAsync(AppDbContext db, string providerName) =>
         db.ProviderServices.AsNoTracking()
+            .IgnoreQueryFilters()
             .Where(ps => ps.Provider!.Name == providerName)
             .OrderBy(ps => ps.Service!.SortOrder)
             .Select(ps => ps.Service!.Slug)
