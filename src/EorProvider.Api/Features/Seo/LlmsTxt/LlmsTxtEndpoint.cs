@@ -61,6 +61,7 @@ public static class LlmsTxtEndpoint
         text.Append("## Key pages\n\n");
         text.Append(inv, $"- [All EOR providers compared]({site.Absolute("/")}): filterable table of every provider\n");
         text.Append(inv, $"- [About and contact]({site.Absolute("/about")}): who runs the site, listing inquiries\n");
+        text.Append(inv, $"- [API and MCP server]({site.Absolute("/developers")}): public read-only MCP server at {site.Absolute("/mcp")} (Streamable HTTP, no auth) and JSON API\n");
         text.Append(inv, $"- [JSON API]({site.Absolute("/api/providers")}): the same data as JSON\n");
 
         if (providers.Count > 0)

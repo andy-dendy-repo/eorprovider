@@ -46,11 +46,12 @@ public sealed class SeoFilesTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Sitemap_Get_ListsRootAboutAndIndexableProvidersOnly() =>
+    public async Task Sitemap_Get_ListsRootAboutDevelopersAndIndexableProvidersOnly() =>
         (await LocsAsync()).Keys.ShouldBe(
         [
             "https://eorprovider.com/",
             "https://eorprovider.com/about",
+            "https://eorprovider.com/developers",
             "https://eorprovider.com/providers/alpha-eor",
             "https://eorprovider.com/providers/beta-eor",
         ]);
@@ -72,7 +73,7 @@ public sealed class SeoFilesTests : IAsyncLifetime
 
         var urls = XDocument.Parse(xml).Descendants(Ns + "url").ToList();
 
-        urls.Select(u => u.Element(Ns + "loc")!.Value).ShouldBe(["https://eorprovider.com/", "https://eorprovider.com/about"]);
+        urls.Select(u => u.Element(Ns + "loc")!.Value).ShouldBe(["https://eorprovider.com/", "https://eorprovider.com/about", "https://eorprovider.com/developers"]);
         urls.ShouldAllBe(u => u.Element(Ns + "lastmod") == null);
     }
 

@@ -15,7 +15,7 @@ public sealed partial class AdminSettings
     /// </summary>
     public static IReadOnlySet<string> ReservedSegments { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
-        "providers", "not-found",
+        "providers", "not-found", "developers",
     };
 
     public AdminSettings(string? path)

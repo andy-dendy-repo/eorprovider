@@ -1,0 +1,98 @@
+@page "/developers"
+@model EorProvider.Api.Features.Site.Developers.DevelopersPageModel
+
+<h1 class="page-title">API and MCP server</h1>
+<p class="lead page-lead">
+    The same EOR provider data as this site is available through a public MCP server and a JSON API: free, no API key,
+    read-only and limited to @Model.PermitPerMinute requests per minute per IP address.
+</p>
+
+<section aria-labelledby="mcp">
+    <h2 id="mcp">MCP server</h2>
+    <p>Connect any MCP client to this URL. Transport: Streamable HTTP. Authentication: none.</p>
+    <pre class="code-block"><code>@Model.McpUrl</code></pre>
+    <div class="table-wrap">
+        <table class="table">
+            <caption>Tools of the EOR Provider MCP server</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Tool</th>
+                    <th scope="col">What it does</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <th scope="row"><code>search_eor_providers</code></th>
+                    <td>Search and filter providers by name, countries (optionally own-entity coverage), services, entity model, price and country count; sort and page the results.</td>
+                </tr>
+                <tr>
+                    <th scope="row"><code>get_eor_provider</code></th>
+                    <td>One provider's full data: prices per service and country, countries and coverage type, terms, ratings, sources and similar providers.</td>
+                </tr>
+                <tr>
+                    <th scope="row"><code>list_eor_countries</code></th>
+                    <td>Countries covered by at least one provider, with the ISO codes the search filter takes.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section aria-labelledby="connect">
+    <h2 id="connect">Connect</h2>
+
+    <h3 id="connect-claude">Claude (claude.ai and Claude Desktop)</h3>
+    <p>Open Settings &gt; Connectors &gt; Add custom connector, and paste the URL <code>@Model.McpUrl</code>.</p>
+
+    <h3 id="connect-claude-code">Claude Code</h3>
+    <pre class="code-block"><code>@Model.ClaudeCodeCommand</code></pre>
+
+    <h3 id="connect-chatgpt">ChatGPT</h3>
+    <p>
+        Open Settings &gt; Apps &amp; Connectors &gt; Advanced and turn on Developer mode. Then create a connector with the URL
+        <code>@Model.McpUrl</code> and no authentication.
+    </p>
+
+    <h3 id="connect-cursor">Cursor</h3>
+    <p>Add the server to <code>~/.cursor/mcp.json</code>:</p>
+    <pre class="code-block"><code>@Model.CursorConfig</code></pre>
+
+    <h3 id="connect-vscode">VS Code</h3>
+    <p>Add the server to <code>.vscode/mcp.json</code> in your workspace:</p>
+    <pre class="code-block"><code>@Model.VsCodeConfig</code></pre>
+</section>
+
+<section aria-labelledby="discovery">
+    <h2 id="discovery">Discovery</h2>
+    <ul>
+        <li>MCP server card: <a href="@Model.Absolute("/mcp/server-card")">@Model.Absolute("/mcp/server-card")</a></li>
+        <li>AI catalog: <a href="@Model.Absolute("/.well-known/ai-catalog.json")">@Model.Absolute("/.well-known/ai-catalog.json")</a></li>
+        <li>Site summary for LLMs: <a href="@Model.Absolute("/llms.txt")">@Model.Absolute("/llms.txt")</a></li>
+    </ul>
+</section>
+
+<section aria-labelledby="json-api">
+    <h2 id="json-api">JSON API</h2>
+    <dl class="facts">
+        <dt><code>GET @Model.Absolute("/api/providers")</code></dt>
+        <dd>
+            Providers, filtered and sorted. Main query parameters: <code>q</code> (name), <code>country</code> (ISO codes,
+            comma-separated), <code>ownedEntity</code>, <code>service</code>, <code>entityModel</code>, <code>minPrice</code>,
+            <code>maxPrice</code>, <code>hasPrice</code>, <code>minCountries</code>, <code>sort</code> (<code>name</code>,
+            <code>price</code>, <code>countries</code>, <code>founded</code>, <code>sources</code>; prefix <code>-</code> for
+            descending), <code>page</code>, <code>pageSize</code>.
+        </dd>
+        <dt><code>GET @Model.Absolute("/api/providers/{slug}")</code></dt>
+        <dd>One provider's full data sheet, or 404.</dd>
+    </dl>
+    <p class="mt-3">All parameters and response fields: <a href="@Model.Absolute("/swagger")">API reference (Swagger)</a>.</p>
+</section>
+
+<section aria-labelledby="using">
+    <h2 id="using">Using the data</h2>
+    <ul>
+        <li>Cite the provider's page on this site (the <code>pageUrl</code> in MCP results, <code>/providers/{slug}</code>) when you quote a figure.</li>
+        <li>A missing value means the provider does not publish it; it is never estimated.</li>
+        <li>Prices are in US dollars per employee per month unless stated otherwise.</li>
+    </ul>
+</section>

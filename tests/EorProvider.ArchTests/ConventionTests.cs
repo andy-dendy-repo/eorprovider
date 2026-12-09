@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using ArchUnitNET.Domain.Dependencies;
 using Microsoft.AspNetCore.Routing;
+using ModelContextProtocol.Server;
 using static EorProvider.ArchTests.ArchFixture;
 
 namespace EorProvider.ArchTests;
@@ -70,7 +71,45 @@ public sealed partial class ConventionTests
         RequestResponseAndRecordTypes().Where(t => !t.IsSealed).Select(t => t.FullName).ShouldBeEmpty(
             "request/response shapes and records are leaf types; seal them");
 
+    // ---- MCP tools: [McpServerToolType] XxxTool classes inside a slice ----
+
+    [Fact]
+    public void McpToolTypes_AreFound() =>
+        McpToolTypes().Select(t => t.Name).ShouldBe(["GetProviderTool", "ListProvidersTool"], ignoreOrder: true);
+
+    [Fact]
+    public void McpToolTypes_AreNamedToolAndLiveInASlice()
+    {
+        var slices = Slices().Select(row => row.Data).ToList();
+
+        McpToolTypes()
+            .Where(t => !t.Name.EndsWith("Tool", StringComparison.Ordinal) || !slices.Contains(t.Namespace!))
+            .Select(t => t.FullName)
+            .ShouldBeEmpty("MCP tools live in the slice whose handler they call, as Features.<Area>.<Slice>.XxxTool");
+    }
+
+    [Fact]
+    public void McpToolMethods_AreOnMcpToolTypes() =>
+        // WithToolsFromAssembly only scans [McpServerToolType] classes; a [McpServerTool] method elsewhere is silently not exposed.
+        typeof(Program).Assembly.GetTypes()
+            .Where(t => !t.IsDefined(typeof(McpServerToolTypeAttribute), inherit: false))
+            .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+            .Where(m => m.IsDefined(typeof(McpServerToolAttribute), inherit: false))
+            .Select(m => m.DeclaringType!.FullName + "." + m.Name)
+            .ShouldBeEmpty();
+
+    [Fact]
+    public void McpToolMethods_AreFoundOnToolTypes() =>
+        // Guard: the detection above sees the attribute (3 tools in 2 classes).
+        McpToolTypes()
+            .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly))
+            .Count(m => m.IsDefined(typeof(McpServerToolAttribute), inherit: false))
+            .ShouldBe(3);
+
     // ---- helpers ----
+
+    private static IEnumerable<Type> McpToolTypes() =>
+        typeof(Program).Assembly.GetTypes().Where(t => t.IsDefined(typeof(McpServerToolTypeAttribute), inherit: false));
 
     private static IEnumerable<Type> EndpointTypes() =>
         typeof(Program).Assembly.GetTypes()

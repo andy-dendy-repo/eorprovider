@@ -54,7 +54,7 @@ public sealed class RazorPagesTests
         SliceViews().Select(row => row.Data.Item2).ShouldBe(
             [
                 $"{Features}.Admin.DeleteProvider", $"{Features}.Admin.EditProvider", $"{Features}.Admin.ListProviders", $"{Features}.Admin.Login",
-                $"{Features}.Providers.GetProvider", $"{Features}.Providers.ListProviders", $"{Features}.Site.About", $"{Features}.Site.NotFound",
+                $"{Features}.Providers.GetProvider", $"{Features}.Providers.ListProviders", $"{Features}.Site.About", $"{Features}.Site.Developers", $"{Features}.Site.NotFound",
             ],
             ignoreOrder: true);
 

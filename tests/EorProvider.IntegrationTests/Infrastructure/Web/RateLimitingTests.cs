@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 
 namespace EorProvider.IntegrationTests.Infrastructure.Web;
 
@@ -72,6 +73,9 @@ public sealed class RateLimitingTests : IAsyncLifetime
     [InlineData("/robots.txt")]
     [InlineData("/sitemap.xml")]
     [InlineData("/llms.txt")]
+    [InlineData("/developers")]
+    [InlineData("/mcp/server-card")]
+    [InlineData("/.well-known/ai-catalog.json")]
     public async Task Get_NonApiPastLimit_IsNeverLimited(string url)
     {
         await ExhaustAsync(clientIp: null);
@@ -82,6 +86,37 @@ public sealed class RateLimitingTests : IAsyncLifetime
         }
     }
 
+    [Fact]
+    public async Task PostMcp_PastLimit_Returns429WithRetryAfter()
+    {
+        for (var i = 0; i < Limit; i++)
+        {
+            (await PostMcpAsync()).StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        var response = await PostMcpAsync();
+
+        response.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+        response.Headers.RetryAfter?.Delta.ShouldNotBeNull();
+    }
+
+    [Fact]
+    public async Task PostMcp_AfterApiUsedTheWindow_Returns429()
+    {
+        // One bucket per client IP for the JSON API and the MCP server.
+        await ExhaustAsync("203.0.113.1");
+
+        (await PostMcpAsync("203.0.113.1")).StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+    }
+
+    [Fact]
+    public async Task PostMcp_OtherClientIpAfterOneIsLimited_Returns200()
+    {
+        await ExhaustAsync("203.0.113.1");
+
+        (await PostMcpAsync("198.51.100.7")).StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
     /// <summary>Uses the whole window for <paramref name="clientIp"/> (null: no header, so the remote-address bucket).</summary>
     private async Task ExhaustAsync(string? clientIp)
     {
@@ -89,6 +124,25 @@ public sealed class RateLimitingTests : IAsyncLifetime
         {
             (await GetAsync("/api/providers", clientIp)).StatusCode.ShouldBe(HttpStatusCode.OK);
         }
+    }
+
+    /// <summary>A raw JSON-RPC <c>initialize</c> POST to /mcp, as a Streamable HTTP client sends it.</summary>
+    private async Task<HttpResponseMessage> PostMcpAsync(string? clientIp = null)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri("/mcp", UriKind.Relative))
+        {
+            Content = new StringContent(
+                """{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"tests","version":"1.0"}}}""",
+                Encoding.UTF8,
+                "application/json"),
+        };
+        request.Headers.Accept.ParseAdd("application/json, text/event-stream");
+        if (clientIp is not null)
+        {
+            request.Headers.Add(ClientIpHeader, clientIp);
+        }
+
+        return await _factory.CreateClient().SendAsync(request, TestContext.Current.CancellationToken);
     }
 
     private async Task<HttpResponseMessage> GetAsync(string url, string? clientIp = null)

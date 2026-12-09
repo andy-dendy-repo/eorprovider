@@ -76,3 +76,5 @@ details > summary { cursor: pointer; color: var(--site-accent); }
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
   outline: 3px solid #86b7fe; outline-offset: 2px; box-shadow: none;
 }
+
+.code-block { background: #f6f8fa; border: 1px solid var(--site-border); border-radius: .375rem; padding: .75rem 1rem; font-size: .875rem; overflow-x: auto; }
