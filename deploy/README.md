@@ -6,7 +6,7 @@
 2. **deploy** (GitHub environment `production`):
    - finds the droplet's IP with `doctl`;
    - SSHes in as `root` with `DO_VM_ADMIN_PASS` and runs `deploy/setup.sh` (idempotent: Caddy, ufw, Fail2Ban for SSH, `eorprovider` system user, systemd unit);
-   - if the `IMPORT_API_KEY` secret is set, writes it to `/etc/eorprovider/env` (read by the unit via `EnvironmentFile=-`); if not, removes that file, so deleting the secret closes the import endpoint on the next deploy;
+   - writes the optional app config to `/etc/eorprovider/env` (read by the unit via `EnvironmentFile=-`): the `IMPORT_API_KEY` secret and the `GA_MEASUREMENT_ID` variable, each only if set; with neither set it removes that file, so deleting the secret closes the import endpoint on the next deploy;
    - backs up the SQLite DB (if it exists) with `sqlite3 .backup` (or a copy while the service is stopped, if `sqlite3` is missing) to `/var/lib/eorprovider/eorprovider.db.<UTC timestamp>.bak`, keeping the 5 latest;
    - if `DOMAIN` is set, points a proxied Cloudflare `A` record at the droplet;
    - uploads the build to `/opt/eorprovider`, restarts `eorprovider`, checks `/health`.
@@ -30,6 +30,7 @@ Browser ─https─▶ Cloudflare (proxy, SSL "Full") ─https─▶ Caddy :443 
 | Variable (optional) | `DOMAIN` | Defaults to `eorprovider.com` (set in the workflow); override here if it changes |
 | Variable (optional) | `DROPLET_NAME` | Needed only if the account has more than one droplet |
 | Secret (optional) | `IMPORT_API_KEY` | Opens `PUT /api/import/items` (header `X-Import-Key`). Written to `/etc/eorprovider/env` (root, mode 600) as `Import__ApiKey`; without it the file is removed and the endpoint returns 404. Use letters and digits only (e.g. `openssl rand -hex 32`) |
+| Variable (optional) | `GA_MEASUREMENT_ID` | Google Analytics 4 measurement ID (public, e.g. `G-XXXXXXX`). Written to `/etc/eorprovider/env` as `Analytics__GaMeasurementId`; the site then loads GA only after the visitor accepts the cookie banner (Consent Mode v2, basic). Without it no analytics code is rendered; an invalid ID fails the deploy. To see the `provider` parameter of the `provider_website_click` event in reports, register it as a custom dimension in GA |
 
 ### Tokens
 

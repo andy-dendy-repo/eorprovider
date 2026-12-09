@@ -11,6 +11,7 @@ public static class WebSetup
     public static IServiceCollection AddSiteWeb(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddSingleton(new SiteSettings(configuration["Site:BaseUrl"]));
+        services.AddSingleton(new AnalyticsSettings(configuration["Analytics:GaMeasurementId"]));
         services.TryAddSingleton(TimeProvider.System);
         services.AddRazorPages(options => options.RootDirectory = "/Features");
         services.AddOutputCache(options => options.AddPolicy(SiteCache.PagesPolicy, policy => policy

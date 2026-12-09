@@ -28,7 +28,7 @@
         <dd>
             @if (website is not null)
             {
-                <a href="@website" rel="nofollow noopener">@website</a>
+                <a href="@website" rel="nofollow noopener" data-ga-event="provider_website_click" data-ga-provider="@p.Slug">@website</a>
             }
             else
             {

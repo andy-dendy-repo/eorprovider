@@ -91,18 +91,27 @@ jobs:
       - name: Prepare droplet (idempotent)
         run: sshpass -e ssh droplet 'bash -s' -- "$DOMAIN" < deploy/setup.sh
 
-      # Optional: without the IMPORT_API_KEY secret the env file is removed, so the import endpoint is 404
-      # (deleting the secret revokes access on the next deploy). The key goes over SSH stdin, never on a command line or in logs.
-      - name: Write app secrets
+      # Optional app config in /etc/eorprovider/env (read by the unit via EnvironmentFile=-):
+      # - IMPORT_API_KEY secret → Import__ApiKey; without it the import endpoint is 404 (deleting the secret revokes access on the next deploy).
+      # - GA_MEASUREMENT_ID variable (public, e.g. G-XXXXXXX) → Analytics__GaMeasurementId; without it no analytics is rendered.
+      # With neither set the file is removed. Values go over SSH stdin, never on a command line or in logs.
+      - name: Write app config
         env:
           IMPORT_API_KEY: ${{ secrets.IMPORT_API_KEY }}
+          GA_MEASUREMENT_ID: ${{ vars.GA_MEASUREMENT_ID }}
         run: |
-          if [ -z "$IMPORT_API_KEY" ]; then
-            echo "IMPORT_API_KEY not set; removing /etc/eorprovider/env"
+          if [ -n "$GA_MEASUREMENT_ID" ] && ! [[ "$GA_MEASUREMENT_ID" =~ ^G-[A-Z0-9]{4,20}$ ]]; then
+            echo "::error::GA_MEASUREMENT_ID must look like G-XXXXXXXXXX"; exit 1
+          fi
+          content=""
+          if [ -n "$IMPORT_API_KEY" ]; then content+="Import__ApiKey=$IMPORT_API_KEY"$'\n'; fi
+          if [ -n "$GA_MEASUREMENT_ID" ]; then content+="Analytics__GaMeasurementId=$GA_MEASUREMENT_ID"$'\n'; fi
+          if [ -z "$content" ]; then
+            echo "IMPORT_API_KEY and GA_MEASUREMENT_ID not set; removing /etc/eorprovider/env"
             sshpass -e ssh droplet 'rm -f /etc/eorprovider/env'
             exit 0
           fi
-          printf 'Import__ApiKey=%s\n' "$IMPORT_API_KEY" | sshpass -e ssh droplet 'set -e
+          printf '%s' "$content" | sshpass -e ssh droplet 'set -e
             umask 077
             cat > /etc/eorprovider/env.new
             chown root:root /etc/eorprovider/env.new

@@ -2,4 +2,4 @@
 
 Non-obvious lessons for this agent. One line each; edit rather than duplicate.
 
-- [Review lessons](review_lessons.md) — SQLite rebuilds/FK checks; accepted import + arch decisions; alias merges; country price collapse; deploy secrets; output-cache keys; setup.sh errexit gaps
+- [Review lessons](review_lessons.md) — SQLite rebuilds/FK checks; accepted import + arch decisions; alias merges; country price collapse; deploy secrets; output-cache keys; setup.sh errexit gaps; consent.js state transitions; env-file values
