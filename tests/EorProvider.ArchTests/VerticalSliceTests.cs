@@ -9,6 +9,7 @@ public sealed class VerticalSliceTests
 {
     private const string Features = "EorProvider.Api.Features";
     private const string Infrastructure = "EorProvider.Api.Infrastructure";
+    private const string Domain = "EorProvider.Api.Domain";
 
     private static readonly Architecture Architecture =
         new ArchLoader().LoadAssemblies(typeof(Program).Assembly).Build();
@@ -44,6 +45,16 @@ public sealed class VerticalSliceTests
     public void Infrastructure_DoesNotDependOnFeatures() =>
         Types().That().ResideInNamespaceMatching($"^{Escape(Infrastructure)}(\\..*)?$")
             .Should().NotDependOnAny(Types().That().ResideInNamespaceMatching($"^{Escape(Features)}(\\..*)?$"))
+            .Check(Architecture);
+
+    [Fact]
+    public void Domain_DoesNotDependOnInfrastructureFeaturesOrEfCore() =>
+        Types().That().ResideInNamespaceMatching($"^{Escape(Domain)}(\\..*)?$")
+            .Should().NotDependOnAny(Types().That()
+                .ResideInNamespaceMatching($"^{Escape(Infrastructure)}(\\..*)?$")
+                .Or().ResideInNamespaceMatching($"^{Escape(Features)}(\\..*)?$")
+                .Or().ResideInNamespaceMatching("^Microsoft\\.EntityFrameworkCore(\\..*)?$"))
+            .Because("Domain holds plain entities; Infrastructure and Features build on it, never the reverse")
             .Check(Architecture);
 
     [Fact]

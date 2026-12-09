@@ -1,4 +1,4 @@
-namespace EorProvider.Api.Infrastructure.Database.Entities;
+namespace EorProvider.Api.Domain;
 
 /// <summary>An EOR provider listed in the comparison.</summary>
 public sealed class Provider

@@ -1,4 +1,4 @@
-namespace EorProvider.Api.Infrastructure.Database.Entities;
+namespace EorProvider.Api.Domain;
 
 /// <summary>Fields every canonical provider fact carries. A plain interface: each fact is its own table, no EF inheritance.</summary>
 public interface IProviderFact

@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
-using EorProvider.Api.Infrastructure.Database.Entities;
+using EorProvider.Api.Domain;
 
 namespace EorProvider.Api.Features.Providers.ListProviders;
 

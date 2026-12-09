@@ -1,4 +1,4 @@
-namespace EorProvider.Api.Infrastructure.Database.Entities;
+namespace EorProvider.Api.Domain;
 
 /// <summary>A fee or contract term. One row per provider and kind.</summary>
 public sealed class ProviderTerm : IProviderFact

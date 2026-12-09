@@ -1,4 +1,4 @@
-namespace EorProvider.Api.Infrastructure.Database.Entities;
+namespace EorProvider.Api.Domain;
 
 /// <summary>A review-platform rating. One row per provider and platform.</summary>
 public sealed class ProviderRating : IProviderFact

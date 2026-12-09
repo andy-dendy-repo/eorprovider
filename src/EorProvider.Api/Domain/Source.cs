@@ -1,4 +1,4 @@
-namespace EorProvider.Api.Infrastructure.Database.Entities;
+namespace EorProvider.Api.Domain;
 
 /// <summary>A directory site we import from (besteor.co, eorselect.com, ...).</summary>
 public sealed class Source

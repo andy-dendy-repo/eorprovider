@@ -1,4 +1,4 @@
-using EorProvider.Api.Infrastructure.Database.Entities;
+using EorProvider.Api.Domain;
 using Microsoft.EntityFrameworkCore;
 
 namespace EorProvider.Api.Infrastructure.Database;
