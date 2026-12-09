@@ -12,7 +12,6 @@
       "@type": "Organization",
       "@id": "https://eorprovider.com/providers/{slug}#org",
       "name": "{Name}",
-      "alternateName": ["{Alias}"],
       "url": "{Website}",
       "foundingDate": "{FoundedYear}",
       "address": { "@type": "PostalAddress", "addressCountry": "{HQ ISO-2}" }
@@ -32,8 +31,7 @@
           "priceCurrency": "USD",
           "unitText": "per employee per month",
           "referenceQuantity": { "@type": "QuantitativeValue", "value": 1, "unitCode": "MON" }
-        },
-        "url": "{price SourceUrl}"
+        }
       }
     },
     {

@@ -127,9 +127,8 @@ public sealed partial class CountryNamesTests : IAsyncLifetime
     {
         var html = WebUtility.HtmlDecode(await GetHtmlAsync("/providers/gamma-eor"));
 
-        html.ShouldContain("<td>Global</td>", Case.Sensitive);
-        html.ShouldContain("<td>Germany</td>", Case.Sensitive);
-        html.ShouldContain("<td>Åland Islands</td>", Case.Sensitive);
+        // The Countries cell spans several lines (it can hold a <details> list), so allow whitespace around the name.
+        CellTexts().Matches(html).Select(m => m.Groups[1].Value).ShouldBe(["Global", "Åland Islands", "Germany"]);
     }
 
     [Fact]
@@ -190,6 +189,10 @@ public sealed partial class CountryNamesTests : IAsyncLifetime
     }
 
     // ---- helpers ----
+
+    /// <summary>Single-name pricing Countries cells: whitespace-only before and after the text, no nested tags.</summary>
+    [GeneratedRegex(@"<td>\s+([^<\s][^<]*?)\s+</td>")]
+    private static partial Regex CellTexts();
 
     private static ProviderPrice Price(string? country, long amountMinor, string currency) => new()
     {

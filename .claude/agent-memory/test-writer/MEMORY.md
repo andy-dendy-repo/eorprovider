@@ -7,4 +7,4 @@ Non-obvious lessons for this agent. One line each; edit rather than duplicate.
 - [Environment](environment.md) — dotnet not on PATH: `export PATH=$HOME/.dotnet:$PATH` in every command
 - [Admin pages testing](admin_pages_testing.md) — antiforgery token bound to user; 400 before handler; absolute challenge Location; option attr order
 - [MCP testing](mcp_testing.md) — SDK McpClient over factory HttpClient; tool errors prefixed by SDK; discover vs initialize; Allow in Content.Headers
-- [Razor pages testing](razor_pages_testing.md) — output cache hides late seeds; views in AspNetCoreGeneratedDocument; non-ASCII HTML-encoded; Shouldly case-insensitive
+- [Razor pages testing](razor_pages_testing.md) — output cache hides late seeds; views in AspNetCoreGeneratedDocument; non-ASCII HTML-encoded; Shouldly case-insensitive; multi-line cells need whitespace-tolerant regex

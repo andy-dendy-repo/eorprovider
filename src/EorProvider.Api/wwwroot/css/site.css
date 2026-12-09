@@ -68,7 +68,6 @@ section > p, .faq p { max-width: 75ch; }
 
 .country-list { columns: 3 14rem; padding-left: 1.1rem; margin-top: .75rem; }
 details > summary { cursor: pointer; color: var(--site-accent); }
-.source-list { overflow-wrap: anywhere; }
 .breadcrumb { font-size: .9rem; margin-bottom: 1rem; }
 .pagination .page-link { color: var(--site-accent); }
 .pagination .active .page-link { background: var(--site-accent); border-color: var(--site-accent); color: #fff; }

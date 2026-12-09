@@ -1,10 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
+using EorProvider.Api.Domain;
 using EorProvider.Api.Features.Providers.GetProvider;
 
 namespace EorProvider.IntegrationTests.Features.Providers;
 
-/// <summary>GET /api/providers/{slug}. Seed: <see cref="SiteSeed"/>.</summary>
+/// <summary>GET /api/providers/{slug}. Seed: <see cref="SiteSeed"/> plus a directory listing of Alpha.</summary>
 public sealed class GetProviderTests : IAsyncLifetime
 {
     private readonly ApiFactory _factory = new();
@@ -12,7 +13,19 @@ public sealed class GetProviderTests : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         _ = _factory.Server; // starts the app, which migrates the database
-        await _factory.SeedAsync(SiteSeed.Providers);
+        await _factory.SeedAsync(db =>
+        {
+            SiteSeed.Providers(db);
+            var source = new Source { Key = "besteor", Name = "Best EOR", BaseUrl = "https://besteor.example" };
+            db.Sources.Add(source);
+            db.SourceItems.Add(new SourceItem
+            {
+                Source = source,
+                Provider = db.Providers.Local.Single(p => p.Slug == "alpha-eor"),
+                Url = "https://besteor.example/alpha",
+                ContentHash = new string('a', 64),
+            });
+        });
     }
 
     public ValueTask DisposeAsync() => _factory.DisposeAsync();
@@ -41,6 +54,15 @@ public sealed class GetProviderTests : IAsyncLifetime
         details.Aliases.ShouldBe(["alpha global"]);
         details.Terms.ShouldHaveSingleItem().Kind.ShouldBe("Deposit");
         details.Countries.ShouldHaveSingleItem().ShouldBe(new ProviderCountryDetails("US", "United States", "OwnedEntity"));
+    }
+
+    [Fact]
+    public async Task Get_KnownSlug_StillReturnsSourcesTheProviderPageHides()
+    {
+        var details = await ReadAsync("/api/providers/alpha-eor");
+
+        details.Sources.ShouldHaveSingleItem().ShouldBe(new ProviderSourceDetails("Best EOR", "https://besteor.example/alpha"));
+        details.Prices.ShouldHaveSingleItem().SourceUrl.ShouldBe("https://alpha.example/pricing");
     }
 
     [Fact]

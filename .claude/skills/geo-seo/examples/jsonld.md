@@ -18,8 +18,7 @@ Rule: JSON-LD only repeats what the visible page shows. Full templates: `assets/
       "provider": { "@id": "https://eorprovider.com/providers/deel#org" },
       "offers": { "@type": "Offer", "price": 599, "priceCurrency": "USD",
         "priceSpecification": { "@type": "UnitPriceSpecification", "price": 599, "priceCurrency": "USD",
-          "unitText": "per employee per month", "referenceQuantity": { "@type": "QuantitativeValue", "value": 1, "unitCode": "MON" } },
-        "url": "https://www.deel.com/pricing" } }
+          "unitText": "per employee per month", "referenceQuantity": { "@type": "QuantitativeValue", "value": 1, "unitCode": "MON" } } } }
   ]
 }
 ```

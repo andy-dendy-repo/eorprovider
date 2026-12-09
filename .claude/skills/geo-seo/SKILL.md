@@ -20,7 +20,7 @@ There is no special markup that AI search requires. What gets a page cited is th
    - Open Graph `og:title`, `og:description`, `og:url`, `og:type`, `og:site_name`; `twitter:card`.
    - `<link rel="alternate" type="text/markdown">` once a Markdown copy exists.
 3. **Answer first.** One H1. The first paragraph answers the page's main question with numbers, units and a check date: "Deel EOR starts at $599 per employee per month (published, checked 1 Dec 2026) and covers 150 countries." No marketing intro.
-4. **Every figure sourced and dated.** Show "as stated" text, source link and `<time datetime>` next to the number, and a "Sources" section at the end. Missing data says "Not published", never a guess or a blank cell.
+4. **Every figure dated; provenance in the data.** Show the "as stated" text and dates (`<time datetime>`) on the page, with a single "Data checked {date}" line at the end. Source URLs live in the DB and the JSON API, not as links in page HTML (no Source columns, no Sources section). Missing data says "Not published", never a guess or a blank cell.
 5. **Structure that parses.** Real `<table>` with `<th scope>` and `<caption>` for comparisons, `<dl>` for key facts, question-shaped `<h2>`/`<h3>` for FAQs, `<details>` only for long lists (content still in the HTML).
 6. **JSON-LD matches the visible text.** Only types and values the page shows. Templates in `assets/jsonld/`. Serialize with `System.Text.Json` (escapes `<`), one `<script type="application/ld+json">` per graph.
 7. **Internal links.** Every provider page links to the listing, alternatives and (later) its country and comparison pages; descriptive anchor text, not "click here".
