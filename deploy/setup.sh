@@ -10,9 +10,10 @@ DATA_DIR=/var/lib/eorprovider
 CONFIG_DIR=/etc/eorprovider
 
 export DEBIAN_FRONTEND=noninteractive
-if ! command -v caddy > /dev/null || ! command -v ufw > /dev/null || ! command -v fail2ban-client > /dev/null; then
+if ! command -v caddy > /dev/null || ! command -v ufw > /dev/null || ! command -v fail2ban-client > /dev/null \
+  || ! command -v curl > /dev/null; then
   apt-get update -q
-  apt-get install -y -q caddy ufw sqlite3 fail2ban
+  apt-get install -y -q caddy ufw sqlite3 fail2ban curl
 fi
 
 id "$APP_USER" > /dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin "$APP_USER"
@@ -44,14 +45,30 @@ systemctl daemon-reload
 systemctl enable eorprovider > /dev/null 2>&1
 
 # With a domain, Cloudflare (SSL mode "Full") terminates public TLS and Caddy serves a self-signed origin cert.
-if [ -n "$DOMAIN" ]; then SITE="$DOMAIN"; TLS="tls internal"; else SITE=":80"; TLS=""; fi
+# The app rate-limits by CF-Connecting-IP, so Caddy drops that header unless the request comes from Cloudflare
+# (ranges fetched on every deploy). Without a domain there is no Cloudflare: always drop it.
+if [ -n "$DOMAIN" ]; then
+  # Plain assignments so a failed fetch aborts the deploy (set -e); an empty list aborts too.
+  CF_V4=$(curl -fsS https://www.cloudflare.com/ips-v4)
+  CF_V6=$(curl -fsS https://www.cloudflare.com/ips-v6)
+  [ -n "$CF_V4" ] && [ -n "$CF_V6" ] || { echo "empty Cloudflare IP list" >&2; exit 1; }
+  CF_RANGES=$(echo $CF_V4 $CF_V6) # one space-separated line
+  SITE_CONFIG="  tls internal
+  @notcloudflare not remote_ip $CF_RANGES
+  request_header @notcloudflare -CF-Connecting-IP"
+  SITE="$DOMAIN"
+else
+  SITE_CONFIG="  request_header -CF-Connecting-IP"
+  SITE=":80"
+fi
 cat > /etc/caddy/Caddyfile.new <<CADDY
 $SITE {
-  $TLS
+$SITE_CONFIG
   encode zstd gzip
   reverse_proxy 127.0.0.1:5000
 }
 CADDY
+caddy validate --config /etc/caddy/Caddyfile.new --adapter caddyfile > /dev/null # never install a broken config
 if ! cmp -s /etc/caddy/Caddyfile.new /etc/caddy/Caddyfile; then
   mv /etc/caddy/Caddyfile.new /etc/caddy/Caddyfile
   systemctl reload-or-restart caddy

@@ -1,3 +1,4 @@
+using System.Globalization;
 using EorProvider.Api.Infrastructure.Database;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -13,10 +14,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     /// <summary>Value for <c>Import:ApiKey</c>; null leaves the import endpoint closed (404).</summary>
     public string? ImportApiKey { get; init; }
 
+    /// <summary>Value for <c>RateLimit:PermitPerMinute</c> (public API requests per client IP per minute); defaults to the production 60.</summary>
+    public int RateLimitPermitPerMinute { get; init; } = 60;
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:Default", $"Data Source={_databasePath};Pooling=False");
         builder.UseSetting("Import:ApiKey", ImportApiKey ?? string.Empty);
+        builder.UseSetting("RateLimit:PermitPerMinute", RateLimitPermitPerMinute.ToString(CultureInfo.InvariantCulture));
     }
 
     public async Task SeedAsync(Action<AppDbContext> seed)

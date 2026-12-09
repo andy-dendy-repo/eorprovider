@@ -19,5 +19,6 @@ metadata:
 - Adding an FK to an existing SQLite column makes EF rebuild the table (`ef_temp_X` + copy). The copy runs with `foreign_keys` ON, so any existing orphan value (unknown code, or wrong case: FK compare is BINARY) fails the whole migration with `SQLite Error 19: FOREIGN KEY constraint failed`; it rolls back cleanly, but `MigrateDatabaseAsync` on start then crash-loops. Test with `dotnet ef database update <Prev> --connection "Data Source=/tmp/x.db"`, insert rows via python3 sqlite3, then update.
 - `dotnet ef migrations script A B --no-build` right after `migrations add` says "migration not found"; build first (drop `--no-build`).
 - No XML doc file is generated, so `<param>` docs do not reach OpenAPI. For a field description use `[property: System.ComponentModel.Description("...")]` on the positional record parameter; it shows even in schemas inlined via `GetOrCreateSchemaAsync`.
+- No `caddy`/`shellcheck` in the sandbox. To validate a Caddyfile rendered by `deploy/setup.sh`, download the release tarball from GitHub into /tmp and run `caddy adapt --config <file> --adapter caddyfile` (the "not formatted" warning is just 2-space indent, pre-existing).
 
 **How to apply:** check these before schema changes, smoke runs and auth filters. Related: [[implementer-memory]]

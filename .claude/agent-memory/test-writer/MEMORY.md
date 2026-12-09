@@ -1,7 +1,7 @@
 # test-writer memory
 
 Non-obvious lessons for this agent. One line each; edit rather than duplicate.
-- [Integration setup gotchas](integration_setup.md) — start Server before seeding; per-test factory; always UseSetting config keys
+- [Integration setup gotchas](integration_setup.md) — start Server before seeding; per-test factory; always UseSetting config keys; API rate limit shares one bucket
 - [OpenAPI metadata and snapshot](openapi_metadata.md) — .Accepts<T>() causes 415 before filters; regenerate openapi.v1.json with UPDATE_SNAPSHOTS=1
 - [ArchUnitNET rules](archunit_rules.md) — empty subjects fail; enums aren't Classes(); MethodCallDependency via type.Dependencies; mutate to prove
 - [Razor pages testing](razor_pages_testing.md) — output cache hides late seeds; views in AspNetCoreGeneratedDocument; non-ASCII HTML-encoded; Shouldly case-insensitive

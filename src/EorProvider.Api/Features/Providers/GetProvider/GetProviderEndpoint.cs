@@ -1,4 +1,5 @@
 using EorProvider.Api.Infrastructure.Database;
+using EorProvider.Api.Infrastructure.Web;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace EorProvider.Api.Features.Providers.GetProvider;
@@ -8,7 +9,9 @@ public static class GetProviderEndpoint
 {
     public static IEndpointRouteBuilder MapGetProvider(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/providers/{slug}", HandleAsync).WithName("GetProvider");
+        app.MapGet("/api/providers/{slug}", HandleAsync)
+            .WithName("GetProvider")
+            .RequireRateLimiting(SiteRateLimits.PublicApiPolicy);
         return app;
     }
 

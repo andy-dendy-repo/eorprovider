@@ -27,3 +27,5 @@ metadata:
 - Accepted in #9/#10/#11 review (2026-12-09): arch rule "Infrastructure outside Database doesn't depend on Domain entities" has a named exception for `Infrastructure.Web.SiteData` (guarded). Don't re-report.
 - Import collapses imported per-country prices equal to any global price of the provider (step 7 of the upsert handler). Side effects to keep in mind: redundant rows are re-inserted then deleted on every import (even Unchanged), and a collapsed row is not restored if the global price later changes until its own source re-imports.
   **How to apply:** when reviewing price merge/collapse changes or BasePriceUsd logic.
+- `deploy/setup.sh` runs `set -euo pipefail`, but errexit is NOT inherited into `$(...)` and a `{ a; b; }` group's status is only its last command's, so a failed early command inside a substitution/group passes silently (verified 2026-12-09 on the Cloudflare IP-range fetch, #13). Check each fallible command in deploy scripts is checked on its own.
+  **How to apply:** any `X=$(...)` or `{ ...; } | ...` in deploy scripts; also that a bad Caddyfile is validated before replacing the live one.
