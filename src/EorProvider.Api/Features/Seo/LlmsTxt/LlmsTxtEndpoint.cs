@@ -20,14 +20,14 @@ public static class LlmsTxtEndpoint
 
     private static async Task<IResult> HandleAsync(AppDbContext db, SiteSettings site, CancellationToken cancellationToken)
     {
-        var stats = await SiteData.LoadStatsAsync(db, cancellationToken);
+        var stats = await SiteStatsQuery.LoadAsync(db, cancellationToken);
         var providers = await db.Providers.AsNoTracking()
-            .Where(SiteData.Indexable)
+            .Where(Provider.Indexable)
             .OrderBy(p => p.Name)
             .Select(p => new LlmsProvider(p.Slug!, p.Name, p.BasePriceUsd, p.CountriesCovered, p.EntityModel))
             .ToListAsync(cancellationToken);
 
-        var services = await ServicePages.LoadSummariesAsync(db, cancellationToken);
+        var services = await ServicePageSummaries.LoadAsync(db, cancellationToken);
 
         return TypedResults.Text(Build(site, stats, providers, services), "text/plain", Encoding.UTF8);
     }

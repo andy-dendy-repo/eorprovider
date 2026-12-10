@@ -3,7 +3,7 @@
 Non-obvious lessons for this agent. One line each; edit rather than duplicate.
 - [Integration setup gotchas](integration_setup.md) — start Server before seeding; per-test factory; UseSetting keys; rate limit bucket; opt-in seeds; IgnoreQueryFilters for hidden; CA1861
 - [OpenAPI metadata and snapshot](openapi_metadata.md) — .Accepts<T>() causes 415 before filters; regenerate openapi.v1.json with UPDATE_SNAPSHOTS=1
-- [ArchUnitNET rules](archunit_rules.md) — empty subjects fail; enums aren't Classes(); MethodCallDependency via type.Dependencies; mutate to prove
+- [ArchUnitNET rules](archunit_rules.md) — empty subjects fail; enums aren't Classes(); external types need Types(true); MethodCallDependency via type.Dependencies; mutate to prove
 - [Environment](environment.md) — dotnet not on PATH: `export PATH=$HOME/.dotnet:$PATH` in every command
 - [Admin pages testing](admin_pages_testing.md) — antiforgery bound to user; login needs ImportApiKey; action &amp; vs &; first error only; guarded-header checks; duplicate form keys bind the first value; Age control for no-cache
 - [MCP testing](mcp_testing.md) — SDK McpClient over factory HttpClient; tool errors prefixed by SDK; discover vs initialize; Allow in Content.Headers

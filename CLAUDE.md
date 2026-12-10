@@ -14,8 +14,8 @@ One-page, fast, neutral comparison directory of Employer of Record (EOR) provide
 
 - `src/EorProvider.Api/`
   - `Features/<Area>/<Slice>/`: everything one use case needs (endpoint, query, request/response types). A slice never references another slice.
-  - `Domain/`: entities and enums, plain POCOs (no EF attributes). Depends on nothing in `Infrastructure` or `Features`.
-  - `Infrastructure/`: shared plumbing only (`AppDbContext`, migrations, web helpers). May use `Domain`; never references `Features`.
+  - `Domain/`: entities and enums, plain POCOs (no EF attributes), plus pure business rules/specifications shared by slices (e.g. `Provider.Indexable`, `PriceRules`, `ServicePages`). Depends on nothing in `Infrastructure`, `Features`, EF Core or ASP.NET Core (ArchTests).
+  - `Infrastructure/`: plumbing only (`AppDbContext`, migrations, EF loading queries, web helpers, seeds and import resolvers); shared query predicates and price/indexing rules go in `Domain`. May use `Domain`; never references `Features`.
   - `wwwroot/`: the static page.
 - `tests/EorProvider.UnitTests`: pure logic, no I/O.
 - `tests/EorProvider.IntegrationTests`: HTTP against the real app (`ApiFactory`) on a temp SQLite file.

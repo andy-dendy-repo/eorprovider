@@ -1,6 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
-using EorProvider.Api.Infrastructure.Database;
+using EorProvider.Api.Domain;
 using EorProvider.Api.Infrastructure.Web;
 
 namespace EorProvider.IntegrationTests.Features.Shared;

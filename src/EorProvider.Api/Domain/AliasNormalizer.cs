@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace EorProvider.Api.Infrastructure.Database;
+namespace EorProvider.Api.Domain;
 
 /// <summary>Pure helpers that turn provider names into match keys (aliases) and URL slugs; shared by the import and the admin.</summary>
 public static partial class AliasNormalizer

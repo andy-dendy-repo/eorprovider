@@ -60,7 +60,7 @@ public sealed class ProviderPageModel(AppDbContext db, SiteSettings site, TimePr
                 provider.Name, provider.HeadquartersCountry, provider.HeadquartersCountryName, provider.BasePriceUsd,
                 provider.BasePriceCheckedOn, provider.CountriesCovered), CanonicalPath)
         {
-            Robots = SiteData.IsIndexable(provider.BasePriceUsd, provider.CountriesCovered) ? PageMeta.IndexRobots : PageMeta.NoIndexRobots,
+            Robots = Domain.Provider.IsIndexable(provider.BasePriceUsd, provider.CountriesCovered) ? PageMeta.IndexRobots : PageMeta.NoIndexRobots,
             DataUpdated = Display.UtcDate(provider.UpdatedAt),
             JsonLd = BuildJsonLd(),
         };

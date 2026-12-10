@@ -1,6 +1,5 @@
 using EorProvider.Api.Domain;
 using EorProvider.Api.Features.Services.GetService;
-using EorProvider.Api.Infrastructure.Database;
 
 namespace EorProvider.UnitTests.Features.Services;
 

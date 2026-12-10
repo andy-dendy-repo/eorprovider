@@ -1,3 +1,4 @@
+using EorProvider.Api.Domain;
 using EorProvider.Api.Infrastructure.Database;
 using EorProvider.Api.Infrastructure.Web;
 using Microsoft.AspNetCore.Mvc;

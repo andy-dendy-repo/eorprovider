@@ -1,5 +1,5 @@
+using EorProvider.Api.Domain;
 using EorProvider.Api.Infrastructure.Database;
-using EorProvider.Api.Infrastructure.Web;
 using Microsoft.EntityFrameworkCore;
 
 namespace EorProvider.Api.Features.Services.GetService;
@@ -28,7 +28,7 @@ public static class GetServiceQuery
                 .Where(ServicePages.ComparablePrice(page))
                 .Select(f => new { f.ProviderId, f.AmountUsdMinor, f.AmountMinor, f.Currency, f.AsStated, f.VerifiedOn })
                 .ToListAsync(cancellationToken))
-            .Select(f => new { f.ProviderId, UsdMinor = ServicePages.UsdMinor(f.AmountUsdMinor, f.AmountMinor, f.Currency)!.Value, f.AsStated, f.VerifiedOn })
+            .Select(f => new { f.ProviderId, UsdMinor = PriceRules.UsdMinor(f.AmountUsdMinor, f.AmountMinor, f.Currency)!.Value, f.AsStated, f.VerifiedOn })
             .GroupBy(f => f.ProviderId)
             .ToDictionary(g => g.Key, g => g.OrderBy(f => f.UsdMinor).ThenBy(f => f.AsStated, StringComparer.Ordinal).First());
 
@@ -36,7 +36,7 @@ public static class GetServiceQuery
             .Select(p =>
             {
                 var price = lowest.GetValueOrDefault(p.Id);
-                var priceUsd = price is null ? (int?)null : ServicePages.WholeUsd(price.UsdMinor);
+                var priceUsd = price is null ? (int?)null : PriceRules.WholeUsd(price.UsdMinor);
                 if (page.UsesBasePrice)
                 {
                     // Same number as the listing; the row's text and date only when the row is that number.
@@ -64,7 +64,7 @@ public static class GetServiceQuery
             .ThenBy(p => p.Slug, StringComparer.Ordinal)
             .ToList();
 
-        var indexable = providers.Count(p => SiteData.IsIndexable(p.BasePriceUsd, p.CountriesCovered));
+        var indexable = providers.Count(p => Provider.IsIndexable(p.BasePriceUsd, p.CountriesCovered));
         return new ServiceDetails(page, rows, ServiceStats.From(rows), indexable);
     }
 }

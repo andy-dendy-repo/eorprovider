@@ -1,5 +1,4 @@
 using EorProvider.Api.Domain;
-using EorProvider.Api.Infrastructure.Database;
 using EorProvider.Api.Infrastructure.Web;
 
 namespace EorProvider.Api.Features.Services.GetService;
@@ -25,7 +24,7 @@ public sealed record ServiceProviderRow(
 /// <param name="DataDate">UTC date of the latest change among the providers; null without providers.</param>
 public sealed record ServiceStats(int ProviderCount, int PricedCount, int? MinPriceUsd, int? MedianPriceUsd, int? MaxPriceUsd, DateOnly? DataDate)
 {
-    /// <summary>Count, price range and median (<see cref="SiteData.Median"/>), and data date of the rows. Pure, no I/O.</summary>
+    /// <summary>Count, price range and median (<see cref="PriceRules.Median"/>), and data date of the rows. Pure, no I/O.</summary>
     public static ServiceStats From(IReadOnlyCollection<ServiceProviderRow> providers)
     {
         ArgumentNullException.ThrowIfNull(providers);
@@ -34,14 +33,14 @@ public sealed record ServiceStats(int ProviderCount, int PricedCount, int? MinPr
             providers.Count,
             prices.Count,
             prices.Count == 0 ? null : prices.Min(),
-            SiteData.Median(prices),
+            PriceRules.Median(prices),
             prices.Count == 0 ? null : prices.Max(),
             providers.Count == 0 ? null : Display.UtcDate(providers.Max(p => p.UpdatedAt)));
     }
 }
 
 /// <summary>Everything a service page shows: providers sorted by price (unpriced last), then name.</summary>
-/// <param name="IndexableProviderCount">Of <paramref name="Providers"/>, those whose own page is indexable (<see cref="SiteData.IsIndexable"/>);
+/// <param name="IndexableProviderCount">Of <paramref name="Providers"/>, those whose own page is indexable (<see cref="Provider.IsIndexable"/>);
 /// decides the thin-page guard, while the page lists all of them.</param>
 public sealed record ServiceDetails(ServicePage Page, IReadOnlyList<ServiceProviderRow> Providers, ServiceStats Stats, int IndexableProviderCount)
 {
