@@ -57,6 +57,16 @@ public sealed partial class DevelopersPageTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Developers_Get_DocumentsCompletenessSortNotSources()
+    {
+        var html = await ReadAsync("/developers");
+
+        html.ShouldContain("<code>completeness</code>", Case.Sensitive);
+        html.ShouldContain("default <code>-completeness</code>", Case.Sensitive);
+        html.ShouldNotContain("<code>sources</code>", Case.Sensitive);
+    }
+
+    [Fact]
     public async Task Developers_Get_ListsTheThreeTools()
     {
         var html = await ReadAsync("/developers");

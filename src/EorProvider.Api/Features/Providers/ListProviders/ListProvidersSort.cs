@@ -7,22 +7,39 @@ namespace EorProvider.Api.Features.Providers.ListProviders;
 /// Maps the public <c>sort</c> query value (<c>key</c> or <c>-key</c> for descending) to an ordering.
 /// Unknown values return <see langword="null"/>.
 /// </summary>
-/// <remarks>Missing values sort last in both directions. Ties are broken by name, then id.</remarks>
+/// <remarks>
+/// No sort means <see cref="Default"/> (most complete data first, see <see cref="Completeness"/>). Missing values sort last in
+/// both directions. Ties are broken by name, then id.
+/// </remarks>
 public static class ListProvidersSort
 {
-    public const string Default = "name";
+    public const string Default = "-completeness";
 
     /// <summary>Whitelisted sort keys, in the order shown in error messages.</summary>
-    public static IReadOnlyList<string> Keys { get; } = ["name", "price", "countries", "founded", "sources"];
+    public static IReadOnlyList<string> Keys { get; } = ["name", "price", "countries", "founded", "completeness"];
+
+    /// <summary>
+    /// Data completeness used by the <c>completeness</c> sort: the number of published facts. One point each for a base price
+    /// (<see cref="Provider.BasePriceUsd"/>), countries covered, founding year, headquarters country, a known entity model
+    /// (not <see cref="EntityModel.Unknown"/>) and an owned-entity count; plus one per term whose status is not
+    /// <see cref="TermStatus.NotPublished"/>; plus one per rating. Translates to SQL (no client evaluation); never returned
+    /// by the API.
+    /// </summary>
+    public static Expression<Func<Provider, int>> Completeness { get; } = p =>
+        (p.BasePriceUsd != null ? 1 : 0)
+        + (p.CountriesCovered != null ? 1 : 0)
+        + (p.FoundedYear != null ? 1 : 0)
+        + (p.HeadquartersCountry != null ? 1 : 0)
+        + (p.EntityModel != EntityModel.Unknown ? 1 : 0)
+        + (p.OwnedEntities != null ? 1 : 0)
+        + p.Terms.Count(t => t.Status != TermStatus.NotPublished)
+        + p.Ratings.Count;
 
     public static bool IsKnown(string? sort) => TryNormalize(sort, out _, out _);
 
-    /// <param name="sourceItems">Source items used for the <c>sources</c> sort (count per provider).</param>
-    public static IOrderedQueryable<Provider>? Apply(
-        IQueryable<Provider> providers, string? sort, IQueryable<SourceItem> sourceItems)
+    public static IOrderedQueryable<Provider>? Apply(IQueryable<Provider> providers, string? sort)
     {
         ArgumentNullException.ThrowIfNull(providers);
-        ArgumentNullException.ThrowIfNull(sourceItems);
         if (!TryNormalize(sort, out var key, out var descending))
         {
             return null;
@@ -34,9 +51,7 @@ public static class ListProvidersSort
             "price" => NullsLast(providers, p => p.BasePriceUsd, descending),
             "countries" => NullsLast(providers, p => p.CountriesCovered, descending),
             "founded" => NullsLast(providers, p => p.FoundedYear, descending),
-            "sources" => descending
-                ? providers.OrderByDescending(p => sourceItems.Count(s => s.ProviderId == p.Id))
-                : providers.OrderBy(p => sourceItems.Count(s => s.ProviderId == p.Id)),
+            "completeness" => descending ? providers.OrderByDescending(Completeness) : providers.OrderBy(Completeness),
             _ => throw new InvalidOperationException($"Unhandled sort key '{key}'."),
         };
 
@@ -48,8 +63,7 @@ public static class ListProvidersSort
         var value = sort?.Trim().ToLowerInvariant();
         if (string.IsNullOrEmpty(value))
         {
-            (key, descending) = (Default, false);
-            return true;
+            value = Default;
         }
 
         descending = value[0] == '-';

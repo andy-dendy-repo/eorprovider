@@ -130,10 +130,17 @@ public sealed class ProvidersPageModel(AppDbContext db, SiteSettings site) : Pag
 
     public string? Error(string key) => Errors.TryGetValue(key, out var messages) ? string.Join(" ", messages) : null;
 
-    /// <summary>Link that sorts by <paramref name="key"/>, toggling direction when it is already the sort; resets the page.</summary>
+    /// <summary>
+    /// Link that sorts by <paramref name="key"/>, toggling direction when it is already the sort; resets the page. An inactive
+    /// key starts ascending, except the default key (<c>completeness</c>), which starts descending so its link returns to the
+    /// default order (<c>/</c>).
+    /// </summary>
     public string SortUrl(string key)
     {
-        var next = CurrentSort == key ? "-" + key : key;
+        var next = CurrentSort == key ? "-" + key
+            : CurrentSort == "-" + key ? key
+            : "-" + key == ListProvidersSort.Default ? ListProvidersSort.Default
+            : key;
         return BuildUrl(("sort", next == ListProvidersSort.Default ? null : next), ("page", null));
     }
 

@@ -19,7 +19,7 @@ public static class ListProvidersHandler
         var filtered = ListProvidersQuery.Apply(db.Providers.AsNoTracking(), filter);
         var total = await filtered.CountAsync(cancellationToken);
 
-        var ordered = ListProvidersSort.Apply(filtered, filter.Sort, db.SourceItems)
+        var ordered = ListProvidersSort.Apply(filtered, filter.Sort)
             ?? throw new InvalidOperationException($"Sort '{filter.Sort}' passed validation but is unknown.");
         var skip = (int)Math.Min((long)(filter.Page - 1) * filter.PageSize, int.MaxValue);
 
@@ -29,12 +29,12 @@ public static class ListProvidersHandler
             .Select(p => new Row(
                 p.Id, p.Slug, p.Name, p.Website, p.BasePriceUsd, p.CountriesCovered, p.FoundedYear, p.HeadquartersCountry,
                 p.Headquarters == null ? null : p.Headquarters.Name, p.EntityModel,
-                p.Services.OrderBy(ps => ps.Service!.SortOrder).Select(ps => ps.Service!.Slug).ToList(), p.OwnedEntities, db.SourceItems.Count(s => s.ProviderId == p.Id), p.UpdatedAt))
+                p.Services.OrderBy(ps => ps.Service!.SortOrder).Select(ps => ps.Service!.Slug).ToList(), p.OwnedEntities, p.UpdatedAt))
             .ToListAsync(cancellationToken);
 
         var items = rows.ConvertAll(r => new ProviderSummary(
             r.Id, r.Slug, r.Name, r.Website, r.BasePriceUsd, r.CountriesCovered, r.FoundedYear, r.HeadquartersCountry,
-            r.HeadquartersCountryName, r.EntityModel.ToString(), r.Services, r.OwnedEntities, r.SourceCount, r.UpdatedAt));
+            r.HeadquartersCountryName, r.EntityModel.ToString(), r.Services, r.OwnedEntities, r.UpdatedAt));
 
         return new ProviderListResponse(items, filter.Page, filter.PageSize, total);
     }
@@ -79,6 +79,5 @@ public static class ListProvidersHandler
         EntityModel EntityModel,
         List<string> Services,
         int? OwnedEntities,
-        int SourceCount,
         DateTimeOffset UpdatedAt);
 }

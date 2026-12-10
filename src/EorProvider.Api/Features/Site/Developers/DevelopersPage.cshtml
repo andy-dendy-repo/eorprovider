@@ -79,8 +79,8 @@
             Providers, filtered and sorted. Main query parameters: <code>q</code> (name), <code>country</code> (ISO codes,
             comma-separated), <code>ownedEntity</code>, <code>service</code>, <code>entityModel</code>, <code>minPrice</code>,
             <code>maxPrice</code>, <code>hasPrice</code>, <code>minCountries</code>, <code>sort</code> (<code>name</code>,
-            <code>price</code>, <code>countries</code>, <code>founded</code>, <code>sources</code>; prefix <code>-</code> for
-            descending), <code>page</code>, <code>pageSize</code>.
+            <code>price</code>, <code>countries</code>, <code>founded</code>, <code>completeness</code>; prefix
+            <code>-</code> for descending; default <code>-completeness</code>, most complete data first), <code>page</code>, <code>pageSize</code>.
         </dd>
         <dt><code>GET @Model.Absolute("/api/providers/{slug}")</code></dt>
         <dd>One provider's full data sheet, or 404.</dd>

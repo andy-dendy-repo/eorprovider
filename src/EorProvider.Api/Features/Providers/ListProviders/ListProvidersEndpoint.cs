@@ -6,7 +6,7 @@ namespace EorProvider.Api.Features.Providers.ListProviders;
 
 /// <summary>
 /// GET /api/providers: filter (q, country, ownedEntity, service, entityModel, minPrice, maxPrice, hasPrice, minCountries),
-/// sort (name, price, countries, founded, sources; '-' for descending) and page (page, pageSize).
+/// sort (name, price, countries, founded, completeness; '-' for descending; default <c>-completeness</c>) and page (page, pageSize).
 /// <c>ownedEntity=true</c> narrows <c>country</c> to owned-entity coverage; <c>false</c> is the same as leaving it out.
 /// </summary>
 public static class ListProvidersEndpoint

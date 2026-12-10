@@ -53,6 +53,8 @@ public sealed class ListProvidersToolTests : IAsyncLifetime
         { """{"hasPrice":false}""", "hasPrice=false&pageSize=20" },
         { """{"minCountries":120}""", "minCountries=120&pageSize=20" },
         { """{"sort":"name","page":2,"pageSize":1}""", "sort=name&page=2&pageSize=1" },
+        { """{"sort":"completeness"}""", "sort=completeness&pageSize=20" },
+        { """{"sort":"-completeness"}""", "sort=-completeness&pageSize=20" },
     };
 
     [Theory]
@@ -91,6 +93,46 @@ public sealed class ListProvidersToolTests : IAsyncLifetime
         result.GetProperty("page").GetInt32().ShouldBe(1);
         result.GetProperty("total").GetInt32().ShouldBe(4);
     }
+
+    [Fact]
+    public async Task Search_NoSort_ReturnsMostCompleteFirst()
+    {
+        // Completeness: Alpha 7 (six fields + a published term), Beta 3, Legacy 1, Thin 0, Aaa Bare 0 (first by name otherwise).
+        await _factory.SeedAsync(db => db.Providers.Add(new Provider { Name = "Aaa Bare", Slug = "aaa-bare" }));
+
+        var result = Mcp.Structured(await Mcp.CallAsync(_client, Search));
+
+        Items(result).Select(i => Str(i, "name")).ShouldBe(["Alpha EOR", "Beta EOR", "Legacy EOR", "Aaa Bare", "Thin Co"]);
+    }
+
+    [Fact]
+    public async Task Search_ProviderWithDirectoryListing_ItemHasNoSourceCount()
+    {
+        await _factory.SeedAsync(db =>
+        {
+            var source = new Source { Key = "besteor", Name = "Best EOR", BaseUrl = "https://besteor.example" };
+            db.SourceItems.Add(new SourceItem
+            {
+                Source = source,
+                ProviderId = db.Providers.Single(p => p.Slug == "alpha-eor").Id,
+                Url = "https://besteor.example/alpha",
+                ContentHash = new string('a', 64),
+            });
+        });
+
+        var alpha = Items(Mcp.Structured(await Mcp.CallAsync(_client, Search, Arguments("""{"text":"alpha"}""")))).ShouldHaveSingleItem();
+
+        var names = alpha.EnumerateObject().Select(p => p.Name).ToList();
+        names.ShouldNotContain("sourceCount");
+        names.ShouldNotContain("completeness");
+    }
+
+    [Theory]
+    [InlineData("sources")]
+    [InlineData("-sources")]
+    public async Task Search_RemovedSourcesSort_IsError(string sort) =>
+        Mcp.Error(await Mcp.CallAsync(_client, Search, Arguments($$"""{"sort":"{{sort}}"}""")))
+            .ShouldContain("sort: Use one of: name, price, countries, founded, completeness", Case.Sensitive);
 
     [Fact]
     public async Task Search_ItemWithSlug_HasAbsolutePageUrl()

@@ -262,7 +262,7 @@ public sealed class ProviderCopyTests
         IReadOnlyList<ProviderTermDetails>? terms = null) =>
         new(
             "acme", "Acme", null, basePriceUsd, checkedOn, null, countriesCovered, null, null, null, entityModel, [], ownedEntities,
-            DateTimeOffset.UnixEpoch, [], [], terms ?? [], countries ?? [], [], [], []);
+            DateTimeOffset.UnixEpoch, [], [], terms ?? [], countries ?? [], [], []);
 
     private static ProviderTermDetails Term(string kind, string status, string? text) => new(kind, status, text, null, null);
 

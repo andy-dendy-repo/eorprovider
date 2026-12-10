@@ -5,7 +5,6 @@ namespace EorProvider.Api.Features.Providers.ListProviders;
 /// <param name="HeadquartersCountryName">English name of <paramref name="HeadquartersCountry"/>.</param>
 /// <param name="EntityModel">Name of the provider's entity model, e.g. <c>OwnedEntities</c>.</param>
 /// <param name="Services">Service slugs in display order, e.g. <c>["employer-of-record", "global-payroll"]</c>.</param>
-/// <param name="SourceCount">Number of imported source items matched to this provider.</param>
 public sealed record ProviderSummary(
     int Id,
     string? Slug,
@@ -19,5 +18,4 @@ public sealed record ProviderSummary(
     string EntityModel,
     IReadOnlyList<string> Services,
     int? OwnedEntities,
-    int SourceCount,
     DateTimeOffset UpdatedAt);

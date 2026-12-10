@@ -62,7 +62,7 @@ public static class ListProvidersTool
         int? maxPrice = null,
         [Description("true = only providers that publish an EOR price; false = only those that don't.")] bool? hasPrice = null,
         [Description("Minimum number of countries covered.")] int? minCountries = null,
-        [Description("Sort key: name, price, countries, founded or sources (number of directory listings); prefix with '-' for descending, e.g. '-countries'. Default name. Missing values sort last.")]
+        [Description("Sort key: name, price, countries, founded or completeness (number of published facts: price, coverage, company facts, terms, ratings); prefix with '-' for descending, e.g. '-price'. Default '-completeness' (most complete data first). Missing values sort last.")]
         string? sort = null,
         [Description("Page number, from 1.")] int? page = null,
         [Description("Items per page, 1 to 200. Default 20.")] int? pageSize = null,
@@ -109,7 +109,6 @@ public static class ListProvidersTool
                 p.EntityModel,
                 p.Services,
                 p.OwnedEntities,
-                p.SourceCount,
                 p.UpdatedAt)).ToList());
     }
 

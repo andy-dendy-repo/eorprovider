@@ -6,8 +6,8 @@
     var input = Model.Input;
     var result = Model.Result;
     var stats = Model.Stats;
-    var labels = new[] { "Provider", "From (USD/employee/month)", "Countries", "Services", "Founded", "HQ", "Listed on" };
-    var sortLinks = new[] { ("name", "Name"), ("price", "Price"), ("countries", "Countries"), ("founded", "Founded"), ("sources", "Listed on") };
+    var labels = new[] { "Provider", "From (USD/employee/month)", "Countries", "Services", "Founded", "HQ" };
+    var sortLinks = new[] { ("completeness", "Most complete"), ("name", "Name"), ("price", "Price"), ("countries", "Countries"), ("founded", "Founded") };
 }
 
 <section class="hero">
@@ -205,7 +205,7 @@ else
         </nav>
         <div class="table-wrap table-card">
             <table class="table table-hover align-middle table-providers" role="table">
-                <caption class="visually-hidden">EOR providers with published price, countries covered, services, founding year, headquarters and number of directories listing them</caption>
+                <caption class="visually-hidden">EOR providers with published price, countries covered, services, founding year and headquarters</caption>
                 <thead role="rowgroup">
                     <tr role="row">
                         <th scope="col" aria-sort="@Model.AriaSort("name")" role="columnheader"><a href="@Model.SortUrl("name")">Provider</a></th>
@@ -214,7 +214,6 @@ else
                         <th scope="col" role="columnheader">Services</th>
                         <th scope="col" class="num" aria-sort="@Model.AriaSort("founded")" role="columnheader"><a href="@Model.SortUrl("founded")">Founded</a></th>
                         <th scope="col" role="columnheader">HQ</th>
-                        <th scope="col" class="num" aria-sort="@Model.AriaSort("sources")" role="columnheader"><a href="@Model.SortUrl("sources")">Listed on</a></th>
                     </tr>
                 </thead>
                 <tbody role="rowgroup">
@@ -251,7 +250,6 @@ else
                             </td>
                             <td class="num" data-label="@labels[4]" role="cell">@(p.FoundedYear?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "—")</td>
                             <td data-label="@labels[5]" role="cell">@(p.HeadquartersCountryName ?? p.HeadquartersCountry ?? "—")</td>
-                            <td class="num" data-label="@labels[6]" role="cell">@p.SourceCount @(p.SourceCount == 1 ? "directory" : "directories")</td>
                         </tr>
                     }
                 </tbody>
@@ -313,7 +311,7 @@ else
         </div>
         <div class="info-card">
             <h3>No paid placements</h3>
-            <p>Providers cannot pay to rank higher. Default order is alphabetical; you choose the sort.</p>
+            <p>Providers cannot pay to rank higher. Default order is by how much published data we hold for a provider (price, coverage, company facts, terms and ratings), ties by name, never by payment; you choose the sort.</p>
         </div>
         <div class="info-card">
             <h3>Open data</h3>

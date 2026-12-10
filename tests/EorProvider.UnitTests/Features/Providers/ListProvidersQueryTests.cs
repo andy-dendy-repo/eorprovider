@@ -41,7 +41,7 @@ public sealed class ListProvidersQueryTests
         filter.MaxPrice.ShouldBeNull();
         filter.HasPrice.ShouldBeNull();
         filter.MinCountries.ShouldBeNull();
-        filter.Sort.ShouldBe("name");
+        filter.Sort.ShouldBe("-completeness");
         filter.Page.ShouldBe(1);
         filter.PageSize.ShouldBe(50);
     }
@@ -53,7 +53,7 @@ public sealed class ListProvidersQueryTests
 
         filter.Text.ShouldBeNull();
         filter.Countries.ShouldBeEmpty();
-        filter.Sort.ShouldBe("name");
+        filter.Sort.ShouldBe("-completeness");
         filter.Page.ShouldBe(1);
         filter.PageSize.ShouldBe(50);
     }
@@ -290,7 +290,8 @@ public sealed class ListProvidersQueryTests
     [InlineData(" -PRICE ", "-price")]
     [InlineData("-countries", "-countries")]
     [InlineData("Founded", "founded")]
-    [InlineData("-sources", "-sources")]
+    [InlineData("-Completeness", "-completeness")]
+    [InlineData("completeness", "completeness")]
     public void Parse_KnownSort_IsNormalized(string sort, string expected) =>
         ParseOk(Empty with { Sort = sort }).Sort.ShouldBe(expected);
 
@@ -298,6 +299,8 @@ public sealed class ListProvidersQueryTests
     [InlineData("updated")]
     [InlineData("-updated")]
     [InlineData("bogus")]
+    [InlineData("sources")]
+    [InlineData("-sources")]
     public void Parse_UnknownSort_ReturnsErrorUnderSort(string sort) =>
         ParseErrors(Empty with { Sort = sort }).Keys.ShouldBe(["sort"]);
 
@@ -306,7 +309,7 @@ public sealed class ListProvidersQueryTests
     {
         var message = ParseErrors(Empty with { Sort = "updated" })["sort"].ShouldHaveSingleItem();
 
-        message.ShouldContain("name, price, countries, founded, sources");
+        message.ShouldContain("name, price, countries, founded, completeness");
     }
 
     // ---- paging ----

@@ -25,7 +25,7 @@ public sealed class ListProvidersSortTests
     [InlineData("-FOUNDED", new[] { "Gamma", "Beta", "Alpha" })]
     public void Apply_KnownSort_OrdersProviders(string? sort, string[] expected)
     {
-        var ordered = ListProvidersSort.Apply(Providers, sort, NoItems);
+        var ordered = ListProvidersSort.Apply(Providers, sort);
 
         ordered.ShouldNotBeNull();
         ordered.Select(p => p.Name).ShouldBe(expected);
@@ -39,13 +39,15 @@ public sealed class ListProvidersSortTests
     [InlineData("-")]
     [InlineData("--price")]
     [InlineData("+price")]
+    [InlineData("sources")]
+    [InlineData("-sources")]
     public void Apply_UnknownSort_ReturnsNull(string sort) =>
-        ListProvidersSort.Apply(Providers, sort, NoItems).ShouldBeNull();
+        ListProvidersSort.Apply(Providers, sort).ShouldBeNull();
 
     [Theory]
     [InlineData(null)]
     [InlineData("  ")]
-    [InlineData("sources")]
+    [InlineData("completeness")]
     [InlineData("-Countries")]
     public void IsKnown_WhitelistedOrBlank_ReturnsTrue(string? sort) =>
         ListProvidersSort.IsKnown(sort).ShouldBeTrue();
@@ -53,6 +55,8 @@ public sealed class ListProvidersSortTests
     [Theory]
     [InlineData("updated")]
     [InlineData("rating")]
+    [InlineData("sources")]
+    [InlineData("-sources")]
     public void IsKnown_NotWhitelisted_ReturnsFalse(string sort) =>
         ListProvidersSort.IsKnown(sort).ShouldBeFalse();
 
@@ -73,7 +77,7 @@ public sealed class ListProvidersSortTests
     [InlineData("-founded", new[] { "Beta", "Gamma", "Alpha", "Delta" })]
     public void Apply_MissingValues_PutsThemLastByName(string sort, string[] expected)
     {
-        var ordered = ListProvidersSort.Apply(ProvidersWithNulls, sort, NoItems);
+        var ordered = ListProvidersSort.Apply(ProvidersWithNulls, sort);
 
         ordered.ShouldNotBeNull();
         ordered.Select(p => p.Name).ShouldBe(expected);
@@ -89,41 +93,126 @@ public sealed class ListProvidersSortTests
             new() { Id = 5, Name = "Same", BasePriceUsd = 100 },
         }.AsQueryable();
 
-        var ordered = ListProvidersSort.Apply(providers, "-price", NoItems);
+        var ordered = ListProvidersSort.Apply(providers, "-price");
 
         ordered.ShouldNotBeNull();
         ordered.Select(p => p.Id).ShouldBe([3, 5, 7]);
     }
 
-    private static readonly IQueryable<SourceItem> SourceItems = new List<SourceItem>
+    // ---- completeness ----
+
+    // Beta: 6 provider fields + 2 published terms + 1 rating = 9; Alpha: price + 1 rating = 2; Gamma: nothing (and a NotPublished term) = 0.
+    private static readonly IQueryable<Provider> ProvidersByCompleteness = new List<Provider>
     {
-        Item(1), Item(1), Item(3), Item(3), Item(3), Item(null),
+        new() { Id = 1, Name = "Gamma", Terms = [Term(TermStatus.NotPublished)] },
+        new() { Id = 2, Name = "Alpha", BasePriceUsd = 399, Ratings = [Rating()] },
+        new()
+        {
+            Id = 3, Name = "Beta", BasePriceUsd = 599, CountriesCovered = 150, FoundedYear = 2019, HeadquartersCountry = "US",
+            EntityModel = EntityModel.OwnedEntities, OwnedEntities = 40, Terms = [Term(TermStatus.Charged), Term(TermStatus.None)],
+            Ratings = [Rating()],
+        },
     }.AsQueryable();
 
     [Theory]
-    [InlineData("sources", new[] { "Alpha", "Beta", "Gamma" })]
-    [InlineData("-sources", new[] { "Gamma", "Beta", "Alpha" })]
-    public void Apply_SourcesWithItems_OrdersByItemCount(string sort, string[] expected)
+    [InlineData("completeness", new[] { "Gamma", "Alpha", "Beta" })]
+    [InlineData("-completeness", new[] { "Beta", "Alpha", "Gamma" })]
+    [InlineData(" -Completeness ", new[] { "Beta", "Alpha", "Gamma" })]
+    public void Apply_Completeness_OrdersByNumberOfPublishedFacts(string sort, string[] expected)
     {
-        var ordered = ListProvidersSort.Apply(Providers, sort, SourceItems);
+        var ordered = ListProvidersSort.Apply(ProvidersByCompleteness, sort);
 
         ordered.ShouldNotBeNull();
         ordered.Select(p => p.Name).ShouldBe(expected);
     }
 
     [Theory]
-    [InlineData("sources")]
-    [InlineData("-sources")]
-    public void Apply_SourcesWithoutItems_FallsBackToName(string sort)
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Apply_NoSort_OrdersByCompletenessDescending(string? sort)
     {
-        var ordered = ListProvidersSort.Apply(Providers, sort, NoItems);
+        var ordered = ListProvidersSort.Apply(ProvidersByCompleteness, sort);
 
         ordered.ShouldNotBeNull();
-        ordered.Select(p => p.Name).ShouldBe(["Alpha", "Beta", "Gamma"]);
+        ordered.Select(p => p.Name).ShouldBe(["Beta", "Alpha", "Gamma"]);
     }
 
-    private static readonly IQueryable<SourceItem> NoItems = Enumerable.Empty<SourceItem>().AsQueryable();
+    [Fact]
+    public void Default_IsCompletenessDescending() =>
+        ListProvidersSort.Default.ShouldBe("-completeness");
 
-    private static SourceItem Item(int? providerId) =>
-        new() { Url = $"https://source.example/{Guid.NewGuid():N}", ContentHash = "hash", ProviderId = providerId };
+    [Fact]
+    public void Completeness_AllProviderFields_CountsOnePointEach()
+    {
+        var provider = new Provider
+        {
+            Name = "Full",
+            BasePriceUsd = 1,
+            CountriesCovered = 1,
+            FoundedYear = 2000,
+            HeadquartersCountry = "DE",
+            EntityModel = EntityModel.Partner,
+            OwnedEntities = 0,
+        };
+
+        Score(provider).ShouldBe(6);
+    }
+
+    [Fact]
+    public void Completeness_EmptyProvider_IsZero() =>
+        Score(new Provider { Name = "Empty" }).ShouldBe(0);
+
+    [Fact]
+    public void Completeness_UnknownEntityModel_DoesNotCount() =>
+        Score(new Provider { Name = "X", EntityModel = EntityModel.Unknown, OwnedEntities = 3 }).ShouldBe(1);
+
+    [Fact]
+    public void Completeness_NotPublishedTerms_DoNotCount()
+    {
+        var provider = new Provider
+        {
+            Name = "X",
+            Terms = [Term(TermStatus.NotPublished), Term(TermStatus.NotPublished), Term(TermStatus.Offered)],
+        };
+
+        Score(provider).ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData(TermStatus.Charged)]
+    [InlineData(TermStatus.None)]
+    [InlineData(TermStatus.Offered)]
+    [InlineData(TermStatus.NotOffered)]
+    public void Completeness_PublishedTermStatus_CountsOnePoint(TermStatus status) =>
+        Score(new Provider { Name = "X", Terms = [Term(status)] }).ShouldBe(1);
+
+    [Fact]
+    public void Completeness_Ratings_CountOnePointEach() =>
+        Score(new Provider { Name = "X", Ratings = [Rating(), Rating(), Rating()] }).ShouldBe(3);
+
+    [Theory]
+    [InlineData("completeness")]
+    [InlineData("-completeness")]
+    public void Apply_SameCompleteness_BreaksTieByNameThenId(string sort)
+    {
+        var providers = new List<Provider>
+        {
+            new() { Id = 9, Name = "Beta", FoundedYear = 2000 },
+            new() { Id = 7, Name = "Same", BasePriceUsd = 100 },
+            new() { Id = 3, Name = "Same", CountriesCovered = 10 },
+            new() { Id = 5, Name = "Alpha", Ratings = [Rating()] },
+        }.AsQueryable();
+
+        var ordered = ListProvidersSort.Apply(providers, sort);
+
+        ordered.ShouldNotBeNull();
+        ordered.Select(p => p.Id).ShouldBe([5, 9, 3, 7]);
+    }
+
+    private static int Score(Provider provider) => ListProvidersSort.Completeness.Compile()(provider);
+
+    private static ProviderTerm Term(TermStatus status) => new() { Kind = TermKind.Deposit, Status = status };
+
+    private static ProviderRating Rating() => new() { Platform = RatingPlatform.G2, Score = 4.5m, ReviewCount = 10 };
 }

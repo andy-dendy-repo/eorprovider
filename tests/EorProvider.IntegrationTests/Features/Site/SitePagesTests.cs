@@ -30,6 +30,15 @@ public sealed class SitePagesTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task About_Get_NamesCompletenessAsSortNotDirectoryListings()
+    {
+        var html = await ReadAsync("/about");
+
+        html.ShouldContain("how complete the published data we hold", Case.Sensitive);
+        html.ShouldNotContain("directory listings", Case.Insensitive);
+    }
+
+    [Fact]
     public async Task About_Get_ShowsContactEmailLink() =>
         (await ReadAsync("/about")).ShouldContain($"href=\"mailto:{SiteSettings.ContactEmail}\"");
 
