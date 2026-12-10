@@ -15,6 +15,8 @@ namespace EorProvider.IntegrationTests.Features.Providers;
 /// </summary>
 public sealed partial class CountryNamesTests : IAsyncLifetime
 {
+    private static readonly string[] ElevenCountries = ["US", "DE", "FR", "AX", "CI", "GB", "NL", "JP", "CA", "MX", "BR"];
+
     private readonly ApiFactory _factory = new();
 
     public async ValueTask InitializeAsync()
@@ -144,13 +146,13 @@ public sealed partial class CountryNamesTests : IAsyncLifetime
     // ---- listing page ----
 
     [Fact]
-    public async Task ListingPage_CountrySelect_ListsOnlyCountriesWithProviderRowsByName()
+    public async Task ListingPage_CountryPicker_ListsOnlyCountriesWithProviderRowsByName()
     {
-        var options = CountryOptions(await GetHtmlAsync("/"));
+        var html = await GetHtmlAsync("/");
+        var options = CountryOptions(html);
 
         options.Select(o => (o.Value, o.Label)).ShouldBe(
         [
-            ("", "Any country"),
             ("AX", "Åland Islands"),
             ("CI", "Côte d’Ivoire"),
             ("FR", "France"),
@@ -158,26 +160,75 @@ public sealed partial class CountryNamesTests : IAsyncLifetime
             ("US", "United States"),
         ]);
         options.ShouldNotContain(o => o.Selected);
+        CountrySummary(html).ShouldBe("Any country");
     }
 
     [Theory]
     [InlineData("DE")]
     [InlineData("de")]
-    public async Task ListingPage_CountryFilter_SelectsThatOptionOnly(string country)
+    [InlineData(" de ")]
+    public async Task ListingPage_CountryFilter_ChecksThatCountryOnly(string country)
     {
-        var options = CountryOptions(await GetHtmlAsync($"/?country={country}"));
+        var html = await GetHtmlAsync($"/?country={Uri.EscapeDataString(country)}");
+        var options = CountryOptions(html);
 
         options.Where(o => o.Selected).Select(o => o.Value).ShouldBe(["DE"]);
+        options.Count.ShouldBe(5);
+        CountrySummary(html).ShouldBe("Germany");
+    }
+
+    [Theory]
+    [InlineData("/?country=US&country=DE")]
+    [InlineData("/?country=US,DE")]
+    [InlineData("/?country=us,DE&country=US")]
+    public async Task ListingPage_SeveralCountries_ChecksEachAndFiltersByAll(string url)
+    {
+        var html = await GetHtmlAsync(url);
+        var options = CountryOptions(html);
+
+        options.Where(o => o.Selected).Select(o => o.Value).ShouldBe(["DE", "US"]);
+        options.Count.ShouldBe(5);
+        CountrySummary(html).ShouldBe("Germany, United States"); // list order, not query order
+        Html.CellTexts(html, "HQ").ShouldBe(["United Kingdom"]); // only Gamma covers both
+    }
+
+    [Fact]
+    public async Task ListingPage_ThreeCountries_SummarizesAsCount()
+    {
+        var html = await GetHtmlAsync("/?country=US&country=DE&country=FR");
+
+        CountrySummary(html).ShouldBe("3 countries");
+        CountryOptions(html).Count(o => o.Selected).ShouldBe(3);
+    }
+
+    [Fact]
+    public async Task ListingPage_CountryNotInOptions_KeepsItAsExtraCheckedBox()
+    {
+        var options = CountryOptions(await GetHtmlAsync("/?country=JP&country=DE"));
+
+        options.Where(o => o.Selected).Select(o => o.Value).ShouldBe(["JP", "DE"]);
         options.Count.ShouldBe(6);
     }
 
     [Fact]
-    public async Task ListingPage_CountryListNotInOptions_KeepsItAsExtraSelectedOption()
+    public async Task ListingPage_ElevenCountries_Answers400WithCountryError()
     {
-        var options = CountryOptions(await GetHtmlAsync("/?country=US,DE"));
+        var url = "/?" + string.Join("&", ElevenCountries.Select(c => "country=" + c));
+        var response = await _factory.CreateClient().GetAsync(new Uri(url, UriKind.Relative), TestContext.Current.CancellationToken);
 
-        options.Where(o => o.Selected).Select(o => o.Value).ShouldBe(["US,DE"]);
-        options.Count.ShouldBe(7);
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        html.ShouldContain("id=\"e-country\"");
+        CountryOptions(html).Count(o => o.Selected).ShouldBe(11);
+    }
+
+    [Fact]
+    public async Task ListProvidersApi_RepeatedCountryKeys_FilterByAll()
+    {
+        var list = await _factory.CreateClient().GetFromJsonAsync<ProviderListResponse>(
+            new Uri("/api/providers?country=US&country=DE", UriKind.Relative), TestContext.Current.CancellationToken);
+
+        list.ShouldNotBeNull().Items.Select(i => i.Slug).ShouldBe(["gamma-eor"]);
     }
 
     [Fact]
@@ -193,7 +244,7 @@ public sealed partial class CountryNamesTests : IAsyncLifetime
     // ---- helpers ----
 
     /// <summary>Single-name pricing Countries cells: whitespace-only before and after the text, no nested tags.</summary>
-    [GeneratedRegex(@"<td>\s+([^<\s][^<]*?)\s+</td>")]
+    [GeneratedRegex(@"<td data-label=""Countries"">\s+([^<\s][^<]*?)\s+</td>")]
     private static partial Regex CellTexts();
 
     private static ProviderPrice Price(string? country, long amountMinor, string currency) => new()
@@ -224,21 +275,31 @@ public sealed partial class CountryNamesTests : IAsyncLifetime
 
     private static List<(string Value, string Label, bool Selected)> CountryOptions(string html)
     {
-        var select = CountrySelect().Match(html);
-        select.Success.ShouldBeTrue("page has no country <select>");
-        return Option().Matches(select.Groups[1].Value)
+        var picker = CountryPicker().Match(html);
+        picker.Success.ShouldBeTrue("page has no country picker");
+        return CountryBox().Matches(picker.Groups[1].Value)
             .Select(m => (
                 WebUtility.HtmlDecode(m.Groups["value"].Value),
-                WebUtility.HtmlDecode(m.Groups["label"].Value),
-                m.Groups["attrs"].Value.Contains("selected", StringComparison.Ordinal)))
+                WebUtility.HtmlDecode(m.Groups["label"].Value.Trim()),
+                m.Groups["attrs"].Value.Contains("checked", StringComparison.Ordinal)))
             .ToList();
     }
 
-    [GeneratedRegex("<select[^>]*id=\"f-country\"[^>]*>(.*?)</select>", RegexOptions.Singleline)]
-    private static partial Regex CountrySelect();
+    private static string CountrySummary(string html)
+    {
+        var summary = CountrySummaryText().Match(html);
+        summary.Success.ShouldBeTrue("country picker has no summary");
+        return WebUtility.HtmlDecode(summary.Groups[1].Value);
+    }
 
-    [GeneratedRegex("<option value=\"(?<value>[^\"]*)\"(?<attrs>[^>]*)>(?<label>[^<]*)</option>")]
-    private static partial Regex Option();
+    [GeneratedRegex("<details[^>]*id=\"f-country\"[^>]*>(.*?)</details>", RegexOptions.Singleline)]
+    private static partial Regex CountryPicker();
+
+    [GeneratedRegex("<input[^>]*name=\"country\" value=\"(?<value>[^\"]*)\"(?<attrs>[^>]*)>\\s*<span>(?<label>[^<]*)</span>", RegexOptions.Singleline)]
+    private static partial Regex CountryBox();
+
+    [GeneratedRegex("<span class=\"multi-select-value\" data-ms-value>([^<]*)</span>")]
+    private static partial Regex CountrySummaryText();
 
     [GeneratedRegex("<li>([^<]+?) <span class=\"text-body-secondary\">")]
     private static partial Regex CountryListItems();

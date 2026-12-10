@@ -204,8 +204,8 @@ public sealed partial class ProviderPageTests : IAsyncLifetime
     {
         var pricing = Section(await GetOkAsync("/providers/gamma-eor"), "pricing");
 
-        Regex.IsMatch(pricing, @"<td>\s*Global\s*</td>").ShouldBeTrue();
-        Regex.IsMatch(pricing, @"<td>\s*Italy\s*</td>").ShouldBeTrue();
+        Regex.IsMatch(pricing, @"<td[^>]*>\s*Global\s*</td>").ShouldBeTrue();
+        Regex.IsMatch(pricing, @"<td[^>]*>\s*Italy\s*</td>").ShouldBeTrue();
     }
 
     [Fact]

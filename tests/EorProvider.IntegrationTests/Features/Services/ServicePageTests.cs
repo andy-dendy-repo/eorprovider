@@ -564,10 +564,10 @@ public sealed partial class ServicePageTests : IAsyncLifetime
     [GeneratedRegex("<th scope=\"row\"[^>]*>\\s*<a href=\"([^\"]+)\"")]
     private static partial Regex RowLink();
 
-    [GeneratedRegex("</th>\\s*<td class=\"num\">([^<]*)</td>")]
+    [GeneratedRegex("</th>\\s*<td class=\"num\" data-label=\"[^\"]*\">([^<]*)</td>")]
     private static partial Regex PriceCells();
 
-    [GeneratedRegex("<th scope=\"row\"[^>]*>\\s*<a href=\"([^\"]+)\">[^<]*</a>\\s*</th>\\s*<td class=\"num\">([^<]*)</td>\\s*<td>((?:(?!</td>).)*)</td>", RegexOptions.Singleline)]
+    [GeneratedRegex("<th scope=\"row\"[^>]*>\\s*<a href=\"([^\"]+)\">[^<]*</a>\\s*</th>\\s*<td class=\"num\" data-label=\"[^\"]*\">([^<]*)</td>\\s*<td class=\"wide-cell\" data-label=\"As stated\">((?:(?!</td>).)*)</td>", RegexOptions.Singleline)]
     private static partial Regex PriceRows();
 
     [GeneratedRegex("<a href=\"/providers/corb\">Corb</a>\\s*</th>\\s*<td class=\"num[^\"]*\"[^>]*>([^<]*)</td>")]

@@ -28,7 +28,7 @@
     }
     else
     {
-        <div class="table-wrap">
+        <div class="table-wrap table-card">
             <table class="table table-hover align-middle table-providers">
                 <caption>@count.ToString(inv) @(count == 1 ? "provider" : "providers") listing @text.Name, by lowest published global price @text.Unit (USD), then name</caption>
                 <thead>
@@ -45,8 +45,8 @@
                     {
                         <tr>
                             <th scope="row" class="provider-name"><a href="/providers/@p.Slug">@p.Name</a></th>
-                            <td class="num">@ServiceCopy.Price(p.PriceUsd)</td>
-                            <td>
+                            <td class="num" data-label="From (USD @text.Unit)">@ServiceCopy.Price(p.PriceUsd)</td>
+                            <td class="wide-cell" data-label="As stated">
                                 @if (p.PriceUsd is null)
                                 {
                                     @:—
@@ -64,8 +64,8 @@
                                     @(p.PriceAsStated ?? "—")
                                 }
                             </td>
-                            <td class="num">@(p.CountriesCovered?.ToString(inv) ?? "Not published")</td>
-                            <td>@(Display.EntityModelLabel(p.EntityModel) ?? "Not published")</td>
+                            <td class="num" data-label="Countries covered">@(p.CountriesCovered?.ToString(inv) ?? "Not published")</td>
+                            <td data-label="Entity model">@(Display.EntityModelLabel(p.EntityModel) ?? "Not published")</td>
                         </tr>
                     }
                 </tbody>
