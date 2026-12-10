@@ -50,12 +50,13 @@ public sealed class SeoFilesTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Sitemap_Get_ListsRootAboutDevelopersIndexableServicesAndIndexableProvidersOnly() =>
+    public async Task Sitemap_Get_ListsRootAboutDevelopersContactIndexableServicesAndIndexableProvidersOnly() =>
         (await LocsAsync()).Keys.ShouldBe(
         [
             "https://eorprovider.com/",
             "https://eorprovider.com/about",
             "https://eorprovider.com/developers",
+            "https://eorprovider.com/contact", // not /contact/thanks
             "https://eorprovider.com/services/employer-of-record", // alpha, beta and gamma are indexable; thin-co is not; Legacy has no slug
             "https://eorprovider.com/providers/alpha-eor",
             "https://eorprovider.com/providers/beta-eor",
@@ -83,7 +84,7 @@ public sealed class SeoFilesTests : IAsyncLifetime
 
         var urls = XDocument.Parse(xml).Descendants(Ns + "url").ToList();
 
-        urls.Select(u => u.Element(Ns + "loc")!.Value).ShouldBe(["https://eorprovider.com/", "https://eorprovider.com/about", "https://eorprovider.com/developers"]);
+        urls.Select(u => u.Element(Ns + "loc")!.Value).ShouldBe(["https://eorprovider.com/", "https://eorprovider.com/about", "https://eorprovider.com/developers", "https://eorprovider.com/contact"]);
         urls.ShouldAllBe(u => u.Element(Ns + "lastmod") == null);
     }
 

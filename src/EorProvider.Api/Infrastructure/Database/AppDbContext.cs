@@ -17,6 +17,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Source> Sources => Set<Source>();
     public DbSet<SourceItem> SourceItems => Set<SourceItem>();
     public DbSet<SourceItemVersion> SourceItemVersions => Set<SourceItemVersion>();
+    public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -156,6 +157,18 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             ConfigureFactSource(rating);
             rating.Property(r => r.Platform).HasConversion<string>().HasMaxLength(FieldLengths.Enum);
             rating.HasIndex(r => new { r.ProviderId, r.Platform }).IsUnique();
+        });
+
+        modelBuilder.Entity<ContactMessage>(message =>
+        {
+            message.Property(m => m.Name).HasMaxLength(FieldLengths.Name);
+            message.Property(m => m.Email).HasMaxLength(FieldLengths.Email);
+            message.Property(m => m.Company).HasMaxLength(FieldLengths.Company);
+            message.Property(m => m.Topic).HasConversion<string>().HasMaxLength(FieldLengths.Enum);
+            message.Property(m => m.Message).HasMaxLength(FieldLengths.ContactMessage);
+            message.HasIndex(m => m.CreatedAt);
+            // Deleting a provider keeps its messages (ProviderId becomes null).
+            message.HasOne(m => m.Provider).WithMany().HasForeignKey(m => m.ProviderId).OnDelete(DeleteBehavior.SetNull);
         });
     }
 

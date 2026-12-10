@@ -23,4 +23,7 @@ public static class FieldLengths
     public const int AsStated = 500;
     public const int TermText = 1000;
     public const int LegalEntityName = 300;
+    public const int Email = 254;
+    public const int Company = 200;
+    public const int ContactMessage = 5000;
 }

@@ -5,13 +5,12 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc.ApplicationModels;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.AspNetCore.OutputCaching;
 
 namespace EorProvider.Api.Infrastructure.Web;
 
 /// <summary>
 /// Admin pages (<c>Features/Admin/</c>): mounted under <c>/{Admin:Path}/</c> (no routes when unset), cookie login with the
-/// access key (<see cref="AccessKey"/>), <c>no-store</c> and <c>noindex</c> headers, never output-cached. Also persists data
+/// access key (<see cref="AccessKey"/>), <c>no-store</c> and <c>noindex</c> headers, never output-cached (marked <see cref="NeverOutputCacheAttribute"/>). Also persists data
 /// protection keys when <c>DataProtection:KeysPath</c> is set, so deploys keep sessions and open forms valid.
 /// </summary>
 public static class AdminSetup
@@ -67,7 +66,11 @@ public static class AdminSetup
             options.Conventions.AuthorizeFolder(Folder);
             options.Conventions.AllowAnonymousToPage(LoginPage);
             options.Conventions.AddFolderRouteModelConvention(Folder, model => MountUnderAdminPath(model, admin.Path));
-            options.Conventions.AddFolderApplicationModelConvention(Folder, model => model.Filters.Add(new AdminResponseHeadersFilter()));
+            options.Conventions.AddFolderApplicationModelConvention(Folder, model =>
+            {
+                model.Filters.Add(new AdminResponseHeadersFilter());
+                model.EndpointMetadata.Add(new NeverOutputCacheAttribute()); // see WebSetup.NeverCacheMarkedPages
+            });
         });
 
         return services;
@@ -76,30 +79,6 @@ public static class AdminSetup
     /// <summary>The principal for a successful login with <paramref name="key"/>.</summary>
     public static ClaimsPrincipal CreatePrincipal(string key) =>
         new(new ClaimsIdentity([new Claim(KeyClaim, AccessKey.Fingerprint(key))], Scheme));
-
-    /// <summary>
-    /// <c>Finally</c> convention for <c>MapRazorPages()</c>: removes output cache policies from admin page endpoints, so the
-    /// site-wide <c>CacheOutput(SiteCache.PagesPolicy)</c> never applies to them (with no policy, nothing is cached).
-    /// </summary>
-    public static void NeverCacheAdminPages(EndpointBuilder endpoint)
-    {
-        ArgumentNullException.ThrowIfNull(endpoint);
-        if (!endpoint.Metadata.OfType<PageActionDescriptor>().Any(IsAdminPage))
-        {
-            return;
-        }
-
-        for (var i = endpoint.Metadata.Count - 1; i >= 0; i--)
-        {
-            if (endpoint.Metadata[i] is IOutputCachePolicy or OutputCacheAttribute)
-            {
-                endpoint.Metadata.RemoveAt(i);
-            }
-        }
-    }
-
-    private static bool IsAdminPage(PageActionDescriptor page) =>
-        page.ViewEnginePath.StartsWith(Folder + "/", StringComparison.Ordinal);
 
     /// <summary>
     /// Admin pages use relative <c>@page</c> templates (<c>"login"</c>, <c>"providers/{id:int}/delete"</c>, none for the home);

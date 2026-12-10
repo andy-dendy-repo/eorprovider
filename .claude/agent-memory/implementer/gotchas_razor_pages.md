@@ -1,6 +1,6 @@
 ---
 name: gotchas-razor-pages
-description: Razor Pages / output cache / JSON-LD gotchas hit while building the public pages (route regex escaping, ld+json encoding, directive name clashes, cache in tests)
+description: Razor Pages / output cache / JSON-LD gotchas hit while building the public pages (route regex escaping, ld+json encoding, directive name clashes, cache in tests, NeverOutputCache marker, 303 redirects)
 metadata:
   type: project
 ---
@@ -25,4 +25,6 @@ metadata:
 - `Context` is not available in Razor *Page* views (CS0103); use `ViewContext.HttpContext` (works in pages and partials).
 - ModelState keys are case-insensitive: handler errors keyed camelCase (`sourceUrl`) copied as `Input.sourceUrl` show under `asp-validation-for="Input.SourceUrl"`. Keys with no property (route keys like `countryCode`) need `@Html.ValidationMessage("Input.countryCode")`.
 - Non-nullable reference properties on a `[BindProperty]` model are implicitly `[Required]` in MVC; keep form/JSON input records all-nullable (`string?`, `List<string>?`) when the handler owns validation. Unchecked checkboxes post nothing (list stays null).
+- Output cache exclusion is a marker: `[NeverOutputCache]` on a PageModel (Infrastructure/Web) + `WebSetup.NeverCacheMarkedPages` Finally; admin pages get it via `PageApplicationModel.EndpointMetadata.Add(...)` in AdminSetup's folder convention (works for lazily compiled pages too). Smoke the exclusion on a page *without* a form: antiforgery's Set-Cookie already stops caching, so a form page shows no `Age:` either way.
+- 303 from a page handler: `Response.Headers.Location = url; return StatusCode(303);` (RedirectResult only does 301/302/307/308). Trim-then-validate input: `Input.Trim(); ModelState.Clear(); TryValidateModel(Input, nameof(Input));`.
 **How to apply:** check before writing Razor pages or page tests. Related: [[gotchas-dotnet-env]]

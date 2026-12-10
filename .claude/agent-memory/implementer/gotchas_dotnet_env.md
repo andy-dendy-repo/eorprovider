@@ -40,4 +40,5 @@ metadata:
 - CA1000 (warnings = errors): no static factory methods on a generic type; put them in a non-generic static class of the same name (`AdminResult.Ok<T>()`).
 - `MapOpenApi(pattern)` must contain `{documentName}`; pin a fixed URL with a regex constraint (`/api/{documentName:regex(^admin$)}/openapi.json`). The default `/openapi/{documentName}.json` serves *every* registered document, so constrain it too. Default `ShouldInclude` puts ungrouped endpoints in every document: set it explicitly per document.
 - Auth on many endpoints before body binding: endpoint metadata (`builder.Add(e => e.Metadata.Add(...))`) + a middleware after `UseRouting` that checks `GetEndpoint()?.Metadata` (see `ImportKeyFilter`). `ProducesResponseTypeMetadata` has a public ctor for the 401/404 docs.
+- New timestamp columns that must be sorted (admin lists "newest first"): use `DateTime` UTC (`clock.GetUtcNow().UtcDateTime`), which SQLite orders as TEXT, not `DateTimeOffset` (#20 ContactMessage.CreatedAt).
 **How to apply:** check these before schema changes, smoke runs and auth filters. Related: [[implementer-memory]]

@@ -23,3 +23,5 @@ Found on 2026-12-09 while writing the admin panel tests (Features/Admin, helper 
 
 **Why:** each one caused a false failure or a vacuous test on the first run.
 **How to apply:** any test of admin pages, forms, cookies or config validation. Related: [[integration-setup-gotchas]], [[razor-pages-testing]]
+
+Public forms (contact form, 2026-12-10): a "valid form" helper that already contains a field (e.g. empty honeypot `website`) plus an appended second value for the same name sends both; model binding takes the FIRST value, so the honeypot looked empty and the test failed as if the product saved spam. Override fields in the dictionary, never append a duplicate key. Rate-limit buckets are per app instance, so a per-test `ApiFactory` already isolates them; `CF-Connecting-IP` only matters inside one test. Prove "not output-cached" (no `Age`) with a control: a cached public page (`/about`) requested twice does have `Age`.

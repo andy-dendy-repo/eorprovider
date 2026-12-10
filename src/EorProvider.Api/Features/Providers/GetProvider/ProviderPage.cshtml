@@ -233,6 +233,7 @@
 }
 
 <p>Data checked <time datetime="@Display.IsoDate(Model.LastChecked)">@Display.Date(Model.LastChecked)</time>.</p>
+<p>Is this data wrong? <a href="/contact?topic=data-correction&amp;provider=@Uri.EscapeDataString(p.Slug)">Tell us</a>.</p>
 
 @functions {
     private static Microsoft.AspNetCore.Html.IHtmlContent CheckedOn(DateOnly? date)

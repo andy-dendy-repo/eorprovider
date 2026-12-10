@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace EorProvider.Api.Infrastructure.Web;
 
-/// <summary>Rate limiter setup and the policy names the public API endpoints and the admin login use.</summary>
+/// <summary>Rate limiter setup and the policy names the public API endpoints, the admin login and the contact form use.</summary>
 public static class SiteRateLimits
 {
     /// <summary>Fixed window per client IP: <c>RateLimit:PermitPerMinute</c> requests (default 60) per minute, no queue.</summary>
@@ -15,6 +15,16 @@ public static class SiteRateLimits
     public const string AdminLoginPolicy = "admin-login";
 
     public const int AdminLoginPermitPerMinute = 10;
+
+    /// <summary>
+    /// Contact form: POSTs limited to <see cref="ContactPermitLimit"/> per client IP per <see cref="ContactWindowMinutes"/>
+    /// minutes; GETs are not limited.
+    /// </summary>
+    public const string ContactPolicy = "contact";
+
+    public const int ContactPermitLimit = 5;
+
+    public const int ContactWindowMinutes = 10;
 
     public static IServiceCollection AddSiteRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {
@@ -52,6 +62,16 @@ public static class SiteRateLimits
                 {
                     PermitLimit = AdminLoginPermitPerMinute,
                     Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                    AutoReplenishment = true,
+                })
+                : RateLimitPartition.GetNoLimiter(string.Empty));
+
+            options.AddPolicy(ContactPolicy, httpContext => HttpMethods.IsPost(httpContext.Request.Method)
+                ? RateLimitPartition.GetFixedWindowLimiter(GetClientIp(httpContext), _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = ContactPermitLimit,
+                    Window = TimeSpan.FromMinutes(ContactWindowMinutes),
                     QueueLimit = 0,
                     AutoReplenishment = true,
                 })

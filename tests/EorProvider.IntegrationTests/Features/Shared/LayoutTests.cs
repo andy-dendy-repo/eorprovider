@@ -70,11 +70,11 @@ public sealed partial class LayoutTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Get_Page_HeaderHasListingCtaMailtoWithSubject()
+    public async Task Get_Page_HeaderHasListingCtaToContactForm()
     {
         var nav = MainNav(await ReadAsync("/about"));
 
-        nav.ShouldContain($"href=\"mailto:{SiteSettings.ContactEmail}?subject=Listing%20inquiry\">List your company</a>", Case.Sensitive);
+        nav.ShouldContain("href=\"/contact?topic=listing\">List your company</a>", Case.Sensitive);
     }
 
     [Fact]
@@ -121,6 +121,10 @@ public sealed partial class LayoutTests : IAsyncLifetime
         links.ShouldContain("/about#privacy");
         links.ShouldContain($"mailto:{SiteSettings.ContactEmail}");
     }
+
+    [Fact]
+    public async Task Get_Page_FooterLinksContactForm() =>
+        Hrefs(Footer(await ReadAsync("/about"))).ShouldContain("/contact");
 
     [Fact]
     public async Task Get_Page_FooterServicesNavLinksEveryServicePage()

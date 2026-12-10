@@ -34,6 +34,15 @@ public sealed class SitePagesTests : IAsyncLifetime
         (await ReadAsync("/about")).ShouldContain($"href=\"mailto:{SiteSettings.ContactEmail}\"");
 
     [Fact]
+    public async Task About_Get_LinksContactForm() =>
+        Html.Slice(await ReadAsync("/about"), "<section aria-labelledby=\"contact\">", "</section>")
+            .ShouldContain("<a href=\"/contact\">contact form</a>", Case.Sensitive);
+
+    [Fact]
+    public async Task About_Get_PrivacyMentionsStoredContactMessages() =>
+        Html.Slice(await ReadAsync("/about"), "id=\"privacy\"", "</section>").ShouldContain("we store the name, email address, company and");
+
+    [Fact]
     public async Task About_Get_JsonLdHasAboutPage()
     {
         using var jsonLd = Html.JsonLd(await ReadAsync("/about"));

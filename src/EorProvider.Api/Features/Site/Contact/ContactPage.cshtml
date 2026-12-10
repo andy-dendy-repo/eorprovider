@@ -1,0 +1,106 @@
+@page "/contact"
+@using EorProvider.Api.Features.Site.Contact
+@using EorProvider.Api.Infrastructure.Database
+@model ContactPageModel
+
+<h1 class="page-title">Contact EOR Provider</h1>
+<p class="lead page-lead">
+    Use this form to list your company, correct a figure on a provider page or ask a question. Listing is free, and we reply
+    by email. You can also write to <a href="mailto:@SiteSettings.ContactEmail">@SiteSettings.ContactEmail</a>.
+</p>
+
+<div class="row g-5">
+    <div class="col-lg-7">
+        <form method="post" class="contact-form" aria-labelledby="form-title">
+            <h2 id="form-title" class="h4">Send a message</h2>
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="alert alert-danger" role="alert">Check the fields marked below; your message was not sent.</div>
+            }
+
+            <div class="mb-3">
+                <label class="form-label" asp-for="Input.Topic">Topic</label>
+                <select class="form-select" asp-for="Input.Topic" required>
+                    <option value="">Choose a topic</option>
+                    @foreach (var topic in ContactTopics.All)
+                    {
+                        <option value="@topic.Slug">@topic.Label</option>
+                    }
+                </select>
+                <span class="text-danger small" asp-validation-for="Input.Topic"></span>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label" asp-for="Input.Provider">Provider (optional)</label>
+                <select class="form-select" asp-for="Input.Provider" aria-describedby="provider-help">
+                    <option value="">Not about a listed provider</option>
+                    @foreach (var option in Model.Providers)
+                    {
+                        <option value="@option.Slug">@option.Name</option>
+                    }
+                </select>
+                <div id="provider-help" class="form-text">For a data correction, pick the provider whose page shows the wrong figure.</div>
+                <span class="text-danger small" asp-validation-for="Input.Provider"></span>
+            </div>
+
+            <div class="row">
+                <div class="col-sm-6 mb-3">
+                    <label class="form-label" asp-for="Input.Name">Your name</label>
+                    <input class="form-control" asp-for="Input.Name" autocomplete="name" maxlength="@FieldLengths.Name" required>
+                    <span class="text-danger small" asp-validation-for="Input.Name"></span>
+                </div>
+                <div class="col-sm-6 mb-3">
+                    <label class="form-label" asp-for="Input.Email">Work email</label>
+                    <input class="form-control" asp-for="Input.Email" type="email" autocomplete="email" maxlength="@FieldLengths.Email" required>
+                    <span class="text-danger small" asp-validation-for="Input.Email"></span>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label" asp-for="Input.Company">Company (optional)</label>
+                <input class="form-control" asp-for="Input.Company" autocomplete="organization" maxlength="@FieldLengths.Company">
+                <span class="text-danger small" asp-validation-for="Input.Company"></span>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label" asp-for="Input.Message">Message</label>
+                <textarea class="form-control" asp-for="Input.Message" rows="6" minlength="@ContactInput.MessageMinLength" maxlength="@FieldLengths.ContactMessage" required aria-describedby="message-help"></textarea>
+                <div id="message-help" class="form-text">For a correction, include a link to the page that states the correct figure.</div>
+                <span class="text-danger small" asp-validation-for="Input.Message"></span>
+            </div>
+
+            <div class="contact-hp" aria-hidden="true">
+                <label for="@ContactPageModel.HoneypotField">Leave this field empty</label>
+                <input id="@ContactPageModel.HoneypotField" name="@ContactPageModel.HoneypotField" type="text" tabindex="-1" autocomplete="off">
+            </div>
+
+            <button type="submit" class="btn btn-primary">Send message</button>
+        </form>
+    </div>
+
+    <div class="col-lg-5">
+        <section aria-labelledby="listing">
+            <h2 id="listing" class="h4">How listing works</h2>
+            <p>
+                Listing is free. No provider pays for placement, ranking or inclusion. Facts come from each provider's own
+                published pages, so include links to your pricing, country coverage and terms pages.
+            </p>
+        </section>
+
+        <section aria-labelledby="corrections">
+            <h2 id="corrections" class="h4">How to report wrong data</h2>
+            <p>
+                Name the provider and the figure that is wrong, and link to the page that states the correct one. Corrected data
+                shows on the site after the next update.
+            </p>
+        </section>
+
+        <section aria-labelledby="your-data">
+            <h2 id="your-data" class="h4">What happens to your message</h2>
+            <p>
+                We store your name, email, company and message only to reply to you, and delete messages by hand once they are
+                handled. Read more under <a href="/about#privacy">Privacy</a>.
+            </p>
+        </section>
+    </div>
+</div>

@@ -227,6 +227,11 @@ public sealed partial class ProviderPageTests : IAsyncLifetime
         (await GetOkAsync("/providers/gamma-eor")).ShouldContain("<p>Data checked <time datetime=\"2026-11-05\">5 Nov 2026</time>.</p>");
 
     [Fact]
+    public async Task Get_Provider_LinksDataCorrectionFormForThatProvider() =>
+        (await GetOkAsync("/providers/beta-eor")).ShouldContain(
+            "<a href=\"/contact?topic=data-correction&amp;provider=beta-eor\">Tell us</a>", Case.Sensitive);
+
+    [Fact]
     public async Task Get_NoCheckedFacts_ShowsLastUpdateAsCheckDate() =>
         (await GetOkAsync("/providers/beta-eor")).ShouldContain("<p>Data checked <time datetime=\"2026-11-20\">20 Nov 2026</time>.</p>");
 
