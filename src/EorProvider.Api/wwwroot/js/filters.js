@@ -10,13 +10,16 @@
   form.addEventListener('change', function (e) {
     var t = e.target;
     if (picker && picker.contains(t)) {
-      changed = true;
-      syncPicker();
+      if (t.type === 'checkbox') { // the search box fires change too, but filters nothing
+        changed = true;
+        syncPicker();
+      }
       return;
     }
     if (t.tagName === 'SELECT' || t.type === 'checkbox') form.requestSubmit();
   });
   form.addEventListener('submit', function () {
+    changed = false; // closing the picker as part of this submit must not submit again
     Array.prototype.forEach.call(form.elements, function (el) {
       if (el.name && el.value === '') el.disabled = true;
     });
@@ -36,7 +39,7 @@
 
   // Lowercase, accents removed, words separated by single spaces, with a leading space so ' ' + query matches word starts.
   function fold(s) {
-    return ' ' + s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    return ' ' + s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   }
 
   // Summary text and the selection limit: at the limit, unchecked boxes are disabled.
@@ -71,7 +74,7 @@
 
   picker.addEventListener('toggle', function () {
     if (picker.open) {
-      search.focus();
+      if (!window.matchMedia('(pointer: coarse)').matches) search.focus(); // no on-screen keyboard just for ticking
     } else if (changed) {
       changed = false;
       form.requestSubmit();
@@ -82,6 +85,14 @@
       picker.open = false;
       picker.querySelector('summary').focus();
     }
+  });
+  // Tabbing out closes the dropdown. A click on an option label moves focus to <main> (labels are not focusable), so focus
+  // changes during a pointer press inside the dropdown are ignored; clicks outside are handled below.
+  var pressing = false;
+  picker.addEventListener('pointerdown', function () { pressing = true; });
+  document.addEventListener('pointerup', function () { setTimeout(function () { pressing = false; }, 0); });
+  picker.addEventListener('focusout', function (e) {
+    if (!pressing && picker.open && e.relatedTarget && !picker.contains(e.relatedTarget)) picker.open = false;
   });
   document.addEventListener('click', function (e) {
     if (picker.open && !picker.contains(e.target)) picker.open = false;

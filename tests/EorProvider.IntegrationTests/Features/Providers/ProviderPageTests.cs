@@ -196,7 +196,7 @@ public sealed partial class ProviderPageTests : IAsyncLifetime
 
         pricing.ShouldContain("<summary>3 countries</summary>");
         pricing.ShouldContain("France, Germany, Spain");
-        Regex.Count(pricing, "<tr>").ShouldBe(4); // header, global, three-country group, Italy
+        Regex.Count(pricing, "<tr[ >]").ShouldBe(4); // header, global, three-country group, Italy
     }
 
     [Fact]

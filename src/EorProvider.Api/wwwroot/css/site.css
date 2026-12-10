@@ -192,15 +192,14 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .table-providers tbody th, .table-providers tbody td { display: block; padding: 0; border: 0; text-align: left; white-space: normal; }
   .table-providers tbody td::before { content: attr(data-label); display: block; font-size: .75rem; color: var(--muted); }
   .table-providers .provider-name, .table-providers .services-cell, .table-providers .wide-cell { grid-column: 1 / -1; }
-  .table-providers .provider-name { display: flex; }
   .table-providers tbody .num, .table-stack tbody .num { text-align: left; }
-  .table-providers .provider-name { flex-direction: row; align-items: center; font-size: 1.1rem; }
+  .table-providers .provider-name { display: flex; flex-direction: row; align-items: center; font-size: 1.1rem; }
   /* Detail tables stack each row as label/value lines inside their card, so nothing scrolls sideways. */
   .table-stack { display: flex; flex-direction: column; }
   .table-stack > caption { order: 1; }
-  .table-stack tbody, .table-stack tr { display: block; }
+  .table-stack tbody { display: block; }
   .table-stack tr { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem 1rem; padding: .75rem 1rem; border-bottom: 1px solid var(--border); }
-  .table-stack tbody th { grid-column: 1 / -1; }
+  .table-stack tbody th, .table-stack .wide-cell { grid-column: 1 / -1; }
   .table-stack tbody tr:last-child { border-bottom: 0; }
   .table-stack tbody th, .table-stack tbody td { display: block; padding: 0; border: 0; text-align: left; white-space: normal; }
   .table-stack tbody td[data-label]::before { content: attr(data-label); display: block; font-size: .75rem; color: var(--muted); }

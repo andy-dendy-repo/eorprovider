@@ -123,7 +123,6 @@ public sealed class ProvidersPageModel(AppDbContext db, SiteSettings site) : Pag
     /// <summary>Whether <paramref name="code"/> is one of the selected countries.</summary>
     public bool IsSelectedCountry(string code) => SelectedCountries.Contains(code, StringComparer.Ordinal);
 
-
     public bool IsSelectedService(string slug) => SelectedServices.Contains(slug, StringComparer.Ordinal);
 
     /// <summary>Name of a service slug from <see cref="ServiceOptions"/>; the slug itself when unknown.</summary>

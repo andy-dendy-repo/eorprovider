@@ -244,7 +244,7 @@ public sealed partial class CountryNamesTests : IAsyncLifetime
     // ---- helpers ----
 
     /// <summary>Single-name pricing Countries cells: whitespace-only before and after the text, no nested tags.</summary>
-    [GeneratedRegex(@"<td data-label=""Countries"">\s+([^<\s][^<]*?)\s+</td>")]
+    [GeneratedRegex(@"<td[^>]*data-label=""Countries""[^>]*>\s+([^<\s][^<]*?)\s+</td>")]
     private static partial Regex CellTexts();
 
     private static ProviderPrice Price(string? country, long amountMinor, string currency) => new()
