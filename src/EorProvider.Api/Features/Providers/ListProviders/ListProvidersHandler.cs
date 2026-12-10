@@ -5,7 +5,8 @@ using Microsoft.EntityFrameworkCore;
 namespace EorProvider.Api.Features.Providers.ListProviders;
 
 /// <summary>
-/// Runs a parsed <see cref="ListProvidersFilter"/> against the database and returns one page.
+/// Runs a parsed <see cref="ListProvidersFilter"/> against the database and returns one page in the fixed public order
+/// (<see cref="ListProvidersQuery.Order"/>).
 /// Shared by the JSON endpoint and any page in this slice that lists providers.
 /// </summary>
 public static class ListProvidersHandler
@@ -19,8 +20,7 @@ public static class ListProvidersHandler
         var filtered = ListProvidersQuery.Apply(db.Providers.AsNoTracking(), filter);
         var total = await filtered.CountAsync(cancellationToken);
 
-        var ordered = ListProvidersSort.Apply(filtered, filter.Sort)
-            ?? throw new InvalidOperationException($"Sort '{filter.Sort}' passed validation but is unknown.");
+        var ordered = ListProvidersQuery.Order(filtered);
         var skip = (int)Math.Min((long)(filter.Page - 1) * filter.PageSize, int.MaxValue);
 
         var rows = await ordered

@@ -25,7 +25,6 @@ public sealed class ListProvidersToolTests
     [InlineData("entityModel", "entityModels")]
     [InlineData("pageSize", "pageSize")]
     [InlineData("ownedEntity", "ownedEntity")]
-    [InlineData("sort", "sort")]
     public void ErrorMessage_QueryKey_UsesToolParameterName(string queryKey, string parameter) =>
         ListProvidersTool.ErrorMessage(new Dictionary<string, string[]> { [queryKey] = ["Bad value."] })
             .ShouldBe($"Invalid arguments:\n{parameter}: Bad value.");

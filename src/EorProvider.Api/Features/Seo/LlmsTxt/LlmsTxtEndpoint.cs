@@ -23,7 +23,10 @@ public static class LlmsTxtEndpoint
         var stats = await SiteData.LoadStatsAsync(db, cancellationToken);
         var providers = await db.Providers.AsNoTracking()
             .Where(SiteData.Indexable)
-            .OrderBy(p => p.Name)
+            .OrderBy(p => p.SortOrder == null)
+            .ThenBy(p => p.SortOrder)
+            .ThenBy(p => p.Name)
+            .ThenBy(p => p.Id)
             .Select(p => new LlmsProvider(p.Slug!, p.Name, p.BasePriceUsd, p.CountriesCovered, p.EntityModel))
             .ToListAsync(cancellationToken);
 

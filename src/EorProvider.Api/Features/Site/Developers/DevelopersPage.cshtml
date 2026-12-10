@@ -23,7 +23,7 @@
             <tbody>
                 <tr>
                     <th scope="row"><code>search_eor_providers</code></th>
-                    <td>Search and filter providers by name, countries (optionally own-entity coverage), services, entity model, price and country count; sort and page the results.</td>
+                    <td>Search and filter providers by name, countries (optionally own-entity coverage), services, entity model, price and country count; page through the results.</td>
                 </tr>
                 <tr>
                     <th scope="row"><code>get_eor_provider</code></th>
@@ -76,11 +76,9 @@
     <dl class="facts">
         <dt><code>GET @Model.Absolute("/api/providers")</code></dt>
         <dd>
-            Providers, filtered and sorted. Main query parameters: <code>q</code> (name), <code>country</code> (ISO codes,
+            Providers, filtered and paged, in the order set by the EOR Provider editors. Main query parameters: <code>q</code> (name), <code>country</code> (ISO codes,
             comma-separated), <code>ownedEntity</code>, <code>service</code>, <code>entityModel</code>, <code>minPrice</code>,
-            <code>maxPrice</code>, <code>hasPrice</code>, <code>minCountries</code>, <code>sort</code> (<code>name</code>,
-            <code>price</code>, <code>countries</code>, <code>founded</code>, <code>completeness</code>; prefix
-            <code>-</code> for descending; default <code>-completeness</code>, most complete data first), <code>page</code>, <code>pageSize</code>.
+            <code>maxPrice</code>, <code>hasPrice</code>, <code>minCountries</code>, <code>page</code>, <code>pageSize</code>.
         </dd>
         <dt><code>GET @Model.Absolute("/api/providers/{slug}")</code></dt>
         <dd>One provider's full data sheet, or 404.</dd>

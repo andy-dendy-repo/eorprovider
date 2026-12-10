@@ -2247,6 +2247,7 @@
           "headquartersCountry",
           "entityModel",
           "ownedEntities",
+          "sortOrder",
           "isVisible",
           "updatedAt"
         ],
@@ -2312,6 +2313,15 @@
             "type": "string"
           },
           "ownedEntities": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "sortOrder": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",
@@ -2406,6 +2416,16 @@
             ],
             "description": "Number of own legal entities, 0 to 300.",
             "format": "int32"
+          },
+          "sortOrder": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Position in public provider lists (listing, API, MCP search, service pages), 0 to 10000: lower first; null = after every numbered provider; ties by name. Admin-only, never shown publicly; imports leave it alone.",
+            "format": "int32"
           }
         },
         "description": "Core fields of a provider. PUT replaces every field: a field left out becomes null, so GET first and send the whole record."
@@ -2418,6 +2438,7 @@
           "website",
           "basePriceUsd",
           "countriesCovered",
+          "sortOrder",
           "isVisible",
           "updatedAt"
         ],
@@ -2456,6 +2477,15 @@
             "format": "int32"
           },
           "countriesCovered": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "sortOrder": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",

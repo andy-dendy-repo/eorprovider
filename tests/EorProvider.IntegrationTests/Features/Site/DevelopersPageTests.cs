@@ -57,14 +57,18 @@ public sealed partial class DevelopersPageTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Developers_Get_DocumentsCompletenessSortNotSources()
+    public async Task Developers_Get_DocumentsNoSortParameter()
     {
         var html = await ReadAsync("/developers");
 
-        html.ShouldContain("<code>completeness</code>", Case.Sensitive);
-        html.ShouldContain("default <code>-completeness</code>", Case.Sensitive);
+        html.ShouldNotContain("<code>sort</code>", Case.Sensitive);
+        html.ShouldNotContain("completeness", Case.Insensitive);
         html.ShouldNotContain("<code>sources</code>", Case.Sensitive);
     }
+
+    [Fact]
+    public async Task Developers_Get_SaysEditorsSetTheOrder() =>
+        (await ReadAsync("/developers")).ShouldContain("in the order set by the EOR Provider editors", Case.Sensitive);
 
     [Fact]
     public async Task Developers_Get_ListsTheThreeTools()

@@ -14,6 +14,7 @@ public sealed record ProviderInput
 {
     public const int MaxPriceUsd = 100_000;
     public const int MaxCountries = 300;
+    public const int MaxSortOrder = 10_000;
 
     [Description("Display name; unique (case-insensitive).")]
     public string? Name { get; set; }
@@ -47,11 +48,17 @@ public sealed record ProviderInput
     [Display(Name = "Owned entities")]
     [Description("Number of own legal entities, 0 to 300.")]
     public int? OwnedEntities { get; set; }
+
+    [Display(Name = "Sort order")]
+    [Description("Position in public provider lists (listing, API, MCP search, service pages), 0 to 10000: lower first; null = "
+        + "after every numbered provider; ties by name. Admin-only, never shown publicly; imports leave it alone.")]
+    public int? SortOrder { get; set; }
 }
 
 /// <summary>A provider's core fields as stored: the admin API response and the source of the edit form.</summary>
 /// <param name="EntityModel">Enum name, e.g. <c>OwnedEntities</c>.</param>
 /// <param name="IsVisible">False: hidden from the public site (see the visibility endpoint).</param>
+/// <param name="SortOrder">Editor-set position in public lists (lower first, null last); admin-only.</param>
 public sealed record ProviderCore(
     int Id,
     string Name,
@@ -63,6 +70,7 @@ public sealed record ProviderCore(
     string? HeadquartersCountry,
     string EntityModel,
     int? OwnedEntities,
+    int? SortOrder,
     bool IsVisible,
     DateTimeOffset UpdatedAt);
 

@@ -153,6 +153,30 @@ public sealed class SeoFilesTests : IAsyncLifetime
         text.ShouldNotContain("Legacy EOR");
     }
 
+    [Fact]
+    public async Task LlmsTxt_Get_ListsProvidersInEditorOrder()
+    {
+        await using var factory = new ApiFactory();
+        _ = factory.Server;
+        await factory.SeedAsync(SiteSeed.Providers);
+        await factory.SeedAsync(SiteSeed.Gamma);
+        await factory.SeedAsync(db =>
+        {
+            db.Providers.Single(p => p.Slug == "gamma-eor").SortOrder = 1;
+            db.Providers.Single(p => p.Slug == "beta-eor").SortOrder = 2;
+        });
+
+        var text = await factory.CreateClient().GetStringAsync(new Uri("/llms.txt", UriKind.Relative), TestContext.Current.CancellationToken);
+
+        var gamma = text.IndexOf("[Gamma", StringComparison.Ordinal);
+        var beta = text.IndexOf("[Beta EOR]", StringComparison.Ordinal);
+        var alpha = text.IndexOf("[Alpha EOR]", StringComparison.Ordinal);
+        gamma.ShouldBeGreaterThan(-1);
+        gamma.ShouldBeLessThan(beta);
+        beta.ShouldBeLessThan(alpha); // unset SortOrder goes last even though "Alpha" sorts first by name
+        text.ShouldNotContain("sortOrder", Case.Insensitive);
+    }
+
     // ---- helpers ----
 
     private Task<HttpResponseMessage> GetAsync(string url) =>

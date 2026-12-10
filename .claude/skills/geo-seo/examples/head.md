@@ -32,7 +32,7 @@ Why: one title with the subject and the key fact, description = the answer sente
 <head>
   <title>Deel | EOR | Best EOR | Cheap EOR | Employer of Record | EOR Provider</title>
   <meta name="description" content="Welcome to our page about Deel! Read on to learn more.">
-  <link rel="canonical" href="/deel?sort=price">
+  <link rel="canonical" href="/deel?country=de">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter" rel="stylesheet">
 </head>
@@ -42,4 +42,4 @@ Why bad: no `lang`, keyword-stuffed title, description with no fact, relative ca
 
 ## Filtered listing
 
-`/?country=DE&sort=-price` keeps `<link rel="canonical" href="https://eorprovider.com/">` and adds `<meta name="robots" content="noindex, follow">`, so endless filter combinations never compete with `/`.
+`/?country=DE&hasPrice=true` keeps `<link rel="canonical" href="https://eorprovider.com/">` and adds `<meta name="robots" content="noindex, follow">`, so endless filter combinations never compete with `/`.

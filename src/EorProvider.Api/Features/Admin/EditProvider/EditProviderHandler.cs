@@ -10,7 +10,7 @@ namespace EorProvider.Api.Features.Admin.EditProvider;
 /// <summary>
 /// Reads, creates and updates a provider's core fields (child facts, services and visibility stay as they are). Shared by the
 /// admin API and the Core tab. All validation lives here: name and slug required and unique, slug format, http(s) website,
-/// number ranges, founded year, entity model name, headquarters country from the Countries table. A save sets
+/// number ranges (including the public list <c>SortOrder</c>), founded year, entity model name, headquarters country from the Countries table. A save sets
 /// <c>UpdatedAt</c> and evicts the public pages. Hidden providers are included.
 /// </summary>
 public static partial class EditProviderHandler
@@ -73,6 +73,7 @@ public static partial class EditProviderHandler
         errors.Range(input.BasePriceUsd, "basePriceUsd", 0, ProviderInput.MaxPriceUsd);
         errors.Range(input.CountriesCovered, "countriesCovered", 0, ProviderInput.MaxCountries);
         errors.Range(input.OwnedEntities, "ownedEntities", 0, ProviderInput.MaxCountries);
+        errors.Range(input.SortOrder, "sortOrder", 0, ProviderInput.MaxSortOrder);
         var maxYear = clock.GetUtcNow().Year + 1;
         if (input.FoundedYear is < 1800 || input.FoundedYear > maxYear)
         {
@@ -130,6 +131,7 @@ public static partial class EditProviderHandler
         provider.HeadquartersCountry = country;
         provider.EntityModel = entityModel;
         provider.OwnedEntities = input.OwnedEntities;
+        provider.SortOrder = input.SortOrder;
         await AdminWrites.SaveAsync(db, provider, outputCache, clock, cancellationToken);
         return AdminResult.Ok(ToCore(provider));
     }
@@ -145,6 +147,7 @@ public static partial class EditProviderHandler
         p.HeadquartersCountry,
         p.EntityModel.ToString(),
         p.OwnedEntities,
+        p.SortOrder,
         p.IsVisible,
         p.UpdatedAt);
 

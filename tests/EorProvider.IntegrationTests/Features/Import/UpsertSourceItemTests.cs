@@ -228,6 +228,28 @@ public sealed class UpsertSourceItemTests : IAsyncLifetime
         provider.Prices.Single().AmountMinor.ShouldBe(59900);
     }
 
+    // ---- editor-only fields ----
+
+    [Fact]
+    public async Task Put_NewProvider_HasNoSortOrder()
+    {
+        await PutOkAsync(Item(provider: Provider(prices: [EorPrice(59900)])));
+
+        (await _factory.QueryAsync(db => db.Providers.IgnoreQueryFilters().Select(p => p.SortOrder).SingleAsync())).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Put_ChangedPayloadForExistingProvider_KeepsSortOrder()
+    {
+        await PutOkAsync(Item(provider: Provider(prices: [EorPrice(59900)])));
+        await _factory.QueryAsync(db => db.Providers.IgnoreQueryFilters().ExecuteUpdateAsync(s => s.SetProperty(p => p.SortOrder, 7)));
+
+        var second = await PutOkAsync(Item(provider: Provider(prices: [EorPrice(49900)])));
+
+        second.Status.ShouldBe("changed");
+        (await _factory.QueryAsync(db => db.Providers.IgnoreQueryFilters().Select(p => p.SortOrder).SingleAsync())).ShouldBe(7);
+    }
+
     // ---- services ----
 
     [Fact]

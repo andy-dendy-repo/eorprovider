@@ -5,7 +5,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EorProvider.IntegrationTests.Features.Admin.ListProviders;
 
-/// <summary><c>GET /api/admin/providers?q=&amp;page=</c>: every provider, hidden ones included, by name. Seed: <see cref="SiteSeed"/> with Beta hidden.</summary>
+/// <summary>
+/// <c>GET /api/admin/providers?q=&amp;page=</c>: every provider, hidden ones included, in the public order (sort order, unset last,
+/// then name). Seed: <see cref="SiteSeed"/> with Beta hidden, no sort orders.
+/// </summary>
 public sealed class AdminListProvidersEndpointTests : IAsyncLifetime
 {
     private readonly ApiFactory _factory = new() { ImportApiKey = AdminClient.Key };
@@ -22,7 +25,7 @@ public sealed class AdminListProvidersEndpointTests : IAsyncLifetime
     public ValueTask DisposeAsync() => _factory.DisposeAsync();
 
     [Fact]
-    public async Task Get_Default_ListsEveryProviderByNameIncludingHidden()
+    public async Task Get_NoSortOrders_ListsEveryProviderByNameIncludingHidden()
     {
         var body = await AdminApiClient.JsonAsync(await _api.GetAsync(""));
 
@@ -32,6 +35,28 @@ public sealed class AdminListProvidersEndpointTests : IAsyncLifetime
         body.GetProperty("total").GetInt32().ShouldBe(4);
         body.GetProperty("page").GetInt32().ShouldBe(1);
         body.GetProperty("totalPages").GetInt32().ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Get_WithSortOrders_ListsInSortOrderUnsetLastByNameIncludingHidden()
+    {
+        await SetSortOrderAsync("thin-co", 3);
+        await SetSortOrderAsync("beta-eor", 1);
+
+        var body = await AdminApiClient.JsonAsync(await _api.GetAsync(""));
+
+        Items(body).Select(i => i.GetProperty("name").GetString()).ShouldBe(["Beta EOR", "Thin Co", "Alpha EOR", "Legacy EOR"]);
+    }
+
+    [Fact]
+    public async Task Get_Item_HasSortOrderOrNull()
+    {
+        await SetSortOrderAsync("thin-co", 4826);
+
+        var items = Items(await AdminApiClient.JsonAsync(await _api.GetAsync("")));
+
+        items.Single(i => i.GetProperty("slug").GetString() == "thin-co").GetProperty("sortOrder").GetInt32().ShouldBe(4826);
+        items.Single(i => i.GetProperty("slug").GetString() == "alpha-eor").GetProperty("sortOrder").ValueKind.ShouldBe(JsonValueKind.Null);
     }
 
     [Theory]
@@ -59,6 +84,10 @@ public sealed class AdminListProvidersEndpointTests : IAsyncLifetime
     [Fact]
     public async Task Get_NonNumericPage_Returns400() =>
         (await _api.GetAsync("?page=abc")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+    private Task<int> SetSortOrderAsync(string slug, int? sortOrder) =>
+        _factory.QueryAsync(db => db.Providers.IgnoreQueryFilters().Where(p => p.Slug == slug)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.SortOrder, sortOrder)));
 
     private static List<JsonElement> Items(JsonElement body) => [.. body.GetProperty("items").EnumerateArray()];
 }

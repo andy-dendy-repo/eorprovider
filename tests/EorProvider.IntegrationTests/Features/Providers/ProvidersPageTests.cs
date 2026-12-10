@@ -161,7 +161,7 @@ public sealed partial class ProvidersPageTests : IAsyncLifetime
     [Fact]
     public async Task Get_InvalidFilter_JsonLdHasNoItemList()
     {
-        var response = await _factory.CreateClient().GetAsync(new Uri("/?sort=bogus", UriKind.Relative), TestContext.Current.CancellationToken);
+        var response = await _factory.CreateClient().GetAsync(new Uri("/?minPrice=abc", UriKind.Relative), TestContext.Current.CancellationToken);
         using var jsonLd = Html.JsonLd(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         Html.Nodes(jsonLd, "ItemList").ShouldBeEmpty();
@@ -213,24 +213,6 @@ public sealed partial class ProvidersPageTests : IAsyncLifetime
         form.ShouldContain("<noscript><button class=\"btn btn-primary\" type=\"submit\">Apply</button></noscript>", Case.Sensitive);
         html.ShouldContain("/js/filters.js", Case.Sensitive);
     }
-
-    [Fact]
-    public async Task Get_DefaultSort_HasNoHiddenSortInput() =>
-        Html.Slice(await GetHtmlAsync("/"), "<form id=\"filters\"", "</form>").ShouldNotContain("name=\"sort\"", Case.Sensitive);
-
-    [Fact]
-    public async Task Get_ExplicitDefaultSort_HasNoHiddenSortInput() =>
-        Html.Slice(await GetHtmlAsync("/?sort=-completeness"), "<form id=\"filters\"", "</form>").ShouldNotContain("name=\"sort\"", Case.Sensitive);
-
-    [Fact]
-    public async Task Get_AscendingCompleteness_KeepsSortInHiddenInput() =>
-        Html.Slice(await GetHtmlAsync("/?sort=completeness"), "<form id=\"filters\"", "</form>")
-            .ShouldContain("<input type=\"hidden\" name=\"sort\" value=\"completeness\">", Case.Sensitive);
-
-    [Fact]
-    public async Task Get_Sorted_KeepsSortWhenFiltersChange() =>
-        Html.Slice(await GetHtmlAsync("/?sort=-price"), "<form id=\"filters\"", "</form>")
-            .ShouldContain("<input type=\"hidden\" name=\"sort\" value=\"-price\">", Case.Sensitive);
 
     [Fact]
     public async Task Get_Query_KeepsSearchTextInHeroInput() =>
@@ -337,15 +319,6 @@ public sealed partial class ProvidersPageTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Get_SortedByPrice_MobileSortMarksOnlyPriceCurrent()
-    {
-        var sortNav = Html.Slice(await GetHtmlAsync("/?sort=-price"), "<nav class=\"sort-nav", "</nav>");
-
-        CurrentSortLinks().Matches(sortNav).Select(m => m.Groups[1].Value).ShouldBe(["Price "]); // text, then the direction arrow span
-        sortNav.ShouldContain("<span class=\"visually-hidden\">(descending)</span>");
-    }
-
-    [Fact]
     public async Task Get_Seeded_HasNoDirectoryListingColumnOrText()
     {
         var html = await GetHtmlAsync("/");
@@ -354,55 +327,6 @@ public sealed partial class ProvidersPageTests : IAsyncLifetime
         html.ShouldNotContain("sort=sources", Case.Insensitive);
         Html.Slice(html, "<table", "</table>").ShouldNotContain("director", Case.Insensitive); // the method text still names directories as a data source
     }
-
-    [Fact]
-    public async Task Get_Seeded_MostCompleteIsFirstMobileSortLink()
-    {
-        var sortNav = Html.Slice(await GetHtmlAsync("/"), "<nav class=\"sort-nav", "</nav>");
-
-        SortLinkTexts().Matches(sortNav).Select(m => m.Groups[1].Value.Trim())
-            .ShouldBe(["Most complete", "Name", "Price", "Countries", "Founded"]);
-    }
-
-    [Fact]
-    public async Task Get_DefaultSort_MostCompleteLinkTogglesToAscending()
-    {
-        // Default is -completeness, so "Most complete" is the active link and toggles direction like every other sort link.
-        var sortNav = Html.Slice(await GetHtmlAsync("/"), "<nav class=\"sort-nav", "</nav>");
-
-        MostCompleteHref(sortNav).ShouldBe("/?sort=completeness");
-    }
-
-    [Theory]
-    [InlineData("/?sort=price")]
-    [InlineData("/?sort=-price")]
-    [InlineData("/?sort=completeness")]
-    public async Task Get_AnySortButDefault_MostCompleteLinkReturnsToRoot(string url)
-    {
-        var sortNav = Html.Slice(await GetHtmlAsync(url), "<nav class=\"sort-nav", "</nav>");
-
-        MostCompleteHref(sortNav).ShouldBe("/");
-    }
-
-    [Fact]
-    public async Task Get_DefaultSort_MobileSortMarksMostCompleteCurrent()
-    {
-        var sortNav = Html.Slice(await GetHtmlAsync("/"), "<nav class=\"sort-nav", "</nav>");
-
-        CurrentSortLinks().Matches(sortNav).Select(m => m.Groups[1].Value).ShouldBe(["Most complete "]);
-    }
-
-    [Fact]
-    public async Task Get_DefaultSort_NoColumnHeaderHasAriaSort() =>
-        Html.Slice(await GetHtmlAsync("/"), "<thead", "</thead>").ShouldNotContain("aria-sort=", Case.Sensitive);
-
-    [Fact]
-    public async Task Get_SortedByPrice_OnlyPriceHeaderHasAriaSort() =>
-        Regex.Count(Html.Slice(await GetHtmlAsync("/?sort=price"), "<thead", "</thead>"), "aria-sort=").ShouldBe(1);
-
-    [Fact]
-    public async Task Get_DefaultSort_NameHeaderLinkStartsAscending() =>
-        Html.Slice(await GetHtmlAsync("/"), "<thead", "</thead>").ShouldContain("<a href=\"/?sort=name\">Provider</a>", Case.Sensitive);
 
     [Fact]
     public async Task Get_Seeded_HasMethodSectionLabelledByItsHeading()
@@ -457,20 +381,4 @@ public sealed partial class ProvidersPageTests : IAsyncLifetime
 
     [GeneratedRegex("<tr[ >].*?</tr>", RegexOptions.Singleline)]
     private static partial Regex Rows();
-
-    [GeneratedRegex("<a href=\"[^\"]*\" aria-current=\"true\">([^<]*)<")]
-    private static partial Regex CurrentSortLinks();
-
-    [GeneratedRegex("<a href=\"[^\"]*\"[^>]*>([^<]*)<")]
-    private static partial Regex SortLinkTexts();
-
-    [GeneratedRegex("<a href=\"([^\"]*)\"[^>]*>Most complete[ <]")]
-    private static partial Regex MostCompleteLink();
-
-    private static string MostCompleteHref(string sortNav)
-    {
-        var match = MostCompleteLink().Match(sortNav);
-        match.Success.ShouldBeTrue("sort nav has no 'Most complete' link");
-        return System.Net.WebUtility.HtmlDecode(match.Groups[1].Value);
-    }
 }

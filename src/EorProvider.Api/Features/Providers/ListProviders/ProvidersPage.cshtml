@@ -7,7 +7,6 @@
     var result = Model.Result;
     var stats = Model.Stats;
     var labels = new[] { "Provider", "From (USD/employee/month)", "Countries", "Services", "Founded", "HQ" };
-    var sortLinks = new[] { ("completeness", "Most complete"), ("name", "Name"), ("price", "Price"), ("countries", "Countries"), ("founded", "Founded") };
 }
 
 <section class="hero">
@@ -154,10 +153,6 @@
             <a class="btn btn-link" href="/">Reset</a>
         </div>
     </div>
-    @if (Model.CurrentSort != ListProvidersSort.Default)
-    {
-        <input type="hidden" name="sort" value="@Model.CurrentSort">
-    }
     @{
         var shownKeys = new[] { "q", "country", "service", "hasPrice" };
         var otherErrors = Model.Errors.Where(e => !shownKeys.Contains(e.Key)).ToList();
@@ -188,31 +183,16 @@ else
 
     if (result.Items.Count > 0)
     {
-        <nav class="sort-nav d-md-none" aria-label="Sort">
-            <span>Sort by</span>
-            @foreach (var (key, text) in sortLinks)
-            {
-                var direction = Model.AriaSort(key);
-                if (direction is null)
-                {
-                    <a href="@Model.SortUrl(key)">@text</a>
-                }
-                else
-                {
-                    <a href="@Model.SortUrl(key)" aria-current="true">@text <span aria-hidden="true">@(direction == "ascending" ? "↑" : "↓")</span><span class="visually-hidden">(@direction)</span></a>
-                }
-            }
-        </nav>
         <div class="table-wrap table-card">
             <table class="table table-hover align-middle table-providers" role="table">
                 <caption class="visually-hidden">EOR providers with published price, countries covered, services, founding year and headquarters</caption>
                 <thead role="rowgroup">
                     <tr role="row">
-                        <th scope="col" aria-sort="@Model.AriaSort("name")" role="columnheader"><a href="@Model.SortUrl("name")">Provider</a></th>
-                        <th scope="col" class="num" aria-sort="@Model.AriaSort("price")" role="columnheader"><a href="@Model.SortUrl("price")">From <span class="unit">(USD/employee/month)</span></a></th>
-                        <th scope="col" class="num" aria-sort="@Model.AriaSort("countries")" role="columnheader"><a href="@Model.SortUrl("countries")">Countries</a></th>
+                        <th scope="col" role="columnheader">Provider</th>
+                        <th scope="col" class="num" role="columnheader">From <span class="unit">(USD/employee/month)</span></th>
+                        <th scope="col" class="num" role="columnheader">Countries</th>
                         <th scope="col" role="columnheader">Services</th>
-                        <th scope="col" class="num" aria-sort="@Model.AriaSort("founded")" role="columnheader"><a href="@Model.SortUrl("founded")">Founded</a></th>
+                        <th scope="col" class="num" role="columnheader">Founded</th>
                         <th scope="col" role="columnheader">HQ</th>
                     </tr>
                 </thead>
@@ -311,7 +291,7 @@ else
         </div>
         <div class="info-card">
             <h3>No paid placements</h3>
-            <p>Providers cannot pay to rank higher. Default order is by how much published data we hold for a provider (price, coverage, company facts, terms and ratings), ties by name, never by payment; you choose the sort.</p>
+            <p>Providers cannot pay for placement or ranking. The order of the list is set by the EOR Provider editors.</p>
         </div>
         <div class="info-card">
             <h3>Open data</h3>

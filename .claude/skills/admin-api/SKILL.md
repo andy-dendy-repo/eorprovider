@@ -44,6 +44,8 @@ Swagger UI at `/{Admin:Path}/swagger` after logging in to the admin panel (the p
 - Enum values are names, case-insensitive (`Eor`, `Published`, `OwnedEntity`, `G2`, `SetupFee`); money is in minor units.
 - PUT replaces the whole record (provider core fields, and the country/term/rating upserts): a field left out becomes null.
   GET first, change the fields, then PUT everything back.
+- Core fields include `sortOrder` (0 to 10000 or null): the provider's position in every public list (lower first, null
+  last, then name). It is admin-only and never public; a PUT without it clears it.
 - Errors are `400` ValidationProblem with field keys; unknown provider or row is `404`.
 - Facts written here are manual (`sourceItemId: null`): later imports never overwrite them.
 - A hidden provider (`isVisible: false`) disappears from every public surface (API, pages, sitemap, llms.txt, MCP);

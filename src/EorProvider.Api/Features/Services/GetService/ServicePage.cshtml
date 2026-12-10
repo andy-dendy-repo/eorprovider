@@ -21,7 +21,7 @@
 <p>@text.Definition</p>
 
 <section aria-labelledby="providers">
-    <h2 id="providers">@text.TitleName by published price</h2>
+    <h2 id="providers">@text.TitleName and published prices</h2>
     @if (count == 0)
     {
         <p>No provider in our directory lists @text.Name yet.</p>
@@ -30,7 +30,7 @@
     {
         <div class="table-wrap table-card">
             <table class="table table-hover align-middle table-providers" role="table">
-                <caption>@count.ToString(inv) @(count == 1 ? "provider" : "providers") listing @text.Name, by lowest published global price @text.Unit (USD), then name</caption>
+                <caption>@count.ToString(inv) @(count == 1 ? "provider" : "providers") listing @text.Name, in the order set by the EOR Provider editors</caption>
                 <thead role="rowgroup">
                     <tr role="row">
                         <th scope="col" role="columnheader">Provider</th>

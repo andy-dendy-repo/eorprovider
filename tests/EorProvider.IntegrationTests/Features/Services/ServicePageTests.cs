@@ -22,6 +22,8 @@ namespace EorProvider.IntegrationTests.Features.Services;
 /// "Not published").</item>
 /// <item>Hidden COR: no slug, COR $10, updated 2026-12-01: not shown and not in any number.</item>
 /// <item>Hris Only (hris-only): HRIS only.</item>
+/// <item>Editor order (<c>SortOrder</c>): Cord 1, Corb 2, the rest unset (then by name), so every service page lists Cord, Corb,
+/// Cora, Corc: neither name nor price order.</item>
 /// </list>
 /// So: EOR 4 providers (3 priced by base price: $300/$450/$599), COR 4 (3 priced: $100/$231/$400), global payroll 3 (none priced,
 /// although all have a base price), PEO 2 (1 priced: $120; thin: noindex).
@@ -63,6 +65,7 @@ public sealed partial class ServicePageTests : IAsyncLifetime
             {
                 Name = "Corb",
                 Slug = "corb",
+                SortOrder = 2,
                 EntityModel = EntityModel.Partner,
                 BasePriceUsd = 450,
                 Services = Services("employer-of-record", "contractor-of-record", "global-payroll", "peo"),
@@ -88,6 +91,7 @@ public sealed partial class ServicePageTests : IAsyncLifetime
             {
                 Name = "Cord",
                 Slug = "cord",
+                SortOrder = 1,
                 Services = Services("employer-of-record", "contractor-of-record"),
                 UpdatedAt = Date(2026, 11, 3),
                 Prices = [Price(ServiceKind.Eor, 20000, "USD", 20000, period: PricePeriod.PerEmployeeMonth, asStated: "$200 per employee/month")],
@@ -180,12 +184,12 @@ public sealed partial class ServicePageTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Get_ContractorOfRecord_RowsSortedByPriceUnpricedLast()
+    public async Task Get_ContractorOfRecord_RowsInEditorOrderNotByPrice()
     {
         var html = await GetOkAsync("/services/contractor-of-record");
 
-        RowLinks(html).ShouldBe(["/providers/cora", "/providers/corb", "/providers/corc", "/providers/cord"]);
-        PriceCells().Matches(Table(html)).Select(m => m.Groups[1].Value.Trim()).ShouldBe(["$100", "$231", "$400", "Not published"]);
+        RowLinks(html).ShouldBe(["/providers/cord", "/providers/corb", "/providers/cora", "/providers/corc"]);
+        PriceCells().Matches(Table(html)).Select(m => m.Groups[1].Value.Trim()).ShouldBe(["Not published", "$231", "$100", "$400"]);
     }
 
     [Fact]
@@ -210,13 +214,51 @@ public sealed partial class ServicePageTests : IAsyncLifetime
             + "(median $450). Data checked 20 Nov 2026.");
 
     [Fact]
-    public async Task Get_EmployerOfRecord_RowsSortedByBasePriceUnpricedLast()
+    public async Task Get_EmployerOfRecord_RowsInEditorOrderNotByPrice()
     {
         var html = await GetOkAsync("/services/employer-of-record");
 
-        RowLinks(html).ShouldBe(["/providers/corc", "/providers/corb", "/providers/cora", "/providers/cord"]);
-        PriceCells().Matches(Table(html)).Select(m => m.Groups[1].Value.Trim()).ShouldBe(["$300", "$450", "$599", "Not published"]);
+        RowLinks(html).ShouldBe(["/providers/cord", "/providers/corb", "/providers/cora", "/providers/corc"]);
+        PriceCells().Matches(Table(html)).Select(m => m.Groups[1].Value.Trim()).ShouldBe(["Not published", "$450", "$599", "$300"]);
     }
+
+    [Theory]
+    [InlineData("?sort=price")]
+    [InlineData("?sort=-name")]
+    public async Task Get_EmployerOfRecordWithSortQuery_IgnoresIt(string query)
+    {
+        var html = await GetOkAsync("/services/employer-of-record" + query);
+
+        RowLinks(html).ShouldBe(["/providers/cord", "/providers/corb", "/providers/cora", "/providers/corc"]);
+        Html.Canonical(html).ShouldBe($"{Base}/services/employer-of-record");
+    }
+
+    [Theory]
+    [InlineData("employer-of-record")]
+    [InlineData("contractor-of-record")]
+    [InlineData("global-payroll")]
+    [InlineData("peo")]
+    public async Task Get_ServicePage_CaptionSaysEditorsSetTheOrder(string slug)
+    {
+        var caption = Html.Slice(await GetOkAsync($"/services/{slug}"), "<caption>", "</caption>");
+
+        caption.ShouldEndWith(", in the order set by the EOR Provider editors</caption>", Case.Sensitive);
+        caption.ShouldNotContain("price", Case.Insensitive);
+    }
+
+    [Theory]
+    [MemberData(nameof(PageSlugs))]
+    public async Task Get_ServicePage_ProvidersHeadingSaysPublishedPrices(string slug)
+    {
+        var html = await GetOkAsync($"/services/{slug}");
+
+        Regex.IsMatch(html, "<h2 id=\"providers\">[^<]+ and published prices</h2>").ShouldBeTrue();
+        html.ShouldNotContain("by published price", Case.Insensitive);
+    }
+
+    [Fact]
+    public async Task Get_ServicePage_DoesNotRevealSortOrder() =>
+        (await GetOkAsync("/services/employer-of-record")).ShouldNotContain("sortOrder", Case.Insensitive);
 
     [Fact]
     public async Task Get_EmployerOfRecord_BasePriceWithoutRows_ShowsPriceAndNoAsStated() =>
@@ -264,10 +306,10 @@ public sealed partial class ServicePageTests : IAsyncLifetime
 
         details.Providers.Select(p => (p.Slug, p.PriceUsd, p.PriceAsStated, p.PriceCheckedOn)).ShouldBe(
         [
-            ("corc", (int?)300, (string?)null, (DateOnly?)null),
+            ("cord", (int?)null, (string?)null, (DateOnly?)null),
             ("corb", 450, null, null),
             ("cora", 599, "$598.50 per employee/month", new DateOnly(2026, 10, 30)),
-            ("cord", null, null, null),
+            ("corc", 300, null, null),
         ]);
     }
 
@@ -295,8 +337,8 @@ public sealed partial class ServicePageTests : IAsyncLifetime
     {
         var html = await GetOkAsync("/services/peo");
 
-        RowLinks(html).ShouldBe(["/providers/cora", "/providers/corb"]);
-        PriceCells().Matches(Table(html)).Select(m => m.Groups[1].Value.Trim()).ShouldBe(["$120", "Not published"]);
+        RowLinks(html).ShouldBe(["/providers/corb", "/providers/cora"]);
+        PriceCells().Matches(Table(html)).Select(m => m.Groups[1].Value.Trim()).ShouldBe(["Not published", "$120"]);
     }
 
     [Fact]

@@ -58,6 +58,7 @@ public sealed class EditProviderPageModel(AppDbContext db, IOutputCacheStore out
                 HeadquartersCountry = p.HeadquartersCountry,
                 EntityModel = p.EntityModel,
                 OwnedEntities = p.OwnedEntities,
+                SortOrder = p.SortOrder,
             };
         }
 

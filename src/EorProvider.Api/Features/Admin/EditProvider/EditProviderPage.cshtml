@@ -98,6 +98,15 @@ else
         </div>
     </div>
 
+    <div class="row">
+        <div class="col-sm-6 mb-3">
+            <label class="form-label" asp-for="Input.SortOrder"></label>
+            <input class="form-control" asp-for="Input.SortOrder" type="number" min="0" max="@ProviderInput.MaxSortOrder" aria-describedby="sort-order-help">
+            <div id="sort-order-help" class="form-text">Position in public lists: lower shows first; empty goes after every numbered provider. Ties by name. Never shown publicly.</div>
+            <span class="text-danger small" asp-validation-for="Input.SortOrder"></span>
+        </div>
+    </div>
+
     <button type="submit" class="btn btn-primary">@(Model.Header is null ? "Create provider" : "Save changes")</button>
     <a class="btn btn-link" href="@Admin.Url()">Cancel</a>
 </form>

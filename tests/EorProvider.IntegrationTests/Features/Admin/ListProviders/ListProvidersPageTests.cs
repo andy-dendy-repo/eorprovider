@@ -3,10 +3,14 @@ using System.Net;
 using System.Text.RegularExpressions;
 using EorProvider.Api.Domain;
 using EorProvider.Api.Features.Admin.ListProviders;
+using Microsoft.EntityFrameworkCore;
 
 namespace EorProvider.IntegrationTests.Features.Admin.ListProviders;
 
-/// <summary>Admin home <c>/{Admin:Path}/</c>: providers by name, search, paging, notices. Seed: <see cref="SiteSeed"/>.</summary>
+/// <summary>
+/// Admin home <c>/{Admin:Path}/</c>: providers in the public order (sort order, unset last, then name), search, paging, notices.
+/// Seed: <see cref="SiteSeed"/> (no sort orders).
+/// </summary>
 public sealed partial class ListProvidersPageTests : IAsyncLifetime
 {
     private readonly ApiFactory _factory = new() { AdminPath = AdminClient.Path, ImportApiKey = AdminClient.Key };
@@ -22,12 +26,53 @@ public sealed partial class ListProvidersPageTests : IAsyncLifetime
     public ValueTask DisposeAsync() => _factory.DisposeAsync();
 
     [Fact]
-    public async Task Get_Home_ListsEveryProviderSortedByName()
+    public async Task Get_Home_NoSortOrders_ListsEveryProviderByName()
     {
         var html = await _admin.ReadAsync(_admin.Url());
 
         RowNames(html).ShouldBe(["Alpha EOR", "Beta EOR", "Legacy EOR", "Thin Co"]);
         html.ShouldContain("(4)");
+    }
+
+    [Fact]
+    public async Task Get_Home_ListsInSortOrderWithUnsetLastByName()
+    {
+        await SetSortOrderAsync("thin-co", 1);
+        await SetSortOrderAsync("legacy", 2);
+
+        RowNames(await _admin.ReadAsync(_admin.Url())).ShouldBe(["Thin Co", "Legacy EOR", "Alpha EOR", "Beta EOR"]);
+    }
+
+    [Fact]
+    public async Task Get_Home_HiddenProviderKeepsItsPlaceInTheOrder()
+    {
+        await SetSortOrderAsync("beta-eor", 1);
+        await _factory.QueryAsync(db => db.Providers.Where(p => p.Slug == "beta-eor").ExecuteUpdateAsync(s => s.SetProperty(p => p.IsVisible, false)));
+
+        RowNames(await _admin.ReadAsync(_admin.Url())).ShouldBe(["Beta EOR", "Alpha EOR", "Legacy EOR", "Thin Co"]);
+    }
+
+    [Fact]
+    public async Task Get_Home_HasSortOrderColumnHeader() =>
+        Html.Slice(await _admin.ReadAsync(_admin.Url()), "<thead>", "</thead>")
+            .ShouldContain("<th scope=\"col\" class=\"text-end\">Sort order</th>", Case.Sensitive);
+
+    [Fact]
+    public async Task Get_Home_ShowsSortOrderOrEmptyCell()
+    {
+        await SetSortOrderAsync("thin-co", 4826);
+
+        var html = await _admin.ReadAsync(_admin.Url());
+
+        SortOrderCells(html).ShouldBe(["4826", "", "", ""]); // Thin first, then the unset ones
+    }
+
+    [Fact]
+    public async Task Get_SearchWithSortOrders_KeepsTheOrder()
+    {
+        await SetSortOrderAsync("legacy", 1);
+
+        RowNames(await _admin.ReadAsync(_admin.Url() + "?q=eor")).ShouldBe(["Legacy EOR", "Alpha EOR", "Beta EOR"]);
     }
 
     [Fact]
@@ -124,6 +169,18 @@ public sealed partial class ListProvidersPageTests : IAsyncLifetime
         (await _admin.GetAsync(_admin.Url($"providers/{id}"))).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
+    /// <summary>Sets the sort order of the provider with this slug, or of Legacy (no slug) for <c>legacy</c>.</summary>
+    private Task<int> SetSortOrderAsync(string slug, int? sortOrder) =>
+        _factory.QueryAsync(db => db.Providers.IgnoreQueryFilters()
+            .Where(p => slug == "legacy" ? p.Name == "Legacy EOR" : p.Slug == slug)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.SortOrder, sortOrder)));
+
+    /// <summary>Text of the "Sort order" cell (6th) of each row, in row order.</summary>
+    private static List<string> SortOrderCells(string html) =>
+        RowHtml().Matches(Html.Slice(html, "<tbody>", "</tbody>"))
+            .Select(row => CellHtml().Matches(row.Value)[5].Groups[1].Value.Trim())
+            .ToList();
+
     private static List<string> RowNames(string html)
     {
         var start = html.IndexOf("<tbody>", StringComparison.Ordinal);
@@ -138,6 +195,12 @@ public sealed partial class ListProvidersPageTests : IAsyncLifetime
 
     [GeneratedRegex("<tr>\\s*<td><a href=\"[^\"]*\">([^<]*)</a></td>")]
     private static partial Regex RowName();
+
+    [GeneratedRegex("<tr>.*?</tr>", RegexOptions.Singleline)]
+    private static partial Regex RowHtml();
+
+    [GeneratedRegex("<td[^>]*>(.*?)</td>", RegexOptions.Singleline)]
+    private static partial Regex CellHtml();
 
     [GeneratedRegex("href=\"/test-admin-path/providers/([0-9]+)\"")]
     private static partial Regex EditLink();

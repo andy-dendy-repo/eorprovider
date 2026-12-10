@@ -9,4 +9,4 @@ Short, durable facts and decisions confirmed by the user. One line each; edit ra
 - Services are a seeded `Services` table (`ServiceSeed`); APIs use slugs, legacy enum names are accepted as input aliases.
 - EOR service slug is `employer-of-record` (renamed in #18); `eor` stays an input alias (API, `/?service=eor`, import) and `/services/eor` 301s.
 - Admin API: separate endpoint per resource action (no huge update endpoint); API and admin pages share handler + contracts; `Provider.IsVisible` hides everywhere public via global query filters; public /swagger public-only, admin doc at /api/admin/openapi.json (key) and /{Admin:Path}/swagger (login).
-- Directory-listing counts ("Listed on N directories", `sources`) are internal only, never public; default listing sort is `-completeness` (6 provider fields + published terms + ratings) until the #22 score lands (2026-12-10).
+- Directory-listing counts ("Listed on N directories", `sources`) are internal only, never public; no user sorting on public pages/API/MCP; every public provider list is ordered by admin-only `Provider.SortOrder` (nulls last), then name (2026-12-10).
