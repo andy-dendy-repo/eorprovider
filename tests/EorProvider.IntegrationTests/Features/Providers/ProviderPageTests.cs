@@ -196,7 +196,7 @@ public sealed partial class ProviderPageTests : IAsyncLifetime
 
         pricing.ShouldContain("<summary>3 countries</summary>");
         pricing.ShouldContain("France, Germany, Spain");
-        Regex.Count(pricing, "<tr>").ShouldBe(4); // header, global, three-country group, Italy
+        Regex.Count(pricing, "<tr[ >]").ShouldBe(4); // header, global, three-country group, Italy
     }
 
     [Fact]
@@ -204,8 +204,8 @@ public sealed partial class ProviderPageTests : IAsyncLifetime
     {
         var pricing = Section(await GetOkAsync("/providers/gamma-eor"), "pricing");
 
-        Regex.IsMatch(pricing, @"<td>\s*Global\s*</td>").ShouldBeTrue();
-        Regex.IsMatch(pricing, @"<td>\s*Italy\s*</td>").ShouldBeTrue();
+        Regex.IsMatch(pricing, @"<td[^>]*>\s*Global\s*</td>").ShouldBeTrue();
+        Regex.IsMatch(pricing, @"<td[^>]*>\s*Italy\s*</td>").ShouldBeTrue();
     }
 
     [Fact]

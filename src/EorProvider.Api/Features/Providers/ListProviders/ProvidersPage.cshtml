@@ -83,20 +83,37 @@
 <div class="container site-container">
 <form id="filters" class="filters" method="get" action="/" aria-label="Filter providers">
     <div class="filters-grid">
-        <div>
-            <label class="form-label" for="f-country">Country</label>
-            <select class="form-select" id="f-country" name="country" aria-invalid="@(Model.Error("country") is null ? null : "true")"
-                    aria-describedby="@(Model.Error("country") is null ? null : "e-country")">
-                <option value="">Any country</option>
-                @if (Model.UnlistedCountry is { } unlisted)
-                {
-                    <option value="@unlisted" selected>@unlisted</option>
-                }
-                @foreach (var country in Model.CountryOptions)
-                {
-                    <option value="@country.Code" selected="@Model.IsSelectedCountry(country.Code)">@country.Name</option>
-                }
-            </select>
+        <div class="filters-country">
+            <span class="form-label" id="l-country">Countries</span>
+            <details class="multi-select" id="f-country" data-max="@ListProvidersQuery.MaxCountries">
+                <summary class="form-select" aria-describedby="@(Model.Error("country") is null ? null : "e-country")">
+                    <span class="visually-hidden">Countries: </span><span class="multi-select-value" data-ms-value>@Model.CountrySummary</span>
+                </summary>
+                <div class="multi-select-panel">
+                    <input class="form-control form-control-sm multi-select-search" type="search" placeholder="Search countries"
+                           aria-label="Search countries" autocomplete="off" data-ms-search hidden>
+                    <fieldset class="multi-select-options" aria-labelledby="l-country">
+                        @foreach (var code in Model.UnlistedCountries)
+                        {
+                            <label class="multi-select-option">
+                                <input class="form-check-input" type="checkbox" name="country" value="@code" checked
+                                       aria-invalid="@(Model.Error("country") is null ? null : "true")">
+                                <span>@code</span>
+                            </label>
+                        }
+                        @foreach (var country in Model.CountryOptions)
+                        {
+                            <label class="multi-select-option">
+                                <input class="form-check-input" type="checkbox" name="country" value="@country.Code"
+                                       checked="@Model.IsSelectedCountry(country.Code)">
+                                <span>@country.Name</span>
+                            </label>
+                        }
+                    </fieldset>
+                    <p class="multi-select-empty" data-ms-empty hidden>No country matches.</p>
+                    <p class="multi-select-hint">Shows providers that cover every selected country (up to @ListProvidersQuery.MaxCountries).</p>
+                </div>
+            </details>
             @if (Model.Error("country") is { } countryError)
             {
                 <div class="field-error" id="e-country">@countryError</div>

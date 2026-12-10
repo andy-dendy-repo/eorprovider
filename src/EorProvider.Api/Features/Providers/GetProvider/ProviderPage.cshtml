@@ -63,22 +63,22 @@
     else
     {
         <div class="table-wrap">
-            <table class="table table-hover align-middle">
+            <table class="table table-hover align-middle table-stack" role="table">
                 <caption class="visually-hidden">@p.Name prices by service, grouped by the countries they apply to</caption>
-                <thead>
-                    <tr>
-                        <th scope="col">Service</th>
-                        <th scope="col">Countries</th>
-                        <th scope="col">Price</th>
-                        <th scope="col">Billing</th>
+                <thead role="rowgroup">
+                    <tr role="row">
+                        <th scope="col" role="columnheader">Service</th>
+                        <th scope="col" role="columnheader">Countries</th>
+                        <th scope="col" role="columnheader">Price</th>
+                        <th scope="col" role="columnheader">Billing</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                     @foreach (var group in Model.PriceGroups)
                     {
-                        <tr>
-                            <td>@Display.ServiceLabel(group.Service)</td>
-                            <td>
+                        <tr role="row">
+                            <td data-label="Service" role="cell">@Display.ServiceLabel(group.Service)</td>
+                            <td class="wide-cell" data-label="Countries" role="cell">
                                 @if (group.IsGlobal)
                                 {
                                     @:Global
@@ -95,8 +95,8 @@
                                     </details>
                                 }
                             </td>
-                            <td>@group.PriceText</td>
-                            <td>@ProviderCopy.Billing(group.Billing)</td>
+                            <td data-label="Price" role="cell">@group.PriceText</td>
+                            <td data-label="Billing" role="cell">@ProviderCopy.Billing(group.Billing)</td>
                         </tr>
                     }
                 </tbody>
@@ -145,24 +145,24 @@
     else
     {
         <div class="table-wrap">
-            <table class="table table-hover align-middle">
+            <table class="table table-hover align-middle table-stack" role="table">
                 <caption class="visually-hidden">@p.Name fees and contract terms with check date</caption>
-                <thead>
-                    <tr>
-                        <th scope="col">Term</th>
-                        <th scope="col">Status</th>
-                        <th scope="col">Details</th>
-                        <th scope="col">Checked</th>
+                <thead role="rowgroup">
+                    <tr role="row">
+                        <th scope="col" role="columnheader">Term</th>
+                        <th scope="col" role="columnheader">Status</th>
+                        <th scope="col" role="columnheader">Details</th>
+                        <th scope="col" role="columnheader">Checked</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                     @foreach (var term in p.Terms)
                     {
-                        <tr>
-                            <th scope="row">@ProviderCopy.TermName(term.Kind)</th>
-                            <td>@ProviderCopy.TermStatus(term.Status)</td>
-                            <td>@(term.Text ?? "—")</td>
-                            <td>@CheckedOn(term.VerifiedOn)</td>
+                        <tr role="row">
+                            <th scope="row" role="rowheader">@ProviderCopy.TermName(term.Kind)</th>
+                            <td data-label="Status" role="cell">@ProviderCopy.TermStatus(term.Status)</td>
+                            <td data-label="Details" role="cell">@(term.Text ?? "—")</td>
+                            <td data-label="Checked" role="cell">@CheckedOn(term.VerifiedOn)</td>
                         </tr>
                     }
                 </tbody>
@@ -176,24 +176,24 @@
     <section aria-labelledby="ratings">
         <h2 id="ratings">Ratings</h2>
         <div class="table-wrap">
-            <table class="table table-hover align-middle">
+            <table class="table table-hover align-middle table-stack" role="table">
                 <caption class="visually-hidden">@p.Name ratings on review platforms with check date</caption>
-                <thead>
-                    <tr>
-                        <th scope="col">Platform</th>
-                        <th scope="col" class="num">Score</th>
-                        <th scope="col" class="num">Reviews</th>
-                        <th scope="col">Checked</th>
+                <thead role="rowgroup">
+                    <tr role="row">
+                        <th scope="col" role="columnheader">Platform</th>
+                        <th scope="col" class="num" role="columnheader">Score</th>
+                        <th scope="col" class="num" role="columnheader">Reviews</th>
+                        <th scope="col" role="columnheader">Checked</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                     @foreach (var rating in p.Ratings)
                     {
-                        <tr>
-                            <th scope="row">@rating.Platform</th>
-                            <td class="num">@rating.Score.ToString("0.0#", inv) / @rating.Scale.ToString("0.##", inv)</td>
-                            <td class="num">@rating.ReviewCount.ToString("N0", inv)</td>
-                            <td>@CheckedOn(rating.VerifiedOn)</td>
+                        <tr role="row">
+                            <th scope="row" role="rowheader">@rating.Platform</th>
+                            <td class="num" data-label="Score" role="cell">@rating.Score.ToString("0.0#", inv) / @rating.Scale.ToString("0.##", inv)</td>
+                            <td class="num" data-label="Reviews" role="cell">@rating.ReviewCount.ToString("N0", inv)</td>
+                            <td data-label="Checked" role="cell">@CheckedOn(rating.VerifiedOn)</td>
                         </tr>
                     }
                 </tbody>

@@ -21,7 +21,7 @@ public sealed class ProvidersPageModel(AppDbContext db, SiteSettings site) : Pag
     /// <summary>Raw query values, echoed back into the form.</summary>
     public ListProvidersRequest Input { get; private set; } = new(null, null, null, null, null, null, null, null, null, null, null, null);
 
-    /// <summary>Countries listed by at least one provider, for the country <c>&lt;select&gt;</c>.</summary>
+    /// <summary>Countries listed by at least one provider, for the country multi-select.</summary>
     public IReadOnlyList<CountryOption> CountryOptions { get; private set; } = [];
 
     /// <summary>Services offered by at least one provider (plus any selected one), for the service checkboxes.</summary>
@@ -31,12 +31,28 @@ public sealed class ProvidersPageModel(AppDbContext db, SiteSettings site) : Pag
     public IReadOnlyList<string> SelectedServices { get; private set; } = [];
 
     /// <summary>
-    /// The raw <c>country</c> value when it matches no option (e.g. <c>US,DE</c> from a link), so the form can keep it as an
-    /// extra selected option and the filter round-trips; else null.
+    /// The <c>country</c> values in the request (repeated keys or a comma list), trimmed, uppercased and de-duplicated,
+    /// valid or not, so the form can check them and the filter round-trips.
     /// </summary>
-    public string? UnlistedCountry => string.IsNullOrWhiteSpace(Input.Country) || IsSelectedCountry(Input.Country, CountryOptions)
-        ? null
-        : Input.Country.Trim();
+    public IReadOnlyList<string> SelectedCountries { get; private set; } = [];
+
+    /// <summary>
+    /// Selected values that match no option (e.g. a code no provider lists, from a link), shown as extra checked boxes so the
+    /// filter round-trips.
+    /// </summary>
+    public IReadOnlyList<string> UnlistedCountries =>
+        SelectedCountries.Where(code => !CountryOptions.Any(o => o.Code == code)).ToList();
+
+    /// <summary>
+    /// Summary of the country filter for its closed dropdown: "Any country", one or two names in list order (as filters.js
+    /// writes it), or a count.
+    /// </summary>
+    public string CountrySummary => SelectedCountries.Count switch
+    {
+        0 => "Any country",
+        1 or 2 => string.Join(", ", UnlistedCountries.Concat(CountryOptions.Where(o => IsSelectedCountry(o.Code)).Select(o => o.Name))),
+        var n => n.ToString(CultureInfo.InvariantCulture) + " countries",
+    };
 
     public IReadOnlyDictionary<string, string[]> Errors { get; private set; } = new Dictionary<string, string[]>();
 
@@ -65,6 +81,11 @@ public sealed class ProvidersPageModel(AppDbContext db, SiteSettings site) : Pag
 
         Stats = await SiteData.LoadStatsAsync(db, cancellationToken);
         CountryOptions = await ListProvidersHandler.LoadCountryOptionsAsync(db, cancellationToken);
+        SelectedCountries = (Input.Country ?? string.Empty)
+            .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Select(code => code.ToUpperInvariant())
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
         SelectedServices = ListProvidersQuery.ParseServices(Input.Service, new());
         ServiceOptions = await ListProvidersHandler.LoadServiceOptionsAsync(db, SelectedServices.ToList(), cancellationToken);
         var leaders = await db.Providers.AsNoTracking()
@@ -99,8 +120,8 @@ public sealed class ProvidersPageModel(AppDbContext db, SiteSettings site) : Pag
         return Page();
     }
 
-    /// <summary>Whether <paramref name="code"/> is the current country filter value (trimmed, case-insensitive).</summary>
-    public bool IsSelectedCountry(string code) => string.Equals(Input.Country?.Trim(), code, StringComparison.OrdinalIgnoreCase);
+    /// <summary>Whether <paramref name="code"/> is one of the selected countries.</summary>
+    public bool IsSelectedCountry(string code) => SelectedCountries.Contains(code, StringComparer.Ordinal);
 
     public bool IsSelectedService(string slug) => SelectedServices.Contains(slug, StringComparer.Ordinal);
 
@@ -201,9 +222,6 @@ public sealed class ProvidersPageModel(AppDbContext db, SiteSettings site) : Pag
 
         return html.Append(".");
     }
-
-    private static bool IsSelectedCountry(string value, IReadOnlyList<CountryOption> options) =>
-        options.Any(o => string.Equals(value.Trim(), o.Code, StringComparison.OrdinalIgnoreCase));
 
     private string? Query(string key) => Request.Query.TryGetValue(key, out var values) ? values.ToString() : null;
 

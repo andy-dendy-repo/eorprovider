@@ -28,25 +28,25 @@
     }
     else
     {
-        <div class="table-wrap">
-            <table class="table table-hover align-middle table-providers">
+        <div class="table-wrap table-card">
+            <table class="table table-hover align-middle table-providers" role="table">
                 <caption>@count.ToString(inv) @(count == 1 ? "provider" : "providers") listing @text.Name, by lowest published global price @text.Unit (USD), then name</caption>
-                <thead>
-                    <tr>
-                        <th scope="col">Provider</th>
-                        <th scope="col" class="num">From <span class="unit">(USD @text.Unit)</span></th>
-                        <th scope="col">As stated</th>
-                        <th scope="col" class="num">Countries covered</th>
-                        <th scope="col">Entity model</th>
+                <thead role="rowgroup">
+                    <tr role="row">
+                        <th scope="col" role="columnheader">Provider</th>
+                        <th scope="col" class="num" role="columnheader">From <span class="unit">(USD @text.Unit)</span></th>
+                        <th scope="col" role="columnheader">As stated</th>
+                        <th scope="col" class="num" role="columnheader">Countries covered</th>
+                        <th scope="col" role="columnheader">Entity model</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                     @foreach (var p in d.Providers)
                     {
-                        <tr>
-                            <th scope="row" class="provider-name"><a href="/providers/@p.Slug">@p.Name</a></th>
-                            <td class="num">@ServiceCopy.Price(p.PriceUsd)</td>
-                            <td>
+                        <tr role="row">
+                            <th scope="row" class="provider-name" role="rowheader"><a href="/providers/@p.Slug">@p.Name</a></th>
+                            <td class="num" data-label="From (USD @text.Unit)" role="cell">@ServiceCopy.Price(p.PriceUsd)</td>
+                            <td class="wide-cell" data-label="As stated" role="cell">
                                 @if (p.PriceUsd is null)
                                 {
                                     @:—
@@ -64,8 +64,8 @@
                                     @(p.PriceAsStated ?? "—")
                                 }
                             </td>
-                            <td class="num">@(p.CountriesCovered?.ToString(inv) ?? "Not published")</td>
-                            <td>@(Display.EntityModelLabel(p.EntityModel) ?? "Not published")</td>
+                            <td class="num" data-label="Countries covered" role="cell">@(p.CountriesCovered?.ToString(inv) ?? "Not published")</td>
+                            <td data-label="Entity model" role="cell">@(Display.EntityModelLabel(p.EntityModel) ?? "Not published")</td>
                         </tr>
                     }
                 </tbody>

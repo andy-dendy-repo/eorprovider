@@ -68,7 +68,7 @@ public sealed class HiddenProviderPublicTests : IAsyncLifetime
     public async Task HomePage_Hidden_DropsRowFilterOptionsAndStats()
     {
         var before = await ReadAsync("/");
-        before.ShouldContain("<option value=\"US\"", Case.Sensitive); // premise: Alpha is the only provider covering US
+        before.ShouldContain("name=\"country\" value=\"US\"", Case.Sensitive); // premise: Alpha is the only provider covering US
         before.ShouldContain("id=\"f-service-peo\"", Case.Sensitive); // premise: Alpha is the only provider offering PEO
         before.ShouldContain("5 EOR providers compared");
 
@@ -77,7 +77,7 @@ public sealed class HiddenProviderPublicTests : IAsyncLifetime
         var html = await ReadAsync("/");
         html.ShouldNotContain("Alpha EOR");
         html.ShouldNotContain("alpha-eor");
-        html.ShouldNotContain("<option value=\"US\"", Case.Sensitive);
+        html.ShouldNotContain("name=\"country\" value=\"US\"", Case.Sensitive);
         html.ShouldNotContain("id=\"f-service-peo\"", Case.Sensitive);
         html.ShouldContain("4 EOR providers compared");
     }
@@ -146,7 +146,7 @@ public sealed class HiddenProviderPublicTests : IAsyncLifetime
         (await ReadAsync("/providers/alpha-eor")).ShouldContain("Alpha EOR");
         (await ApiSlugsAsync()).ShouldContain("alpha-eor");
         (await ReadAsync("/sitemap.xml")).ShouldContain("/providers/alpha-eor<");
-        (await ReadAsync("/")).ShouldContain("<option value=\"US\"", Case.Sensitive);
+        (await ReadAsync("/")).ShouldContain("name=\"country\" value=\"US\"", Case.Sensitive);
     }
 
     [Fact]
