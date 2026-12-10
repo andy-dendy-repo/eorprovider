@@ -1,3 +1,4 @@
+using EorProvider.Api.Domain;
 using EorProvider.Api.Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
 
@@ -31,10 +32,7 @@ public static class AdminListProvidersHandler
         var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)PageSize));
         page = Math.Clamp(page, 1, totalPages);
         var items = await query
-            .OrderBy(p => p.SortOrder == null)
-            .ThenBy(p => p.SortOrder)
-            .ThenBy(p => p.Name)
-            .ThenBy(p => p.Id)
+            .InEditorsOrder()
             .Skip((page - 1) * PageSize)
             .Take(PageSize)
             .Select(p => new ProviderRow(

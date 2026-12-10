@@ -20,10 +20,7 @@ public static class GetServiceQuery
 
         var providers = await db.Providers.AsNoTracking()
             .Where(ServicePages.Offering(page))
-            .OrderBy(p => p.SortOrder == null)
-            .ThenBy(p => p.SortOrder)
-            .ThenBy(p => p.Name)
-            .ThenBy(p => p.Id)
+            .InEditorsOrder()
             .Select(p => new { p.Id, Slug = p.Slug!, p.Name, p.CountriesCovered, p.EntityModel, p.UpdatedAt, p.BasePriceUsd })
             .ToListAsync(cancellationToken);
 

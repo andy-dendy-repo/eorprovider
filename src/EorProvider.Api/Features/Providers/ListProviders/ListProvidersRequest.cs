@@ -1,3 +1,4 @@
+using EorProvider.Api.Domain;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EorProvider.Api.Features.Providers.ListProviders;
@@ -5,7 +6,7 @@ namespace EorProvider.Api.Features.Providers.ListProviders;
 /// <summary>
 /// Raw query values for GET /api/providers. Everything is a string so that bad input becomes a 400 ValidationProblem
 /// from <see cref="ListProvidersQuery.Parse"/> instead of a binding failure. There is no sort parameter: the order is fixed
-/// (<see cref="ListProvidersQuery.Order"/>), and a <c>sort</c> value from old links is not bound, so it is ignored.
+/// (<see cref="ProviderOrder.InEditorsOrder"/>), and a <c>sort</c> value from old links is not bound, so it is ignored.
 /// </summary>
 public sealed record ListProvidersRequest(
     [FromQuery(Name = "q")] string? Q,
