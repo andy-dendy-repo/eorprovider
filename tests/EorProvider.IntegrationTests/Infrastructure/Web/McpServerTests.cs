@@ -111,13 +111,31 @@ public sealed class McpServerTests : IAsyncLifetime
         var tool = await FindToolAsync("search_eor_providers");
 
         var properties = tool.JsonSchema.GetProperty("properties");
-        foreach (var parameter in new[] { "text", "countries", "ownedEntity", "services", "entityModels", "minPrice", "maxPrice", "hasPrice", "minCountries", "sort", "page", "pageSize" })
+        foreach (var parameter in new[] { "text", "countries", "ownedEntity", "services", "entityModels", "minPrice", "maxPrice", "hasPrice", "minCountries", "page", "pageSize" })
         {
             properties.TryGetProperty(parameter, out _).ShouldBeTrue($"missing parameter {parameter}");
         }
 
         properties.GetProperty("services").GetProperty("description").GetString().ShouldNotBeNull()
             .ShouldContain("employer-of-record, contractor-of-record, contractor-management, global-payroll, peo, visa-immigration, benefits-administration, background-checks, equipment, relocation, hris, compliance", Case.Sensitive);
+    }
+
+    [Theory]
+    [InlineData("sort")]
+    [InlineData("sortOrder")]
+    public async Task ListTools_Search_HasNoSortParameter(string parameter)
+    {
+        var tool = await FindToolAsync("search_eor_providers");
+
+        tool.JsonSchema.GetProperty("properties").TryGetProperty(parameter, out _).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task ListTools_Search_DescriptionSaysEditorsSetTheOrder()
+    {
+        var tool = await FindToolAsync("search_eor_providers");
+
+        tool.Description.ShouldContain("in the order set by the EOR Provider editors", Case.Sensitive);
     }
 
     [Fact]

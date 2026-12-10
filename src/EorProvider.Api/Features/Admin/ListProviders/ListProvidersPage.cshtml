@@ -51,6 +51,7 @@ else
                     <th scope="col">Website</th>
                     <th scope="col" class="text-end">EOR from</th>
                     <th scope="col" class="text-end">Countries</th>
+                    <th scope="col" class="text-end">Sort order</th>
                     <th scope="col">Updated</th>
                     <th scope="col"><span class="visually-hidden">Actions</span></th>
                 </tr>
@@ -82,6 +83,7 @@ else
                         </td>
                         <td class="text-end">@(row.BasePriceUsd is { } price ? Display.Usd(price) : "")</td>
                         <td class="text-end">@row.CountriesCovered?.ToString(CultureInfo.InvariantCulture)</td>
+                        <td class="text-end">@row.SortOrder?.ToString(CultureInfo.InvariantCulture)</td>
                         <td>@Display.Date(Display.UtcDate(row.UpdatedAt))</td>
                         <td class="text-end text-nowrap">
                             <form class="d-inline" method="post" action="@Admin.Url($"providers/{row.Id}/visibility")" asp-antiforgery="true">

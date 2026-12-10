@@ -21,7 +21,7 @@ public sealed partial class ProvidersPageTests : IAsyncLifetime
     public ValueTask DisposeAsync() => _factory.DisposeAsync();
 
     private static readonly string[] ColumnLabels =
-        ["Provider", "From (USD/employee/month)", "Countries", "Services", "Founded", "HQ", "Listed on"];
+        ["Provider", "From (USD/employee/month)", "Countries", "Services", "Founded", "HQ"];
 
     [Fact]
     public async Task Get_EmptyDatabase_Returns200WithNoTable()
@@ -161,7 +161,7 @@ public sealed partial class ProvidersPageTests : IAsyncLifetime
     [Fact]
     public async Task Get_InvalidFilter_JsonLdHasNoItemList()
     {
-        var response = await _factory.CreateClient().GetAsync(new Uri("/?sort=bogus", UriKind.Relative), TestContext.Current.CancellationToken);
+        var response = await _factory.CreateClient().GetAsync(new Uri("/?minPrice=abc", UriKind.Relative), TestContext.Current.CancellationToken);
         using var jsonLd = Html.JsonLd(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         Html.Nodes(jsonLd, "ItemList").ShouldBeEmpty();
@@ -213,15 +213,6 @@ public sealed partial class ProvidersPageTests : IAsyncLifetime
         form.ShouldContain("<noscript><button class=\"btn btn-primary\" type=\"submit\">Apply</button></noscript>", Case.Sensitive);
         html.ShouldContain("/js/filters.js", Case.Sensitive);
     }
-
-    [Fact]
-    public async Task Get_DefaultSort_HasNoHiddenSortInput() =>
-        Html.Slice(await GetHtmlAsync("/"), "<form id=\"filters\"", "</form>").ShouldNotContain("name=\"sort\"", Case.Sensitive);
-
-    [Fact]
-    public async Task Get_Sorted_KeepsSortWhenFiltersChange() =>
-        Html.Slice(await GetHtmlAsync("/?sort=-price"), "<form id=\"filters\"", "</form>")
-            .ShouldContain("<input type=\"hidden\" name=\"sort\" value=\"-price\">", Case.Sensitive);
 
     [Fact]
     public async Task Get_Query_KeepsSearchTextInHeroInput() =>
@@ -328,12 +319,13 @@ public sealed partial class ProvidersPageTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Get_SortedByPrice_MobileSortMarksOnlyPriceCurrent()
+    public async Task Get_Seeded_HasNoDirectoryListingColumnOrText()
     {
-        var sortNav = Html.Slice(await GetHtmlAsync("/?sort=-price"), "<nav class=\"sort-nav", "</nav>");
+        var html = await GetHtmlAsync("/");
 
-        CurrentSortLinks().Matches(sortNav).Select(m => m.Groups[1].Value).ShouldBe(["Price "]); // text, then the direction arrow span
-        sortNav.ShouldContain("<span class=\"visually-hidden\">(descending)</span>");
+        html.ShouldNotContain("Listed on", Case.Insensitive);
+        html.ShouldNotContain("sort=sources", Case.Insensitive);
+        Html.Slice(html, "<table", "</table>").ShouldNotContain("director", Case.Insensitive); // the method text still names directories as a data source
     }
 
     [Fact]
@@ -389,7 +381,4 @@ public sealed partial class ProvidersPageTests : IAsyncLifetime
 
     [GeneratedRegex("<tr[ >].*?</tr>", RegexOptions.Singleline)]
     private static partial Regex Rows();
-
-    [GeneratedRegex("<a href=\"[^\"]*\" aria-current=\"true\">([^<]*)<")]
-    private static partial Regex CurrentSortLinks();
 }

@@ -57,6 +57,25 @@ public sealed class ApiDocsTests : IAsyncLifetime
         json.ShouldNotContain("ImportKey", Case.Sensitive);
     }
 
+    [Fact]
+    public async Task OpenApiDocument_DoesNotMentionSortOrder()
+    {
+        var json = await _factory.CreateClient().GetStringAsync(new Uri("/openapi/v1.json", UriKind.Relative), TestContext.Current.CancellationToken);
+
+        json.ShouldNotContain("sortOrder", Case.Insensitive);
+    }
+
+    [Fact]
+    public async Task OpenApiDocument_ListProviders_HasNoSortParameter()
+    {
+        using var document = await PublicDocumentAsync();
+
+        var parameters = document.RootElement.GetProperty("paths").GetProperty("/api/providers").GetProperty("get").GetProperty("parameters")
+            .EnumerateArray().Select(p => p.GetProperty("name").GetString()).ToList();
+        parameters.ShouldContain("page");
+        parameters.ShouldNotContain("sort");
+    }
+
     [Theory]
     [InlineData("/openapi/admin.json")]
     [InlineData("/openapi/v2.json")]

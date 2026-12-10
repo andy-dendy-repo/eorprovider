@@ -7,8 +7,9 @@ namespace EorProvider.Api.Features.Services.GetService;
 /// <summary>
 /// Loads the providers of one service page and their price (rules in <see cref="ServicePages"/>, shared with the sitemap and
 /// llms.txt): on the EOR page <see cref="Domain.Provider.BasePriceUsd"/> with the as-stated text of the price row it matches,
-/// elsewhere the lowest comparable published price. Two AsNoTracking projections; the lowest price per provider, sorting and dates are reduced in memory
-/// (SQLite cannot order DateTimeOffset).
+/// elsewhere the lowest comparable published price. Providers come in the public list order (<see cref="Domain.Provider.SortOrder"/>
+/// set by the editors, null last, then name, then id; same as the listing), applied in SQL. Two AsNoTracking projections; the
+/// lowest price per provider and dates are reduced in memory (SQLite cannot order DateTimeOffset).
 /// </summary>
 public static class GetServiceQuery
 {
@@ -19,6 +20,10 @@ public static class GetServiceQuery
 
         var providers = await db.Providers.AsNoTracking()
             .Where(ServicePages.Offering(page))
+            .OrderBy(p => p.SortOrder == null)
+            .ThenBy(p => p.SortOrder)
+            .ThenBy(p => p.Name)
+            .ThenBy(p => p.Id)
             .Select(p => new { p.Id, Slug = p.Slug!, p.Name, p.CountriesCovered, p.EntityModel, p.UpdatedAt, p.BasePriceUsd })
             .ToListAsync(cancellationToken);
 
@@ -58,10 +63,6 @@ public static class GetServiceQuery
                     p.EntityModel,
                     p.UpdatedAt);
             })
-            .OrderBy(p => p.PriceUsd is null)
-            .ThenBy(p => p.PriceUsd)
-            .ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(p => p.Slug, StringComparer.Ordinal)
             .ToList();
 
         var indexable = providers.Count(p => Provider.IsIndexable(p.BasePriceUsd, p.CountriesCovered));

@@ -8,7 +8,7 @@ using ModelContextProtocol.Server;
 namespace EorProvider.Api.Features.Providers.ListProviders;
 
 /// <summary>
-/// MCP tools over the listing: <c>search_eor_providers</c> (same filters, sort and validation as GET /api/providers, via
+/// MCP tools over the listing: <c>search_eor_providers</c> (same filters, order and validation as GET /api/providers, via
 /// <see cref="ListProvidersQuery.Parse"/>) and <c>list_eor_countries</c>. Invalid input becomes a tool error listing the valid values.
 /// </summary>
 [McpServerToolType]
@@ -42,7 +42,8 @@ public static class ListProvidersTool
         ReadOnly = true, Idempotent = true, Destructive = false, OpenWorld = false, UseStructuredContent = true)]
     [Description(
         "Search and filter Employer of Record (EOR) providers. All filters are optional and combine with AND. "
-        + "Returns one page of providers with published price, country count, entity model, services and the pageUrl to cite. "
+        + "Returns one page of providers with published price, country count, entity model, services and the pageUrl to cite, "
+        + "in the order set by the EOR Provider editors (no provider pays for placement or ranking). "
         + "A null value means the provider does not publish it. Use get_eor_provider with an item's slug for full details.")]
     public static async Task<ProviderSearchResult> SearchAsync(
         AppDbContext db,
@@ -62,8 +63,6 @@ public static class ListProvidersTool
         int? maxPrice = null,
         [Description("true = only providers that publish an EOR price; false = only those that don't.")] bool? hasPrice = null,
         [Description("Minimum number of countries covered.")] int? minCountries = null,
-        [Description("Sort key: name, price, countries, founded or sources (number of directory listings); prefix with '-' for descending, e.g. '-countries'. Default name. Missing values sort last.")]
-        string? sort = null,
         [Description("Page number, from 1.")] int? page = null,
         [Description("Items per page, 1 to 200. Default 20.")] int? pageSize = null,
         CancellationToken cancellationToken = default)
@@ -81,7 +80,6 @@ public static class ListProvidersTool
             Format(maxPrice),
             Format(hasPrice),
             Format(minCountries),
-            sort,
             Format(page),
             Format(pageSize ?? DefaultPageSize));
 
@@ -109,7 +107,6 @@ public static class ListProvidersTool
                 p.EntityModel,
                 p.Services,
                 p.OwnedEntities,
-                p.SourceCount,
                 p.UpdatedAt)).ToList());
     }
 

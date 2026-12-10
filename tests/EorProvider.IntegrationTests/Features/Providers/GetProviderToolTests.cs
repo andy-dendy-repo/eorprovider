@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using EorProvider.Api.Domain;
 using ModelContextProtocol.Client;
 
 namespace EorProvider.IntegrationTests.Features.Providers;
@@ -54,6 +55,27 @@ public sealed class GetProviderToolTests : IAsyncLifetime
 
         JsonElement.DeepEquals(provider, api.RootElement).ShouldBeTrue(
             $"MCP provider differs from the JSON API:\n{provider}\n---\n{api.RootElement}");
+    }
+
+    [Fact]
+    public async Task Get_ProviderWithDirectoryListing_HasNoSources()
+    {
+        await _factory.SeedAsync(db =>
+        {
+            var source = new Source { Key = "besteor", Name = "Best EOR", BaseUrl = "https://besteor.example" };
+            db.SourceItems.Add(new SourceItem
+            {
+                Source = source,
+                ProviderId = db.Providers.Single(p => p.Slug == "alpha-eor").Id,
+                Url = "https://besteor.example/alpha",
+                ContentHash = new string('a', 64),
+            });
+        });
+
+        var result = Mcp.Structured(await CallAsync("alpha-eor"));
+
+        result.GetProperty("provider").EnumerateObject().Select(p => p.Name).ShouldNotContain("sources");
+        result.ToString().ShouldNotContain("besteor.example", Case.Sensitive);
     }
 
     [Theory]

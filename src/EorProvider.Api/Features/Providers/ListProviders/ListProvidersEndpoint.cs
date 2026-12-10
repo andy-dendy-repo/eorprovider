@@ -5,8 +5,9 @@ using Microsoft.AspNetCore.Http.HttpResults;
 namespace EorProvider.Api.Features.Providers.ListProviders;
 
 /// <summary>
-/// GET /api/providers: filter (q, country, ownedEntity, service, entityModel, minPrice, maxPrice, hasPrice, minCountries),
-/// sort (name, price, countries, founded, sources; '-' for descending) and page (page, pageSize).
+/// GET /api/providers: filter (q, country, ownedEntity, service, entityModel, minPrice, maxPrice, hasPrice, minCountries) and
+/// page (page, pageSize). The order is fixed and set by the editors (<see cref="ListProvidersQuery.Order"/>); there is no sort
+/// parameter, and a <c>sort</c> query value is ignored.
 /// <c>ownedEntity=true</c> narrows <c>country</c> to owned-entity coverage; <c>false</c> is the same as leaving it out.
 /// </summary>
 public static class ListProvidersEndpoint

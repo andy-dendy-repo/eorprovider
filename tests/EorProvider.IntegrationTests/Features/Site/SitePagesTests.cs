@@ -30,6 +30,24 @@ public sealed class SitePagesTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task About_Get_SaysEditorsSetTheOrderNotDirectoryListings()
+    {
+        var html = await ReadAsync("/about");
+
+        html.ShouldContain("Providers are listed in an order set by the EOR Provider editors.", Case.Sensitive);
+        html.ShouldNotContain("directory listings", Case.Insensitive);
+    }
+
+    [Fact]
+    public async Task About_Get_OffersNoSortingOrCompletenessOrder()
+    {
+        var html = await ReadAsync("/about");
+
+        html.ShouldNotContain("how complete", Case.Insensitive);
+        html.ShouldNotContain("a field you choose", Case.Insensitive);
+    }
+
+    [Fact]
     public async Task About_Get_ShowsContactEmailLink() =>
         (await ReadAsync("/about")).ShouldContain($"href=\"mailto:{SiteSettings.ContactEmail}\"");
 

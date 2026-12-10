@@ -39,7 +39,7 @@ public sealed record ServiceStats(int ProviderCount, int PricedCount, int? MinPr
     }
 }
 
-/// <summary>Everything a service page shows: providers sorted by price (unpriced last), then name.</summary>
+/// <summary>Everything a service page shows: providers in the order set by the editors (see <see cref="GetServiceQuery"/>).</summary>
 /// <param name="IndexableProviderCount">Of <paramref name="Providers"/>, those whose own page is indexable (<see cref="Provider.IsIndexable"/>);
 /// decides the thin-page guard, while the page lists all of them.</param>
 public sealed record ServiceDetails(ServicePage Page, IReadOnlyList<ServiceProviderRow> Providers, ServiceStats Stats, int IndexableProviderCount)

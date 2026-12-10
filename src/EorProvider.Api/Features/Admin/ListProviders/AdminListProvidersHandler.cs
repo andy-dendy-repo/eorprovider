@@ -4,7 +4,8 @@ using Microsoft.EntityFrameworkCore;
 namespace EorProvider.Api.Features.Admin.ListProviders;
 
 /// <summary>
-/// Every provider (hidden ones included) sorted by name, <see cref="PageSize"/> per page, optionally filtered by name or slug
+/// Every provider (hidden ones included) in the public list order (<see cref="Domain.Provider.SortOrder"/>, null last, then name,
+/// then id), <see cref="PageSize"/> per page, optionally filtered by name or slug
 /// (case-insensitive substring). Shared by the admin home and <c>GET /api/admin/providers</c>.
 /// </summary>
 public static class AdminListProvidersHandler
@@ -30,11 +31,14 @@ public static class AdminListProvidersHandler
         var totalPages = Math.Max(1, (int)Math.Ceiling(total / (double)PageSize));
         page = Math.Clamp(page, 1, totalPages);
         var items = await query
-            .OrderBy(p => p.Name)
+            .OrderBy(p => p.SortOrder == null)
+            .ThenBy(p => p.SortOrder)
+            .ThenBy(p => p.Name)
             .ThenBy(p => p.Id)
             .Skip((page - 1) * PageSize)
             .Take(PageSize)
-            .Select(p => new ProviderRow(p.Id, p.Name, p.Slug, p.Website, p.BasePriceUsd, p.CountriesCovered, p.IsVisible, p.UpdatedAt))
+            .Select(p => new ProviderRow(
+                p.Id, p.Name, p.Slug, p.Website, p.BasePriceUsd, p.CountriesCovered, p.SortOrder, p.IsVisible, p.UpdatedAt))
             .ToListAsync(cancellationToken);
         return new AdminProviderList(items, total, page, PageSize, totalPages);
     }
@@ -45,6 +49,15 @@ public static class AdminListProvidersHandler
 public sealed record AdminProviderList(IReadOnlyList<ProviderRow> Items, int Total, int Page, int PageSize, int TotalPages);
 
 /// <summary>One provider in the admin list.</summary>
+/// <param name="SortOrder">Editor-set position in public lists (lower first, null last).</param>
 /// <param name="IsVisible">False: hidden from the public site.</param>
 public sealed record ProviderRow(
-    int Id, string Name, string? Slug, string? Website, int? BasePriceUsd, int? CountriesCovered, bool IsVisible, DateTimeOffset UpdatedAt);
+    int Id,
+    string Name,
+    string? Slug,
+    string? Website,
+    int? BasePriceUsd,
+    int? CountriesCovered,
+    int? SortOrder,
+    bool IsVisible,
+    DateTimeOffset UpdatedAt);

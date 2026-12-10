@@ -25,6 +25,11 @@ public sealed class Provider
     /// admin and import queries ignore the filters. New providers start visible.
     /// </summary>
     public bool IsVisible { get; set; } = true;
+    /// <summary>
+    /// Editor-set position in public provider lists (listing, API, MCP search, service pages): lower first, null last, then
+    /// name. Admin-only: never returned publicly; the import leaves it alone.
+    /// </summary>
+    public int? SortOrder { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
 
     public List<ProviderAlias> Aliases { get; set; } = [];

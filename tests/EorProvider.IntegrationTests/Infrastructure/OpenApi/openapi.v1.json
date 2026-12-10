@@ -76,13 +76,6 @@
             }
           },
           {
-            "name": "sort",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "page",
             "in": "query",
             "schema": {
@@ -279,7 +272,6 @@
           "terms",
           "countries",
           "ratings",
-          "sources",
           "alternatives"
         ],
         "type": "object",
@@ -398,12 +390,6 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ProviderRatingDetails"
-            }
-          },
-          "sources": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ProviderSourceDetails"
             }
           },
           "alternatives": {
@@ -605,21 +591,6 @@
           }
         }
       },
-      "ProviderSourceDetails": {
-        "required": [
-          "sourceName",
-          "url"
-        ],
-        "type": "object",
-        "properties": {
-          "sourceName": {
-            "type": "string"
-          },
-          "url": {
-            "type": "string"
-          }
-        }
-      },
       "ProviderSummary": {
         "required": [
           "id",
@@ -634,7 +605,6 @@
           "entityModel",
           "services",
           "ownedEntities",
-          "sourceCount",
           "updatedAt"
         ],
         "type": "object",
@@ -714,14 +684,6 @@
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "sourceCount": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
               "integer",
               "string"
             ],
