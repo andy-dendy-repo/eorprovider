@@ -29,11 +29,13 @@ metadata:
 
 - Changing a value in a `HasData` seed (e.g. `ServiceSeed` slug) makes `migrations add` generate an `UpdateData` migration: no hand-written `Sql` needed.
 - `ServiceSeed.LegacyAliases` (and similar maps) are `OrdinalIgnoreCase`: adding `["eor"]` next to `["Eor"]` throws a duplicate-key error at type init.
-- ArchTests forbid Domain entity classes in `Infrastructure` outside `Infrastructure.Database` (only `Web.SiteData` is a listed exception): shared queries/predicates over entities go in `Infrastructure/Database`.
+- ArchTests forbid Domain entity classes in `Infrastructure` outside `Infrastructure.Database`: shared EF loading queries go in `Infrastructure/Database`; pure rules/specs (`Provider.Indexable`, `PriceRules`, `ServicePages`) live in `Domain` (2026-12-10 refactor).
+- `Domain` cannot use `ServiceSeed.Id`, so `ServicePages.Offering` filters via `ps.Service!.Slug`: in-memory `.Compile()` tests must set `ProviderService.Service`, not only `ServiceId` (NRE otherwise). SQL on SQLite is fine.
+- In `ProviderPage.cshtml.cs` the page model has a `Provider` property: static entity members need `Domain.Provider.X`.
 - Don't name a slice type `ServiceProvider`: clashes with `Microsoft.Extensions.DependencyInjection.ServiceProvider` from the Web SDK implicit usings.
 - Consistency (geo-seo rule 8): anywhere an EOR price per employee-month is shown (service page, summaries, llms.txt), use `Provider.BasePriceUsd`, never recompute from `ProviderPrices`; rows only supply as-stated text/date. Seed providers may have a BasePriceUsd and no price rows.
 - Length-bounded copy (meta description 120-160): brute-force all slugs x stats shapes (counts 1..999, prices $1..$99,999, singular/plural) in a throwaway python port before claiming the bound holds; gaps appear where one candidate is just under 120 and the next over 160.
-- Thin-page guards count only providers whose own page is indexable (`SiteData.IsIndexable`), while lists still show all slugged providers (user-approved review fix, #18). `Infrastructure.Database` may reference `Infrastructure.Web.SiteData` (no arch rule against it).
+- Thin-page guards count only providers whose own page is indexable (`Provider.IsIndexable`), while lists still show all slugged providers (user-approved review fix, #18). `Infrastructure.Database` may reference `Infrastructure.Web` helpers (e.g. `Display`).
 
 - EF global query filters (`Provider.IsVisible`, child facts via `Providers.Any(...)` subquery) are applied to every query, including tests that query at an *intermediate* migration (`ProviderServicesMigrationTests`): the SQL references a column that doesn't exist yet → SqliteException. Such test queries need `IgnoreQueryFilters()`. Admin/import code must call `IgnoreQueryFilters()` (and avoid `FindAsync`, which applies filters).
 - Non-null bool with DB default true: `.HasDefaultValue(true).HasSentinel(true)` + CLR `= true`; without the sentinel an explicit `false` is skipped on insert and the DB default wins.

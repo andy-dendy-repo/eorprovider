@@ -77,7 +77,7 @@ public sealed class ProvidersPageModel(AppDbContext db, SiteSettings site) : Pag
             Query("q"), Query("country"), Query("ownedEntity"), Query("service"), Query("entityModel"), Query("minPrice"),
             Query("maxPrice"), Query("hasPrice"), Query("minCountries"), Query("page"), Query("pageSize"));
 
-        Stats = await SiteData.LoadStatsAsync(db, cancellationToken);
+        Stats = await SiteStatsQuery.LoadAsync(db, cancellationToken);
         CountryOptions = await ListProvidersHandler.LoadCountryOptionsAsync(db, cancellationToken);
         SelectedCountries = (Input.Country ?? string.Empty)
             .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)

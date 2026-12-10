@@ -1,6 +1,6 @@
-using EorProvider.Api.Infrastructure.Database;
+using EorProvider.Api.Domain;
 
-namespace EorProvider.UnitTests.Features.Import;
+namespace EorProvider.UnitTests.Domain;
 
 public sealed class AliasNormalizerTests
 {

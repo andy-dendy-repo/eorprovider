@@ -1,3 +1,5 @@
+using System.Linq.Expressions;
+
 namespace EorProvider.Api.Domain;
 
 /// <summary>An EOR provider listed in the comparison.</summary>
@@ -36,6 +38,14 @@ public sealed class Provider
     public List<ProviderCountry> Countries { get; set; } = [];
     public List<ProviderRating> Ratings { get; set; } = [];
     public List<ProviderService> Services { get; set; } = [];
+
+    /// <summary>A provider page with a slug and at least a price or a country count (otherwise it is thin and <c>noindex</c>).</summary>
+    public static Expression<Func<Provider, bool>> Indexable { get; } =
+        p => p.Slug != null && (p.BasePriceUsd != null || p.CountriesCovered != null);
+
+    /// <summary>Same rule as <see cref="Indexable"/> for a loaded provider.</summary>
+    public static bool IsIndexable(int? basePriceUsd, int? countriesCovered) =>
+        basePriceUsd is not null || countriesCovered is not null;
 }
 
 public enum EntityModel { Unknown, OwnedEntities, Partner, Hybrid, Aggregator }

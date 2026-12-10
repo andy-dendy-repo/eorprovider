@@ -1,7 +1,7 @@
 using EorProvider.Api.Domain;
 using EorProvider.Api.Infrastructure.Database;
 
-namespace EorProvider.UnitTests.Infrastructure.Database;
+namespace EorProvider.UnitTests.Domain;
 
 public sealed class ServicePagesTests
 {
@@ -64,23 +64,6 @@ public sealed class ServicePagesTests
         ServicePages.IsIndexable(count).ShouldBe(expected);
     }
 
-    [Theory]
-    [InlineData(0L, 0)]
-    [InlineData(1L, 1)]
-    [InlineData(39900L, 399)]
-    [InlineData(39901L, 400)]
-    [InlineData(long.MaxValue, int.MaxValue)]
-    public void WholeUsd_Cents_RoundsUpToWholeDollars(long cents, int expected) =>
-        ServicePages.WholeUsd(cents).ShouldBe(expected);
-
-    [Theory]
-    [InlineData(23050L, 20000L, "EUR", 23050L)]
-    [InlineData(null, 40000L, "USD", 40000L)]
-    [InlineData(null, 20000L, "EUR", null)]
-    [InlineData(null, null, "USD", null)]
-    public void UsdMinor_Row_PrefersConvertedThenUsdAmount(long? usd, long? amount, string currency, long? expected) =>
-        ServicePages.UsdMinor(usd, amount, currency).ShouldBe(expected);
-
     // ---- ComparablePrice (compiled, run on in-memory rows) ----
 
     [Fact]
@@ -123,19 +106,27 @@ public sealed class ServicePagesTests
 
     [Fact]
     public void Offering_ProviderWithSlugAndService_Matches() =>
-        Offers(new Provider { Name = "A", Slug = "a", Services = [new() { ServiceId = ServiceSeed.Id("contractor-of-record") }] }).ShouldBeTrue();
+        Offers(new Provider { Name = "A", Slug = "a", Services = [Offer("contractor-of-record")] }).ShouldBeTrue();
 
     [Fact]
     public void Offering_ProviderWithoutSlug_Excluded() =>
-        Offers(new Provider { Name = "A", Services = [new() { ServiceId = ServiceSeed.Id("contractor-of-record") }] }).ShouldBeFalse();
+        Offers(new Provider { Name = "A", Services = [Offer("contractor-of-record")] }).ShouldBeFalse();
 
     [Fact]
     public void Offering_ProviderWithOtherService_Excluded() =>
-        Offers(new Provider { Name = "A", Slug = "a", Services = [new() { ServiceId = ServiceSeed.Id("employer-of-record") }] }).ShouldBeFalse();
+        Offers(new Provider { Name = "A", Slug = "a", Services = [Offer("employer-of-record")] }).ShouldBeFalse();
+
+    [Fact]
+    public void Offering_ProviderWithoutServices_Excluded() =>
+        Offers(new Provider { Name = "A", Slug = "a" }).ShouldBeFalse();
 
     private static bool Comparable(ProviderPrice price) => ServicePages.ComparablePrice(Cor).Compile()(price);
 
     private static bool Offers(Provider provider) => ServicePages.Offering(Cor).Compile()(provider);
+
+    /// <summary>A provider-service link with its <see cref="Service"/> loaded, as the query sees it (Offering filters on the slug).</summary>
+    private static ProviderService Offer(string slug) =>
+        new() { ServiceId = ServiceSeed.Id(slug), Service = new Service { Id = ServiceSeed.Id(slug), Slug = slug, Name = slug } };
 
     private static ProviderPrice Price(Action<ProviderPrice>? change = null)
     {

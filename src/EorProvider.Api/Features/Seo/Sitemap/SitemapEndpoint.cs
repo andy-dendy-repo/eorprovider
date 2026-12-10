@@ -1,5 +1,6 @@
 using System.Text;
 using System.Xml.Linq;
+using EorProvider.Api.Domain;
 using EorProvider.Api.Infrastructure.Database;
 using EorProvider.Api.Infrastructure.Web;
 using Microsoft.EntityFrameworkCore;
@@ -27,7 +28,7 @@ public static class SitemapEndpoint
     {
         // DateTimeOffset cannot be ordered or aggregated in SQLite: load the rows and reduce in memory.
         var providers = await db.Providers.AsNoTracking()
-            .Where(SiteData.Indexable)
+            .Where(Provider.Indexable)
             .OrderBy(p => p.Slug)
             .Select(p => new { Slug = p.Slug!, p.UpdatedAt })
             .ToListAsync(cancellationToken);
@@ -40,7 +41,7 @@ public static class SitemapEndpoint
             new("/developers", null),
             new("/contact", null),
         };
-        var services = await ServicePages.LoadSummariesAsync(db, cancellationToken);
+        var services = await ServicePageSummaries.LoadAsync(db, cancellationToken);
         urls.AddRange(services.Where(s => s.IsIndexable).Select(s => new SitemapUrl(s.Page.Path, s.LastUpdated)));
         urls.AddRange(providers.Select(p => new SitemapUrl($"/providers/{p.Slug}", Display.UtcDate(p.UpdatedAt))));
 

@@ -6,7 +6,7 @@ namespace EorProvider.Api.Features.Providers.ListProviders;
 
 /// <summary>
 /// Runs a parsed <see cref="ListProvidersFilter"/> against the database and returns one page in the fixed public order
-/// (<see cref="ListProvidersQuery.Order"/>).
+/// (<see cref="ProviderOrder.InEditorsOrder"/>).
 /// Shared by the JSON endpoint and any page in this slice that lists providers.
 /// </summary>
 public static class ListProvidersHandler
@@ -20,7 +20,7 @@ public static class ListProvidersHandler
         var filtered = ListProvidersQuery.Apply(db.Providers.AsNoTracking(), filter);
         var total = await filtered.CountAsync(cancellationToken);
 
-        var ordered = ListProvidersQuery.Order(filtered);
+        var ordered = filtered.InEditorsOrder();
         var skip = (int)Math.Min((long)(filter.Page - 1) * filter.PageSize, int.MaxValue);
 
         var rows = await ordered

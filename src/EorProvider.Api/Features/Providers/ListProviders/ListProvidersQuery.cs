@@ -56,19 +56,6 @@ public static partial class ListProvidersQuery
         return (filter, errors);
     }
 
-    /// <summary>
-    /// The only public order: <see cref="Provider.SortOrder"/> ascending (set by the editors in the admin; null last), then name,
-    /// then id. Not user-selectable; providers cannot pay for placement.
-    /// </summary>
-    public static IOrderedQueryable<Provider> Order(IQueryable<Provider> providers)
-    {
-        ArgumentNullException.ThrowIfNull(providers);
-        return providers
-            .OrderBy(p => p.SortOrder == null)
-            .ThenBy(p => p.SortOrder)
-            .ThenBy(p => p.Name)
-            .ThenBy(p => p.Id);
-    }
 
     /// <summary>Applies the filter predicates (not ordering or paging). Every predicate is a fixed expression; values are parameters.</summary>
     public static IQueryable<Provider> Apply(IQueryable<Provider> providers, ListProvidersFilter filter)
