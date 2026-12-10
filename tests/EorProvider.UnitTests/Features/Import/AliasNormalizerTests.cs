@@ -1,4 +1,4 @@
-using EorProvider.Api.Features.Import.UpsertSourceItem;
+using EorProvider.Api.Infrastructure.Database;
 
 namespace EorProvider.UnitTests.Features.Import;
 

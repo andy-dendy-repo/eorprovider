@@ -347,6 +347,69 @@ public sealed class UpsertSourceItemTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Put_HiddenProviderByName_MatchesWithoutDuplicateAndKeepsItHidden()
+    {
+        await _factory.SeedAsync(db => db.Providers.Add(new Provider { Name = "Deel", Slug = "deel", IsVisible = false }));
+        var seededId = await _factory.QueryAsync(db => db.Providers.IgnoreQueryFilters().Select(p => p.Id).SingleAsync());
+
+        var result = await PutOkAsync(Item(provider: Provider(name: "deel", prices: [EorPrice(59900)])));
+
+        result.ProviderId.ShouldBe(seededId);
+        var stored = await _factory.QueryAsync(db => db.Providers.IgnoreQueryFilters().AsNoTracking().SingleAsync());
+        stored.IsVisible.ShouldBeFalse();
+        stored.Slug.ShouldBe("deel");
+        (await _factory.QueryAsync(db => db.ProviderPrices.IgnoreQueryFilters().CountAsync(p => p.ProviderId == seededId))).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Put_HiddenProviderByAlias_MatchesWithoutDuplicate()
+    {
+        await _factory.SeedAsync(db => db.Providers.Add(new Provider
+        {
+            Name = "Deel",
+            Slug = "deel",
+            IsVisible = false,
+            Aliases = [new ProviderAlias { Alias = "deel global" }],
+        }));
+
+        var result = await PutOkAsync(Item(provider: Provider(name: "Deel Global")));
+
+        result.Status.ShouldBe("created");
+        (await _factory.QueryAsync(db => db.Providers.IgnoreQueryFilters().CountAsync())).ShouldBe(1);
+        (await _factory.QueryAsync(db => db.Providers.IgnoreQueryFilters().SingleAsync())).IsVisible.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Put_ImportedThenHiddenThenReimportedChanged_StaysHidden()
+    {
+        var first = await PutOkAsync(Item(provider: Provider(prices: [EorPrice(59900)])));
+        await _factory.QueryAsync(db => db.Providers.Where(p => p.Id == first.ProviderId).ExecuteUpdateAsync(s => s.SetProperty(p => p.IsVisible, false)));
+
+        var second = await PutOkAsync(Item(provider: Provider(prices: [EorPrice(49900)])));
+
+        second.Status.ShouldBe("changed");
+        second.ProviderId.ShouldBe(first.ProviderId);
+        (await _factory.QueryAsync(db => db.Providers.IgnoreQueryFilters().SingleAsync())).IsVisible.ShouldBeFalse();
+        (await _factory.QueryAsync(db => db.ProviderPrices.IgnoreQueryFilters().SingleAsync())).AmountMinor.ShouldBe(49900);
+    }
+
+    [Fact]
+    public async Task Put_FactsWrittenThroughAdminApi_AreNotOverwritten()
+    {
+        var first = await PutOkAsync(Item(provider: Provider(terms: [new TermRequest("Deposit", "Charged", "imported", null, Older)])));
+        var admin = new Admin.AdminApiClient(_factory, Key);
+        (await admin.PutAsync($"/{first.ProviderId}/terms/Deposit", new { status = "None", text = "admin says none" }))
+            .StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        await PutOkAsync(Item(provider: Provider(terms: [new TermRequest("Deposit", "Charged", "imported again", null, Newer)])));
+
+        var term = await _factory.QueryAsync(db => db.ProviderTerms.AsNoTracking().SingleAsync());
+        term.Text.ShouldBe("admin says none");
+        term.Status.ShouldBe(TermStatus.None);
+        term.SourceItemId.ShouldBeNull();
+    }
+
+    [Fact]
     public async Task Put_DifferentProviderWithSameSlug_AppendsSuffix()
     {
         await PutOkAsync(Item(provider: Provider(name: "Acme Inc")));

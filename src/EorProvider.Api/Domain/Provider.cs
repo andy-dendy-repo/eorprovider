@@ -18,6 +18,11 @@ public sealed class Provider
     public Country? Headquarters { get; set; }
     public EntityModel EntityModel { get; set; }
     public int? OwnedEntities { get; set; }
+    /// <summary>
+    /// False hides the provider and all its facts from the public site, API, MCP tools and SEO files (EF global query filters);
+    /// admin and import queries ignore the filters. New providers start visible.
+    /// </summary>
+    public bool IsVisible { get; set; } = true;
     public DateTimeOffset UpdatedAt { get; set; }
 
     public List<ProviderAlias> Aliases { get; set; } = [];

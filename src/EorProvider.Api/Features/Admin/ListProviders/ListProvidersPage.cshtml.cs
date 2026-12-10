@@ -3,18 +3,18 @@ using EorProvider.Api.Infrastructure.Database;
 using EorProvider.Api.Infrastructure.Web;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.EntityFrameworkCore;
 
 namespace EorProvider.Api.Features.Admin.ListProviders;
 
 /// <summary>
-/// Admin home <c>/{Admin:Path}/</c>: every provider sorted by name, <see cref="PageSize"/> per page, searchable by name or
-/// slug (<c>?q=</c>, case-insensitive), with links to edit, delete and create. <c>?saved=</c> / <c>?deleted=</c> show the
-/// result of the previous write.
+/// Admin home <c>/{Admin:Path}/</c>: every provider (hidden ones badged) sorted by name, <see cref="PageSize"/> per page,
+/// searchable by name or slug (<c>?q=</c>, case-insensitive), with Show/Hide buttons and links to edit, delete and create;
+/// same query as <c>GET /api/admin/providers</c> (<see cref="AdminListProvidersHandler"/>). <c>?saved=</c> / <c>?deleted=</c> /
+/// <c>?notice=</c> show the result of the previous write.
 /// </summary>
 public sealed class ListProvidersPageModel(AppDbContext db, AdminSettings admin) : PageModel
 {
-    public const int PageSize = 50;
+    public const int PageSize = AdminListProvidersHandler.PageSize;
 
     [BindProperty(SupportsGet = true, Name = "q")]
     public string? Search { get; set; }
@@ -39,25 +39,10 @@ public sealed class ListProvidersPageModel(AppDbContext db, AdminSettings admin)
 
     public async Task OnGetAsync(CancellationToken cancellationToken)
     {
-        var query = db.Providers.AsNoTracking();
-        var term = Search?.Trim();
-        if (!string.IsNullOrEmpty(term))
-        {
-            term = term[..Math.Min(term.Length, FieldLengths.Name)].ToLowerInvariant();
-#pragma warning disable CA1304, CA1311, CA1862 // ToLower() is translated to SQLite lower(); culture does not apply.
-            query = query.Where(p => p.Name.ToLower().Contains(term) || (p.Slug != null && p.Slug.Contains(term)));
-#pragma warning restore CA1304, CA1311, CA1862
-        }
-
-        Total = await query.CountAsync(cancellationToken);
-        PageNumber = Math.Clamp(PageNumber, 1, TotalPages);
-        Items = await query
-            .OrderBy(p => p.Name)
-            .ThenBy(p => p.Id)
-            .Skip((PageNumber - 1) * PageSize)
-            .Take(PageSize)
-            .Select(p => new ProviderRow(p.Id, p.Name, p.Slug, p.Website, p.BasePriceUsd, p.CountriesCovered, p.UpdatedAt))
-            .ToListAsync(cancellationToken);
+        var list = await AdminListProvidersHandler.ListAsync(db, Search, PageNumber, cancellationToken);
+        Total = list.Total;
+        PageNumber = list.Page;
+        Items = list.Items;
         ViewData["Title"] = "Providers";
     }
 
@@ -78,7 +63,3 @@ public sealed class ListProvidersPageModel(AppDbContext db, AdminSettings admin)
         return admin.Url() + QueryString.Create(pairs).ToUriComponent();
     }
 }
-
-/// <summary>One provider in the admin list.</summary>
-public sealed record ProviderRow(
-    int Id, string Name, string? Slug, string? Website, int? BasePriceUsd, int? CountriesCovered, DateTimeOffset UpdatedAt);

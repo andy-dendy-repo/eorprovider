@@ -1,0 +1,105 @@
+@page "providers/{id:int}/terms"
+@using EorProvider.Api.Features.Admin.ProviderTerms
+@model ProviderTermsPageModel
+@inject AdminSettings Admin
+@{
+    Layout = "_AdminLayout";
+    var tabUrl = Admin.Url(ProviderAdminTabs.Url(Model.Header.Id, ProviderAdminTabs.Terms));
+}
+
+<partial name="_ProviderAdminTabs" model="Model.Header" />
+
+@if (Model.Rows.Count == 0)
+{
+    <p>No terms yet.</p>
+}
+else
+{
+    <div class="table-responsive mb-4">
+        <table class="table table-sm table-hover align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Kind</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Text</th>
+                    <th scope="col">Verified</th>
+                    <th scope="col">Origin</th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <td>@row.Kind</td>
+                        <td>@row.Status</td>
+                        <td>@row.Text</td>
+                        <td>@(row.VerifiedOn is { } verified ? Display.IsoDate(verified) : "")</td>
+                        <td>@(row.SourceItemId is null ? "Manual" : "Import")</td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-outline-primary btn-sm" href="@tabUrl?edit=@row.Kind">Edit</a>
+                            <form class="d-inline" method="post" action="@tabUrl?handler=delete&kind=@row.Kind" asp-antiforgery="true">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<h2 class="h5">Add or update a term</h2>
+<form method="post" action="@tabUrl?handler=upsert" asp-antiforgery="true" class="col-lg-8" novalidate>
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-danger" role="alert">Fix the errors below; nothing was saved.</div>
+    }
+
+    <div class="row">
+        <div class="col-sm-6 mb-3">
+            <label class="form-label" for="kind">Kind</label>
+            <select class="form-select" id="kind" name="kind">
+                <option value="">Choose…</option>
+                @foreach (var option in ProviderTermsPageModel.KindOptions)
+                {
+                    <option value="@option" selected="@(string.Equals(option, Model.Kind, StringComparison.OrdinalIgnoreCase))">@option</option>
+                }
+            </select>
+            @Html.ValidationMessage("Input.kind", new { @class = "text-danger small" })
+        </div>
+        <div class="col-sm-6 mb-3">
+            <label class="form-label" asp-for="Input.Status"></label>
+            <select class="form-select" asp-for="Input.Status">
+                <option value="">Choose…</option>
+                @foreach (var option in ProviderTermsPageModel.StatusOptions)
+                {
+                    <option value="@option">@option</option>
+                }
+            </select>
+            <span class="text-danger small" asp-validation-for="Input.Status"></span>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label" asp-for="Input.Text"></label>
+        <textarea class="form-control" asp-for="Input.Text" rows="2"></textarea>
+        <span class="text-danger small" asp-validation-for="Input.Text"></span>
+    </div>
+
+    <div class="row">
+        <div class="col-sm-8 mb-3">
+            <label class="form-label" asp-for="Input.SourceUrl"></label>
+            <input class="form-control" asp-for="Input.SourceUrl" type="url" placeholder="https://">
+            <span class="text-danger small" asp-validation-for="Input.SourceUrl"></span>
+        </div>
+        <div class="col-sm-4 mb-3">
+            <label class="form-label" for="Input_VerifiedOn">Verified on</label>
+            <input class="form-control" id="Input_VerifiedOn" name="Input.VerifiedOn" type="date"
+                   value="@(Model.Input.VerifiedOn is { } date ? Display.IsoDate(date) : "")">
+            <span class="text-danger small" asp-validation-for="Input.VerifiedOn"></span>
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Save term</button>
+</form>

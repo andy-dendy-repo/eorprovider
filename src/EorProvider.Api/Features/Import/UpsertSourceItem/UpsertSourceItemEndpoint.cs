@@ -1,6 +1,5 @@
 using System.Text.Json;
 using EorProvider.Api.Infrastructure.Database;
-using EorProvider.Api.Infrastructure.OpenApi;
 using EorProvider.Api.Infrastructure.Web;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -12,22 +11,20 @@ namespace EorProvider.Api.Features.Import.UpsertSourceItem;
 
 /// <summary>
 /// PUT /api/import/items: upsert one imported source item and its provider payload.
-/// Needs header <c>X-Import-Key</c> equal to config <c>Import:ApiKey</c>; without a configured key the endpoint is 404.
+/// Needs header <c>X-Import-Key</c> equal to config <c>Import:ApiKey</c>; without a configured key the endpoint is 404
+/// (<see cref="ImportKeyFilter"/>). Documented in the admin OpenAPI document only.
 /// </summary>
 public static class UpsertSourceItemEndpoint
 {
-    private const string KeyHeader = OpenApiSetup.ImportKeyHeader;
-
     public static IEndpointRouteBuilder MapUpsertSourceItem(this IEndpointRouteBuilder app)
     {
         app.MapPut("/api/import/items", HandleAsync)
-            .AddEndpointFilter(RequireImportKeyAsync)
+            .RequireImportKey()
+            .WithGroupName(AdminApi.GroupName)
             .WithName("UpsertSourceItem")
-            .Produces(StatusCodes.Status401Unauthorized)
-            .Produces(StatusCodes.Status404NotFound)
             .AddOpenApiOperationTransformer(async (operation, context, cancellationToken) =>
             {
-                // Docs only. Not .Accepts<T>(): that makes routing answer 415 before the key filter runs.
+                // Docs only. Not .Accepts<T>(): that makes routing answer 415 before the key check runs.
                 operation.RequestBody = new OpenApiRequestBody
                 {
                     Required = true,
@@ -39,16 +36,11 @@ public static class UpsertSourceItemEndpoint
                         },
                     },
                 };
-                operation.Security ??= [];
-                operation.Security.Add(new OpenApiSecurityRequirement
-                {
-                    [new OpenApiSecuritySchemeReference(OpenApiSetup.ImportKeySchemeId, context.Document)] = [],
-                });
             });
         return app;
     }
 
-    // The body is read here, not bound by the framework, so the key filter runs before any parsing.
+    // The body is read here, not bound by the framework, so a bad body is a ValidationProblem rather than a bare 400.
     private static async Task<Results<Ok<UpsertSourceItemResponse>, ValidationProblem>> HandleAsync(
         HttpRequest httpRequest,
         AppDbContext db,
@@ -88,23 +80,6 @@ public static class UpsertSourceItemEndpoint
         }
 
         return TypedResults.Ok(response);
-    }
-
-    private static async ValueTask<object?> RequireImportKeyAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
-    {
-        var expected = AccessKey.Configured(context.HttpContext.RequestServices.GetRequiredService<IConfiguration>());
-        if (expected is null)
-        {
-            return TypedResults.NotFound(); // closed until a key is configured
-        }
-
-        var provided = context.HttpContext.Request.Headers[KeyHeader].ToString();
-        if (provided.Length == 0 || !AccessKey.Matches(expected, provided))
-        {
-            return TypedResults.Unauthorized();
-        }
-
-        return await next(context);
     }
 
     private static ValidationProblem Invalid(string field, string message) =>

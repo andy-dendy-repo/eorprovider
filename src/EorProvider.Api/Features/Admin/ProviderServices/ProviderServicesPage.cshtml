@@ -1,0 +1,31 @@
+@page "providers/{id:int}/services"
+@model EorProvider.Api.Features.Admin.ProviderServices.ProviderServicesPageModel
+@{
+    Layout = "_AdminLayout";
+}
+
+<partial name="_ProviderAdminTabs" model="Model.Header" />
+
+<form method="post" class="col-lg-8" novalidate>
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-danger" role="alert">
+            Fix the errors below; nothing was saved.
+            <div asp-validation-summary="All"></div>
+        </div>
+    }
+
+    <fieldset class="mb-3">
+        <legend class="form-label fs-6">Services</legend>
+        @foreach (var service in Model.Choices)
+        {
+            <div class="form-check form-check-inline">
+                <input class="form-check-input" type="checkbox" id="service-@service.Slug" name="Input.Services" value="@service.Slug"
+                       checked="@Model.Checked.Contains(service.Slug, StringComparer.OrdinalIgnoreCase)">
+                <label class="form-check-label" for="service-@service.Slug">@service.Name</label>
+            </div>
+        }
+    </fieldset>
+
+    <button type="submit" class="btn btn-primary">Save services</button>
+</form>

@@ -48,6 +48,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             link.HasKey(ps => new { ps.ProviderId, ps.ServiceId });
             link.HasIndex(ps => ps.ServiceId);
             link.HasOne(ps => ps.Service).WithMany().HasForeignKey(ps => ps.ServiceId).OnDelete(DeleteBehavior.Restrict);
+            link.HasQueryFilter(ps => Providers.Any(p => p.Id == ps.ProviderId && p.IsVisible));
         });
 
         modelBuilder.Entity<Provider>(provider =>
@@ -62,6 +63,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
                 .OnDelete(DeleteBehavior.Restrict);
             provider.HasIndex(p => p.Slug).IsUnique(); // SQLite allows many NULLs (pre-import rows)
             provider.HasIndex(p => p.Name).IsUnique();
+            // Default true so existing rows stay visible; the sentinel is true as well, so an explicit false is still inserted.
+            provider.Property(p => p.IsVisible).HasDefaultValue(true).HasSentinel(true);
+            provider.HasQueryFilter(p => p.IsVisible);
             provider.HasMany(p => p.Aliases).WithOne().HasForeignKey(a => a.ProviderId).OnDelete(DeleteBehavior.Cascade);
             provider.HasMany(p => p.Prices).WithOne().HasForeignKey(f => f.ProviderId).OnDelete(DeleteBehavior.Cascade);
             provider.HasMany(p => p.Terms).WithOne().HasForeignKey(f => f.ProviderId).OnDelete(DeleteBehavior.Cascade);
@@ -74,6 +78,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         {
             alias.Property(a => a.Alias).HasMaxLength(FieldLengths.Name);
             alias.HasIndex(a => a.Alias).IsUnique();
+            alias.HasQueryFilter(a => Providers.Any(p => p.Id == a.ProviderId && p.IsVisible));
         });
 
         modelBuilder.Entity<Source>(source =>
@@ -154,11 +159,15 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         });
     }
 
-    /// <summary>Shared fact columns; deleting a source item keeps the fact (SourceItemId becomes null).</summary>
-    private static void ConfigureFactSource<TFact>(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TFact> fact)
+    /// <summary>
+    /// Shared fact columns; deleting a source item keeps the fact (SourceItemId becomes null). Facts of hidden providers are
+    /// filtered out like the provider itself (<see cref="Provider.IsVisible"/>).
+    /// </summary>
+    private void ConfigureFactSource<TFact>(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TFact> fact)
         where TFact : class, IProviderFact
     {
         fact.Property(f => f.SourceUrl).HasMaxLength(FieldLengths.Url);
+        fact.HasQueryFilter(f => Providers.Any(p => p.Id == f.ProviderId && p.IsVisible));
         fact.HasOne(typeof(SourceItem), nameof(ProviderPrice.SourceItem)).WithMany()
             .HasForeignKey(nameof(IProviderFact.SourceItemId)).OnDelete(DeleteBehavior.SetNull);
     }

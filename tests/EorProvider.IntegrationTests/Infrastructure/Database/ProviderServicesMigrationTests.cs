@@ -161,7 +161,7 @@ public sealed class ProviderServicesMigrationTests : IAsyncDisposable
     }
 
     private static Task<List<string>> SlugsAsync(AppDbContext db, string providerName) =>
-        db.ProviderServices.AsNoTracking()
+        db.ProviderServices.IgnoreQueryFilters().AsNoTracking() // Providers.IsVisible does not exist at the mid-history targets
             .Where(ps => ps.Provider!.Name == providerName)
             .OrderBy(ps => ps.Service!.SortOrder)
             .Select(ps => ps.Service!.Slug)
