@@ -150,10 +150,14 @@
             }
         </div>
         <div class="filters-actions">
-            <button class="btn btn-primary" type="submit">Apply</button>
+            <noscript><button class="btn btn-primary" type="submit">Apply</button></noscript>
             <a class="btn btn-link" href="/">Reset</a>
         </div>
     </div>
+    @if (Model.CurrentSort != ListProvidersSort.Default)
+    {
+        <input type="hidden" name="sort" value="@Model.CurrentSort">
+    }
     @{
         var shownKeys = new[] { "q", "country", "service", "hasPrice" };
         var otherErrors = Model.Errors.Where(e => !shownKeys.Contains(e.Key)).ToList();

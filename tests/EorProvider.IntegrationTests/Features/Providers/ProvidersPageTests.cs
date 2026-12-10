@@ -203,6 +203,27 @@ public sealed partial class ProvidersPageTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Get_Seeded_FiltersApplyOnChangeWithNoScriptApplyFallback()
+    {
+        var html = await GetHtmlAsync("/");
+        var form = Html.Slice(html, "<form id=\"filters\"", "</form>");
+
+        // The only Apply button is the no-JS fallback; filters.js submits on change.
+        SubmitButton().Count(form).ShouldBe(1);
+        form.ShouldContain("<noscript><button class=\"btn btn-primary\" type=\"submit\">Apply</button></noscript>", Case.Sensitive);
+        html.ShouldContain("/js/filters.js", Case.Sensitive);
+    }
+
+    [Fact]
+    public async Task Get_DefaultSort_HasNoHiddenSortInput() =>
+        Html.Slice(await GetHtmlAsync("/"), "<form id=\"filters\"", "</form>").ShouldNotContain("name=\"sort\"", Case.Sensitive);
+
+    [Fact]
+    public async Task Get_Sorted_KeepsSortWhenFiltersChange() =>
+        Html.Slice(await GetHtmlAsync("/?sort=-price"), "<form id=\"filters\"", "</form>")
+            .ShouldContain("<input type=\"hidden\" name=\"sort\" value=\"-price\">", Case.Sensitive);
+
+    [Fact]
     public async Task Get_Query_KeepsSearchTextInHeroInput() =>
         SearchInput().Match(await GetHtmlAsync("/?q=beta")).Value.ShouldContain("value=\"beta\"", Case.Sensitive);
 
