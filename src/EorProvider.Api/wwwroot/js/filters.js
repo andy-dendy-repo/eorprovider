@@ -1,5 +1,6 @@
-// Progressive enhancement for the provider filters: submit on checkbox change, a searchable country multi-select that
-// submits when it closes, and no empty fields in the URL. Without JS the form still works with the Apply button.
+// Progressive enhancement for the provider filters: checkboxes apply on change, the searchable country multi-select
+// applies when it closes, and empty fields are dropped from the URL. There is no Apply button; without JS a <noscript>
+// Apply button submits the form.
 (function () {
   var form = document.getElementById('filters');
   if (!form) return;
