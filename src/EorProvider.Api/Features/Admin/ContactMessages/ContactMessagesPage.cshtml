@@ -1,0 +1,80 @@
+@page "messages"
+@using System.Globalization
+@using EorProvider.Api.Features.Admin.ContactMessages
+@model ContactMessagesPageModel
+@inject AdminSettings Admin
+@{
+    Layout = "_AdminLayout";
+}
+
+<h1 class="h3 mb-3">Messages <span class="text-body-secondary fs-6">(@Model.Total.ToString("N0", CultureInfo.InvariantCulture))</span></h1>
+
+@if (Model.Deleted)
+{
+    <div class="alert alert-success" role="status">Message deleted.</div>
+}
+
+@if (Model.Items.Count == 0)
+{
+    <p>No messages.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-sm align-top">
+            <thead>
+                <tr>
+                    <th scope="col">Received (UTC)</th>
+                    <th scope="col">Topic</th>
+                    <th scope="col">From</th>
+                    <th scope="col">Provider</th>
+                    <th scope="col">Message</th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Items)
+                {
+                    <tr>
+                        <td class="text-nowrap">@row.CreatedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</td>
+                        <td>@ContactMessagesPageModel.TopicLabel(row.Topic)</td>
+                        <td>
+                            @row.Name<br>
+                            <a href="mailto:@row.Email">@row.Email</a>
+                            @if (row.Company is not null)
+                            {
+                                <br><span class="text-body-secondary">@row.Company</span>
+                            }
+                        </td>
+                        <td>
+                            @if (row.ProviderId is { } providerId)
+                            {
+                                <a href="@Admin.Url($"providers/{providerId}")">@row.ProviderName</a>
+                            }
+                        </td>
+                        <td class="text-break" style="white-space: pre-wrap; min-width: 20rem;">@row.Message</td>
+                        <td class="text-end">
+                            <form method="post" action="@Admin.Url($"messages?handler=Delete&id={row.Id}&p={Model.PageNumber}")" asp-antiforgery="true">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@if (Model.TotalPages > 1)
+{
+    <nav aria-label="Pages">
+        <ul class="pagination">
+            @for (var number = 1; number <= Model.TotalPages; number++)
+            {
+                <li class="page-item @(number == Model.PageNumber ? "active" : null)">
+                    <a class="page-link" href="@Model.PageUrl(number)" aria-current="@(number == Model.PageNumber ? "page" : null)">@number</a>
+                </li>
+            }
+        </ul>
+    </nav>
+}

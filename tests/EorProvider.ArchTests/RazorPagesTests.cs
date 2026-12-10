@@ -53,10 +53,10 @@ public sealed class RazorPagesTests
     public void SliceViews_AreFoundForEveryPage() =>
         SliceViews().Select(row => row.Data.Item2).ShouldBe(
             [
-                $"{Features}.Admin.DeleteProvider", $"{Features}.Admin.EditProvider", $"{Features}.Admin.ListProviders", $"{Features}.Admin.Login",
+                $"{Features}.Admin.ContactMessages", $"{Features}.Admin.DeleteProvider", $"{Features}.Admin.EditProvider", $"{Features}.Admin.ListProviders", $"{Features}.Admin.Login",
                 $"{Features}.Admin.ProviderAliases", $"{Features}.Admin.ProviderCountries", $"{Features}.Admin.ProviderPrices", $"{Features}.Admin.ProviderRatings",
                 $"{Features}.Admin.ProviderServices", $"{Features}.Admin.ProviderTerms", $"{Features}.Admin.ProviderVisibility",
-                $"{Features}.Providers.GetProvider", $"{Features}.Providers.ListProviders", $"{Features}.Services.GetService", $"{Features}.Site.About", $"{Features}.Site.Developers", $"{Features}.Site.NotFound",
+                $"{Features}.Providers.GetProvider", $"{Features}.Providers.ListProviders", $"{Features}.Services.GetService", $"{Features}.Site.About", $"{Features}.Site.Contact", $"{Features}.Site.Developers", $"{Features}.Site.NotFound",
             ],
             ignoreOrder: true);
 

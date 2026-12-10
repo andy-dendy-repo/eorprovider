@@ -43,11 +43,11 @@ app.UseSiteStatusCodePages();
 app.UseSiteStaticFiles();
 app.UseRouting();
 app.UseMcpRequestSizeLimit(); // /mcp bodies capped at 64 KB
-app.UseRateLimiter(); // after UseRouting; only the public API (PublicApiPolicy) and admin login POSTs (AdminLoginPolicy) are limited
+app.UseRateLimiter(); // after UseRouting; only the public API (PublicApiPolicy), admin login POSTs (AdminLoginPolicy) and contact form POSTs (ContactPolicy) are limited
 app.UseImportKey(); // X-Import-Key for the import, /api/admin and the admin OpenAPI document; before any body is read
 app.UseAuthentication(); // admin cookie (scoped to /{Admin:Path}); public pages see an anonymous user
 app.UseAuthorization(); // only the admin pages require a user
-app.UseOutputCache(); // after UseRouting; only endpoints with CacheOutput(SiteCache.PagesPolicy) are cached
+app.UseOutputCache(); // after UseRouting; only endpoints with CacheOutput(SiteCache.PagesPolicy) are cached (not [NeverOutputCache] pages)
 
 app.MapHealthChecks("/health");
 app.MapApiDocs();
@@ -75,6 +75,6 @@ app.MapServerCard();
 app.MapAiCatalog();
 app.MapRazorPages()
     .CacheOutput(SiteCache.PagesPolicy)
-    .Finally(AdminSetup.NeverCacheAdminPages); // admin pages (Features/Admin) are never output-cached
+    .Finally(WebSetup.NeverCacheMarkedPages); // pages marked [NeverOutputCache] (admin pages, contact form) are never output-cached
 
 await app.RunAsync();

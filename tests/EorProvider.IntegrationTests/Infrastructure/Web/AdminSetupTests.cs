@@ -30,7 +30,7 @@ public sealed class AdminSetupTests : IAsyncLifetime
 
     public ValueTask DisposeAsync() => _factory.DisposeAsync();
 
-    public static TheoryData<string> AdminPages() => ["", "providers/new", "providers/{alpha}", "providers/{alpha}/delete"];
+    public static TheoryData<string> AdminPages() => ["", "providers/new", "providers/{alpha}", "providers/{alpha}/delete", "messages"];
 
     [Theory]
     [MemberData(nameof(AdminPages))]

@@ -230,3 +230,6 @@ details > summary { cursor: pointer; color: var(--accent); }
 @media (prefers-reduced-motion: no-preference) {
   .quick-links a, .sort-nav a, .filter-pill, .hero-search-box, .site-nav-link { transition: color .15s, border-color .15s, background-color .15s; }
 }
+
+/* Contact form honeypot: off-screen for people, still in the form for naive bots. */
+.contact-hp { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }

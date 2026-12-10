@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace EorProvider.Api.Features.Seo.Sitemap;
 
 /// <summary>
-/// GET /sitemap.xml: the listing, the About and developers pages, the service pages with enough providers whose own page is
+/// GET /sitemap.xml: the listing, the About, developers and contact pages (not the contact thank-you page), the service pages with enough providers whose own page is
 /// indexable (<see cref="ServicePages.MinIndexableProviders"/>) and every indexable provider page. <c>lastmod</c> is the date the data changed
 /// (never the request time); pages without a data date have no <c>lastmod</c>.
 /// </summary>
@@ -38,6 +38,7 @@ public static class SitemapEndpoint
             new("/", allUpdated.Count == 0 ? null : Display.UtcDate(allUpdated.Max())),
             new("/about", null),
             new("/developers", null),
+            new("/contact", null),
         };
         var services = await ServicePages.LoadSummariesAsync(db, cancellationToken);
         urls.AddRange(services.Where(s => s.IsIndexable).Select(s => new SitemapUrl(s.Page.Path, s.LastUpdated)));

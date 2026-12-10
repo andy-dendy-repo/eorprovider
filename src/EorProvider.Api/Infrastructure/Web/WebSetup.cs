@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Net.Http.Headers;
 
@@ -19,6 +20,28 @@ public static class WebSetup
             .SetVaryByQuery("*")
             .Tag(SiteCache.ProvidersTag)));
         return services;
+    }
+
+    /// <summary>
+    /// <c>Finally</c> convention for <c>MapRazorPages()</c>: removes output cache policies from pages marked
+    /// <see cref="NeverOutputCacheAttribute"/> (every admin page, the contact form), so the site-wide
+    /// <c>CacheOutput(SiteCache.PagesPolicy)</c> never applies to them (with no policy, nothing is cached).
+    /// </summary>
+    public static void NeverCacheMarkedPages(EndpointBuilder endpoint)
+    {
+        ArgumentNullException.ThrowIfNull(endpoint);
+        if (!endpoint.Metadata.OfType<NeverOutputCacheAttribute>().Any())
+        {
+            return;
+        }
+
+        for (var i = endpoint.Metadata.Count - 1; i >= 0; i--)
+        {
+            if (endpoint.Metadata[i] is IOutputCachePolicy or OutputCacheAttribute)
+            {
+                endpoint.Metadata.RemoveAt(i);
+            }
+        }
     }
 
     /// <summary>Static files; vendored libraries (<c>/lib/</c>) and versioned URLs (<c>?v=</c>) are cached for a year.</summary>

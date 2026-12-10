@@ -22,6 +22,7 @@
                 <ul class="navbar-nav me-auto">
                     <li class="nav-item"><a class="nav-link" href="@Admin.Url()">Providers</a></li>
                     <li class="nav-item"><a class="nav-link" href="@Admin.Url("providers/new")">New provider</a></li>
+                    <li class="nav-item"><a class="nav-link" href="@Admin.Url("messages")">Messages</a></li>
                 </ul>
                 <form method="post" action="@Admin.Url("login?handler=Logout")" asp-antiforgery="true">
                     <button type="submit" class="btn btn-outline-secondary btn-sm">Log out</button>

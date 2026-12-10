@@ -17,6 +17,51 @@ namespace EorProvider.Api.Infrastructure.Database.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
 
+            modelBuilder.Entity("EorProvider.Api.Domain.ContactMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Company")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(5000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ProviderId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Topic")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("ProviderId");
+
+                    b.ToTable("ContactMessages");
+                });
+
             modelBuilder.Entity("EorProvider.Api.Domain.Country", b =>
                 {
                     b.Property<string>("Code")
@@ -2615,6 +2660,16 @@ namespace EorProvider.Api.Infrastructure.Database.Migrations
                     b.HasIndex("SourceItemId", "FetchedAt");
 
                     b.ToTable("SourceItemVersions");
+                });
+
+            modelBuilder.Entity("EorProvider.Api.Domain.ContactMessage", b =>
+                {
+                    b.HasOne("EorProvider.Api.Domain.Provider", "Provider")
+                        .WithMany()
+                        .HasForeignKey("ProviderId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Provider");
                 });
 
             modelBuilder.Entity("EorProvider.Api.Domain.Provider", b =>
