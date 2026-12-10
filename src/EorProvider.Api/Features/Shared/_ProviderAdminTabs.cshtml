@@ -1,0 +1,52 @@
+@* Header and tab bar of every provider admin page. Builds its URLs from the provider id and AdminSettings only (shared views must not reference slices). *@
+@model ProviderAdminHeader
+@inject AdminSettings Admin
+@{
+    var p = Model;
+    var returnUrl = ViewContext.HttpContext.Request.Path.Value;
+    var notice = ProviderAdminTabs.Notice(ViewContext.HttpContext.Request.Query["notice"].ToString());
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="@Admin.Url()">Providers</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@p.Name</li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h1 class="h3 mb-0">
+        @p.Name
+        @if (!p.IsVisible)
+        {
+            <span class="badge text-bg-secondary align-middle fs-6">Hidden</span>
+        }
+    </h1>
+    <div class="d-flex gap-2">
+        <form method="post" action="@Admin.Url($"providers/{p.Id}/visibility")" asp-antiforgery="true">
+            <input type="hidden" name="Input.IsVisible" value="@(p.IsVisible ? "false" : "true")">
+            <input type="hidden" name="returnUrl" value="@returnUrl">
+            <button type="submit" class="btn btn-outline-secondary btn-sm">@(p.IsVisible ? "Hide" : "Show")</button>
+        </form>
+        @if (p.Slug is not null && p.IsVisible)
+        {
+            <a class="btn btn-outline-secondary btn-sm" href="/providers/@p.Slug">Public page</a>
+        }
+        <a class="btn btn-outline-danger btn-sm" href="@Admin.Url($"providers/{p.Id}/delete")">Delete</a>
+    </div>
+</div>
+
+@if (notice is not null)
+{
+    <div class="alert alert-success" role="status">@notice</div>
+}
+
+<ul class="nav nav-tabs mb-3">
+    @foreach (var (key, label) in ProviderAdminTabs.All)
+    {
+        var active = key == p.ActiveTab;
+        <li class="nav-item">
+            <a class="nav-link @(active ? "active" : null)" aria-current="@(active ? "page" : null)" href="@Admin.Url(ProviderAdminTabs.Url(p.Id, key))">@label</a>
+        </li>
+    }
+</ul>

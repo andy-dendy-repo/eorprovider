@@ -1,3 +1,13 @@
+using EorProvider.Api.Features.Admin.DeleteProvider;
+using EorProvider.Api.Features.Admin.EditProvider;
+using EorProvider.Api.Features.Admin.ListProviders;
+using EorProvider.Api.Features.Admin.ProviderAliases;
+using EorProvider.Api.Features.Admin.ProviderCountries;
+using EorProvider.Api.Features.Admin.ProviderPrices;
+using EorProvider.Api.Features.Admin.ProviderRatings;
+using EorProvider.Api.Features.Admin.ProviderServices;
+using EorProvider.Api.Features.Admin.ProviderTerms;
+using EorProvider.Api.Features.Admin.ProviderVisibility;
 using EorProvider.Api.Features.Import.UpsertSourceItem;
 using EorProvider.Api.Features.Providers.GetProvider;
 using EorProvider.Api.Features.Providers.ListProviders;
@@ -34,6 +44,7 @@ app.UseSiteStaticFiles();
 app.UseRouting();
 app.UseMcpRequestSizeLimit(); // /mcp bodies capped at 64 KB
 app.UseRateLimiter(); // after UseRouting; only the public API (PublicApiPolicy) and admin login POSTs (AdminLoginPolicy) are limited
+app.UseImportKey(); // X-Import-Key for the import, /api/admin and the admin OpenAPI document; before any body is read
 app.UseAuthentication(); // admin cookie (scoped to /{Admin:Path}); public pages see an anonymous user
 app.UseAuthorization(); // only the admin pages require a user
 app.UseOutputCache(); // after UseRouting; only endpoints with CacheOutput(SiteCache.PagesPolicy) are cached
@@ -44,6 +55,17 @@ app.MapListProviders();
 app.MapProvidersIndexRedirect();
 app.MapGetProvider();
 app.MapUpsertSourceItem();
+// Admin API (/api/admin/providers, X-Import-Key): one small endpoint set per resource, sharing handlers with the admin pages.
+app.MapAdminListProviders();
+app.MapEditProvider();
+app.MapDeleteProvider();
+app.MapProviderVisibility();
+app.MapProviderServices();
+app.MapProviderPrices();
+app.MapProviderCountries();
+app.MapProviderTerms();
+app.MapProviderRatings();
+app.MapProviderAliases();
 app.MapRobots();
 app.MapSitemap();
 app.MapLlmsTxt();

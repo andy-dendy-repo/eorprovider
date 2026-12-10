@@ -21,6 +21,10 @@
 {
     <div class="alert alert-success" role="status">Deleted @Model.Deleted.</div>
 }
+@if (ProviderAdminTabs.Notice(ViewContext.HttpContext.Request.Query["notice"].ToString()) is { } notice)
+{
+    <div class="alert alert-success" role="status">@notice</div>
+}
 
 <form class="row g-2 mb-3" method="get" action="@Admin.Url()" role="search">
     <div class="col-sm-8 col-md-6">
@@ -52,6 +56,9 @@ else
                 </tr>
             </thead>
             <tbody>
+                @{
+                    var returnUrl = Model.PageUrl(Model.PageNumber);
+                }
                 @foreach (var row in Model.Items)
                 {
                     var website = Display.HttpUrl(row.Website);
@@ -61,6 +68,10 @@ else
                             @if (row.Slug is not null)
                             {
                                 <a href="/providers/@row.Slug">@row.Slug</a>
+                            }
+                            @if (!row.IsVisible)
+                            {
+                                <span class="badge text-bg-secondary">Hidden</span>
                             }
                         </td>
                         <td>
@@ -73,6 +84,11 @@ else
                         <td class="text-end">@row.CountriesCovered?.ToString(CultureInfo.InvariantCulture)</td>
                         <td>@Display.Date(Display.UtcDate(row.UpdatedAt))</td>
                         <td class="text-end text-nowrap">
+                            <form class="d-inline" method="post" action="@Admin.Url($"providers/{row.Id}/visibility")" asp-antiforgery="true">
+                                <input type="hidden" name="Input.IsVisible" value="@(row.IsVisible ? "false" : "true")">
+                                <input type="hidden" name="returnUrl" value="@returnUrl">
+                                <button type="submit" class="btn btn-outline-secondary btn-sm">@(row.IsVisible ? "Hide" : "Show")</button>
+                            </form>
                             <a class="btn btn-outline-primary btn-sm" href="@Admin.Url($"providers/{row.Id}")">Edit</a>
                             <a class="btn btn-outline-danger btn-sm" href="@Admin.Url($"providers/{row.Id}/delete")">Delete</a>
                         </td>

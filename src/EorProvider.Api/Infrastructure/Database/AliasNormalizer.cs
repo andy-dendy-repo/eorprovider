@@ -2,9 +2,9 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace EorProvider.Api.Features.Import.UpsertSourceItem;
+namespace EorProvider.Api.Infrastructure.Database;
 
-/// <summary>Pure helpers that turn provider names into match keys (aliases) and URL slugs.</summary>
+/// <summary>Pure helpers that turn provider names into match keys (aliases) and URL slugs; shared by the import and the admin.</summary>
 public static partial class AliasNormalizer
 {
     /// <summary>Lower-case, trimmed, inner whitespace collapsed to one space. "  Deel   Inc " → "deel inc".</summary>

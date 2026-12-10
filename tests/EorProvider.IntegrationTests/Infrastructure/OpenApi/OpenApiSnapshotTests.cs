@@ -7,13 +7,18 @@ using System.Text.Json.Nodes;
 namespace EorProvider.IntegrationTests.Infrastructure.OpenApi;
 
 /// <summary>
-/// The public API shape, pinned: <c>/openapi/v1.json</c> must equal the checked-in <c>openapi.v1.json</c> next to this file.
-/// After an intended API change, rewrite it with <c>UPDATE_SNAPSHOTS=1 dotnet test --project tests/EorProvider.IntegrationTests</c>
-/// and commit the diff with the change.
+/// The API shapes, pinned: <c>/openapi/v1.json</c> must equal the checked-in <c>openapi.v1.json</c> next to this file, and the admin
+/// document (<c>/api/admin/openapi.json</c>) must equal <c>openapi.admin.json</c>. After an intended API change, rewrite them with
+/// <c>UPDATE_SNAPSHOTS=1 dotnet test --project tests/EorProvider.IntegrationTests</c> and commit the diff with the change.
 /// </summary>
-public sealed class OpenApiSnapshotTests(ApiFactory factory) : IClassFixture<ApiFactory>
+public sealed class OpenApiSnapshotTests : IAsyncLifetime
 {
     private const string SnapshotFileName = "openapi.v1.json";
+    private const string AdminSnapshotFileName = "openapi.admin.json";
+    private const string AdminDocumentUrl = "/api/admin/openapi.json";
+    private const string Key = "snapshot-key";
+
+    private readonly ApiFactory _factory = new() { ImportApiKey = Key };
 
     private static readonly JsonSerializerOptions Indented = new()
     {
@@ -43,6 +48,26 @@ public sealed class OpenApiSnapshotTests(ApiFactory factory) : IClassFixture<Api
     }
 
     [Fact]
+    public async Task AdminOpenApiDocument_Get_MatchesCheckedInSnapshot()
+    {
+        var actual = Normalize(await GetDocumentAsync(_factory, AdminDocumentUrl, Key));
+        var path = SnapshotPath(fileName: AdminSnapshotFileName);
+
+        if (Environment.GetEnvironmentVariable("UPDATE_SNAPSHOTS") == "1")
+        {
+            await File.WriteAllTextAsync(path, actual, TestContext.Current.CancellationToken);
+            return;
+        }
+
+        File.Exists(path).ShouldBeTrue($"No snapshot at {path}. Create it with UPDATE_SNAPSHOTS=1.");
+        var expected = (await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken)).ReplaceLineEndings("\n");
+        actual.ShouldBe(
+            expected,
+            "The admin OpenAPI document changed. If intended, run UPDATE_SNAPSHOTS=1 dotnet test --project tests/EorProvider.IntegrationTests "
+            + "and commit openapi.admin.json with the change.");
+    }
+
+    [Fact]
     public async Task OpenApiDocument_GetTwice_NormalizesToSameText()
     {
         var first = Normalize(await GetDocumentAsync());
@@ -66,16 +91,26 @@ public sealed class OpenApiSnapshotTests(ApiFactory factory) : IClassFixture<Api
         return document.ToJsonString(Indented) + "\n";
     }
 
-    private Task<string> GetDocumentAsync() => GetDocumentAsync(factory);
+    public ValueTask InitializeAsync() => ValueTask.CompletedTask;
 
-    private static async Task<string> GetDocumentAsync(ApiFactory app)
+    public ValueTask DisposeAsync() => _factory.DisposeAsync();
+
+    private Task<string> GetDocumentAsync() => GetDocumentAsync(_factory);
+
+    private static async Task<string> GetDocumentAsync(ApiFactory app, string url = "/openapi/v1.json", string? key = null)
     {
-        var response = await app.CreateClient().GetAsync(new Uri("/openapi/v1.json", UriKind.Relative), TestContext.Current.CancellationToken);
+        var client = app.CreateClient();
+        if (key is not null)
+        {
+            client.DefaultRequestHeaders.Add("X-Import-Key", key);
+        }
+
+        var response = await client.GetAsync(new Uri(url, UriKind.Relative), TestContext.Current.CancellationToken);
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         return await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
     }
 
     /// <summary>The snapshot in the source tree (not bin/), so an update lands in the working copy.</summary>
-    private static string SnapshotPath([CallerFilePath] string sourceFile = "") =>
-        Path.Combine(Path.GetDirectoryName(sourceFile).ShouldNotBeNull(), SnapshotFileName);
+    private static string SnapshotPath(string fileName = SnapshotFileName, [CallerFilePath] string sourceFile = "") =>
+        Path.Combine(Path.GetDirectoryName(sourceFile).ShouldNotBeNull(), fileName);
 }

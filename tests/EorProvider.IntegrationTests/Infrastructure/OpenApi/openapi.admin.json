@@ -1,0 +1,2820 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "EOR Provider admin API",
+    "description": "Provider maintenance and the import. Every operation needs the X-Import-Key header (401 without it).",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/import/items": {
+      "put": {
+        "tags": [
+          "UpsertSourceItemEndpoint"
+        ],
+        "operationId": "UpsertSourceItem",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "required": [
+                  "source",
+                  "url",
+                  "externalId",
+                  "type",
+                  "provider"
+                ],
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "required": [
+                      "key",
+                      "name",
+                      "baseUrl",
+                      "format",
+                      "license"
+                    ],
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": [
+                          "null",
+                          "string"
+                        ]
+                      },
+                      "name": {
+                        "type": [
+                          "null",
+                          "string"
+                        ]
+                      },
+                      "baseUrl": {
+                        "type": [
+                          "null",
+                          "string"
+                        ]
+                      },
+                      "format": {
+                        "type": [
+                          "null",
+                          "string"
+                        ]
+                      },
+                      "license": {
+                        "type": [
+                          "null",
+                          "string"
+                        ]
+                      }
+                    }
+                  },
+                  "url": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  },
+                  "externalId": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  },
+                  "type": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  },
+                  "provider": {
+                    "required": [
+                      "name",
+                      "aliases",
+                      "website",
+                      "foundedYear",
+                      "headquartersCountry",
+                      "entityModel",
+                      "services",
+                      "countriesCovered",
+                      "ownedEntities",
+                      "prices",
+                      "terms",
+                      "countries",
+                      "ratings"
+                    ],
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": [
+                          "null",
+                          "string"
+                        ]
+                      },
+                      "aliases": {
+                        "type": [
+                          "null",
+                          "array"
+                        ],
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "website": {
+                        "type": [
+                          "null",
+                          "string"
+                        ]
+                      },
+                      "foundedYear": {
+                        "pattern": "^-?(?:0|[1-9]\\d*)$",
+                        "type": [
+                          "null",
+                          "integer",
+                          "string"
+                        ],
+                        "format": "int32"
+                      },
+                      "headquartersCountry": {
+                        "type": [
+                          "null",
+                          "string"
+                        ],
+                        "description": "Country as an ISO 3166-1 alpha-2 or alpha-3 code or an English name (e.g. \"DE\", \"DEU\", \"Germany\"); stored as the alpha-2 code. Unknown countries are rejected with 400."
+                      },
+                      "entityModel": {
+                        "type": [
+                          "null",
+                          "string"
+                        ]
+                      },
+                      "services": {
+                        "type": [
+                          "null",
+                          "array"
+                        ],
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Service slugs, e.g. [\"employer-of-record\", \"global-payroll\"]; old names such as GlobalPayroll or eor are accepted. Merged with the provider's services."
+                      },
+                      "countriesCovered": {
+                        "pattern": "^-?(?:0|[1-9]\\d*)$",
+                        "type": [
+                          "null",
+                          "integer",
+                          "string"
+                        ],
+                        "format": "int32"
+                      },
+                      "ownedEntities": {
+                        "pattern": "^-?(?:0|[1-9]\\d*)$",
+                        "type": [
+                          "null",
+                          "integer",
+                          "string"
+                        ],
+                        "format": "int32"
+                      },
+                      "prices": {
+                        "type": [
+                          "null",
+                          "array"
+                        ],
+                        "items": {
+                          "required": [
+                            "service",
+                            "plan",
+                            "countryCode",
+                            "status",
+                            "amountMinor",
+                            "currency",
+                            "amountUsdMinor",
+                            "period",
+                            "billing",
+                            "isStartingPrice",
+                            "asStated",
+                            "sourceUrl",
+                            "verifiedOn"
+                          ],
+                          "type": "object",
+                          "properties": {
+                            "service": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "plan": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "countryCode": {
+                              "type": [
+                                "null",
+                                "string"
+                              ],
+                              "description": "Country as an ISO 3166-1 alpha-2 or alpha-3 code or an English name (e.g. \"DE\", \"DEU\", \"Germany\"); stored as the alpha-2 code. Unknown countries are rejected with 400. Omit for the global price."
+                            },
+                            "status": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "amountMinor": {
+                              "pattern": "^-?(?:0|[1-9]\\d*)$",
+                              "type": [
+                                "null",
+                                "integer",
+                                "string"
+                              ],
+                              "format": "int64"
+                            },
+                            "currency": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "amountUsdMinor": {
+                              "pattern": "^-?(?:0|[1-9]\\d*)$",
+                              "type": [
+                                "null",
+                                "integer",
+                                "string"
+                              ],
+                              "format": "int64"
+                            },
+                            "period": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "billing": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "isStartingPrice": {
+                              "type": "boolean"
+                            },
+                            "asStated": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "sourceUrl": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "verifiedOn": {
+                              "type": [
+                                "null",
+                                "string"
+                              ],
+                              "format": "date"
+                            }
+                          }
+                        }
+                      },
+                      "terms": {
+                        "type": [
+                          "null",
+                          "array"
+                        ],
+                        "items": {
+                          "required": [
+                            "kind",
+                            "status",
+                            "text",
+                            "sourceUrl",
+                            "verifiedOn"
+                          ],
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "status": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "text": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "sourceUrl": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "verifiedOn": {
+                              "type": [
+                                "null",
+                                "string"
+                              ],
+                              "format": "date"
+                            }
+                          }
+                        }
+                      },
+                      "countries": {
+                        "type": [
+                          "null",
+                          "array"
+                        ],
+                        "items": {
+                          "required": [
+                            "countryCode",
+                            "coverage",
+                            "legalEntityName",
+                            "sourceUrl",
+                            "verifiedOn"
+                          ],
+                          "type": "object",
+                          "properties": {
+                            "countryCode": {
+                              "type": [
+                                "null",
+                                "string"
+                              ],
+                              "description": "Country as an ISO 3166-1 alpha-2 or alpha-3 code or an English name (e.g. \"DE\", \"DEU\", \"Germany\"); stored as the alpha-2 code. Unknown countries are rejected with 400."
+                            },
+                            "coverage": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "legalEntityName": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "sourceUrl": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "verifiedOn": {
+                              "type": [
+                                "null",
+                                "string"
+                              ],
+                              "format": "date"
+                            }
+                          }
+                        }
+                      },
+                      "ratings": {
+                        "type": [
+                          "null",
+                          "array"
+                        ],
+                        "items": {
+                          "required": [
+                            "platform",
+                            "score",
+                            "scale",
+                            "reviewCount",
+                            "sourceUrl",
+                            "verifiedOn"
+                          ],
+                          "type": "object",
+                          "properties": {
+                            "platform": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "score": {
+                              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                              "type": [
+                                "null",
+                                "number",
+                                "string"
+                              ],
+                              "format": "double"
+                            },
+                            "scale": {
+                              "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                              "type": [
+                                "null",
+                                "number",
+                                "string"
+                              ],
+                              "format": "double"
+                            },
+                            "reviewCount": {
+                              "pattern": "^-?(?:0|[1-9]\\d*)$",
+                              "type": [
+                                "null",
+                                "integer",
+                                "string"
+                              ],
+                              "format": "int32"
+                            },
+                            "sourceUrl": {
+                              "type": [
+                                "null",
+                                "string"
+                              ]
+                            },
+                            "verifiedOn": {
+                              "type": [
+                                "null",
+                                "string"
+                              ],
+                              "format": "date"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpsertSourceItemResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "ImportKey": []
+          }
+        ]
+      }
+    },
+    "/api/admin/providers": {
+      "get": {
+        "tags": [
+          "Admin: providers"
+        ],
+        "operationId": "AdminListProviders",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProviderList"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ImportKey": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Admin: providers"
+        ],
+        "operationId": "AdminCreateProvider",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ProviderInput"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderCore"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ImportKey": []
+          }
+        ]
+      }
+    },
+    "/api/admin/providers/{id}": {
+      "get": {
+        "tags": [
+          "Admin: providers"
+        ],
+        "operationId": "AdminGetProvider",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderCore"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ImportKey": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Admin: providers"
+        ],
+        "operationId": "AdminUpdateProvider",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ProviderInput"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderCore"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ImportKey": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Admin: providers"
+        ],
+        "operationId": "AdminDeleteProvider",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "ImportKey": []
+          }
+        ]
+      }
+    },
+    "/api/admin/providers/{id}/visibility": {
+      "patch": {
+        "tags": [
+          "Admin: visibility"
+        ],
+        "operationId": "AdminSetProviderVisibility",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/VisibilityInput"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderVisibilityResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ImportKey": []
+          }
+        ]
+      }
+    },
+    "/api/admin/providers/{id}/services": {
+      "get": {
+        "tags": [
+          "Admin: services"
+        ],
+        "operationId": "AdminGetProviderServices",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderServiceList"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ImportKey": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Admin: services"
+        ],
+        "operationId": "AdminSetProviderServices",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ServicesInput"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderServiceList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ImportKey": []
+          }
+        ]
+      }
+    },
+    "/api/admin/providers/{id}/prices": {
+      "get": {
+        "tags": [
+          "Admin: prices"
+        ],
+        "operationId": "AdminListProviderPrices",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PriceRow"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ImportKey": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Admin: prices"
+        ],
+        "operationId": "AdminAddProviderPrice",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PriceInput"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceRow"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ImportKey": []
+          }
+        ]
+      }
+    },
+    "/api/admin/providers/{id}/prices/{priceId}": {
+      "put": {
+        "tags": [
+          "Admin: prices"
+        ],
+        "operationId": "AdminUpdateProviderPrice",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "priceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PriceInput"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceRow"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ImportKey": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Admin: prices"
+        ],
+        "operationId": "AdminDeleteProviderPrice",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "priceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "ImportKey": []
+          }
+        ]
+      }
+    },
+    "/api/admin/providers/{id}/countries": {
+      "get": {
+        "tags": [
+          "Admin: countries"
+        ],
+        "operationId": "AdminListProviderCountries",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CountryRow"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ImportKey": []
+          }
+        ]
+      }
+    },
+    "/api/admin/providers/{id}/countries/{code}": {
+      "put": {
+        "tags": [
+          "Admin: countries"
+        ],
+        "operationId": "AdminUpsertProviderCountry",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CountryInput"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountryRow"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ImportKey": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Admin: countries"
+        ],
+        "operationId": "AdminDeleteProviderCountry",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "ImportKey": []
+          }
+        ]
+      }
+    },
+    "/api/admin/providers/{id}/terms": {
+      "get": {
+        "tags": [
+          "Admin: terms"
+        ],
+        "operationId": "AdminListProviderTerms",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TermRow"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ImportKey": []
+          }
+        ]
+      }
+    },
+    "/api/admin/providers/{id}/terms/{kind}": {
+      "put": {
+        "tags": [
+          "Admin: terms"
+        ],
+        "operationId": "AdminUpsertProviderTerm",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/TermInput"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TermRow"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ImportKey": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Admin: terms"
+        ],
+        "operationId": "AdminDeleteProviderTerm",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "ImportKey": []
+          }
+        ]
+      }
+    },
+    "/api/admin/providers/{id}/ratings": {
+      "get": {
+        "tags": [
+          "Admin: ratings"
+        ],
+        "operationId": "AdminListProviderRatings",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RatingRow"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ImportKey": []
+          }
+        ]
+      }
+    },
+    "/api/admin/providers/{id}/ratings/{platform}": {
+      "put": {
+        "tags": [
+          "Admin: ratings"
+        ],
+        "operationId": "AdminUpsertProviderRating",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "platform",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/RatingInput"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RatingRow"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ImportKey": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Admin: ratings"
+        ],
+        "operationId": "AdminDeleteProviderRating",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "platform",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "ImportKey": []
+          }
+        ]
+      }
+    },
+    "/api/admin/providers/{id}/aliases": {
+      "get": {
+        "tags": [
+          "Admin: aliases"
+        ],
+        "operationId": "AdminListProviderAliases",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AliasRow"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ImportKey": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Admin: aliases"
+        ],
+        "operationId": "AdminAddProviderAlias",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AliasInput"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AliasRow"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ImportKey": []
+          }
+        ]
+      }
+    },
+    "/api/admin/providers/{id}/aliases/{aliasId}": {
+      "delete": {
+        "tags": [
+          "Admin: aliases"
+        ],
+        "operationId": "AdminDeleteProviderAlias",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "aliasId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "ImportKey": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AdminProviderList": {
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "totalPages"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProviderRow"
+            }
+          },
+          "total": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "page": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "pageSize": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "totalPages": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "AliasInput": {
+        "type": "object",
+        "properties": {
+          "alias": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Another spelling of the provider's name used by sources; stored lower-case, trimmed, whitespace collapsed. Unique across providers."
+          }
+        }
+      },
+      "AliasRow": {
+        "required": [
+          "id",
+          "alias"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "alias": {
+            "type": "string"
+          }
+        }
+      },
+      "CountryInput": {
+        "type": "object",
+        "properties": {
+          "coverage": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Unknown (default), OwnedEntity or Partner."
+          },
+          "legalEntityName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Name of the provider's legal entity in the country."
+          },
+          "sourceUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Vendor page that states the coverage (absolute http(s) URL)."
+          },
+          "verifiedOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Date the fact was checked (yyyy-MM-dd).",
+            "format": "date"
+          }
+        }
+      },
+      "CountryRow": {
+        "required": [
+          "countryCode",
+          "countryName",
+          "coverage",
+          "legalEntityName",
+          "sourceUrl",
+          "verifiedOn",
+          "sourceItemId"
+        ],
+        "type": "object",
+        "properties": {
+          "countryCode": {
+            "type": "string"
+          },
+          "countryName": {
+            "type": "string"
+          },
+          "coverage": {
+            "type": "string"
+          },
+          "legalEntityName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sourceUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "verifiedOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "sourceItemId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "HttpValidationProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "PriceInput": {
+        "type": "object",
+        "properties": {
+          "service": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Eor, ContractorOfRecord, ContractorManagement, GlobalPayroll or Peo. Required."
+          },
+          "plan": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Plan name, e.g. \"Core\"; empty for the only plan."
+          },
+          "countryCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "ISO 3166-1 alpha-2 code from the Countries table (case-insensitive); empty for the global \"from\" price."
+          },
+          "status": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Published, QuoteOnly or NotDisclosed. Required."
+          },
+          "amountMinor": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Amount in minor units of currency (59900 = 599.00), >= 0.",
+            "format": "int64"
+          },
+          "currency": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "ISO 4217 code, e.g. USD."
+          },
+          "amountUsdMinor": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The amount in US cents, for sorting across currencies, >= 0.",
+            "format": "int64"
+          },
+          "period": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "PerEmployeeMonth (default), PerContractorMonth or PercentOfPayout."
+          },
+          "billing": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Unknown (default), Monthly or Annual."
+          },
+          "isStartingPrice": {
+            "type": "boolean"
+          },
+          "asStated": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The price as the vendor states it, e.g. \"$599 /mo per employee\"."
+          },
+          "sourceUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Vendor page that states the price (absolute http(s) URL)."
+          },
+          "verifiedOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Date the price was checked (yyyy-MM-dd).",
+            "format": "date"
+          }
+        }
+      },
+      "PriceRow": {
+        "required": [
+          "id",
+          "service",
+          "plan",
+          "countryCode",
+          "status",
+          "amountMinor",
+          "currency",
+          "amountUsdMinor",
+          "period",
+          "billing",
+          "isStartingPrice",
+          "asStated",
+          "sourceUrl",
+          "verifiedOn",
+          "sourceItemId"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "service": {
+            "type": "string"
+          },
+          "plan": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "countryCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "amountMinor": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "currency": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "amountUsdMinor": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "period": {
+            "type": "string"
+          },
+          "billing": {
+            "type": "string"
+          },
+          "isStartingPrice": {
+            "type": "boolean"
+          },
+          "asStated": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sourceUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "verifiedOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "sourceItemId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ProviderCore": {
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "website",
+          "basePriceUsd",
+          "countriesCovered",
+          "foundedYear",
+          "headquartersCountry",
+          "entityModel",
+          "ownedEntities",
+          "isVisible",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "website": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "basePriceUsd": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "countriesCovered": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "foundedYear": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "headquartersCountry": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "entityModel": {
+            "type": "string"
+          },
+          "ownedEntities": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "isVisible": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ProviderInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Display name; unique (case-insensitive)."
+          },
+          "slug": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "URL key of the public page /providers/{slug}: lowercase letters and digits separated by single hyphens; unique."
+          },
+          "website": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Absolute http(s) URL."
+          },
+          "basePriceUsd": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "\"EOR from\" price, whole USD per employee per month, 0 to 100000. Not recomputed from the price rows by admin edits.",
+            "format": "int32"
+          },
+          "countriesCovered": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The provider's claim of countries covered, 0 to 300.",
+            "format": "int32"
+          },
+          "foundedYear": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "1800 to next year.",
+            "format": "int32"
+          },
+          "headquartersCountry": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "ISO 3166-1 alpha-2 code from the Countries table (case-insensitive); empty for unknown."
+          },
+          "entityModel": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Unknown, OwnedEntities, Partner, Hybrid or Aggregator (case-insensitive); empty = Unknown."
+          },
+          "ownedEntities": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Number of own legal entities, 0 to 300.",
+            "format": "int32"
+          }
+        },
+        "description": "Core fields of a provider. PUT replaces every field: a field left out becomes null, so GET first and send the whole record."
+      },
+      "ProviderRow": {
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "website",
+          "basePriceUsd",
+          "countriesCovered",
+          "isVisible",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "website": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "basePriceUsd": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "countriesCovered": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "isVisible": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ProviderServiceList": {
+        "required": [
+          "providerId",
+          "services"
+        ],
+        "type": "object",
+        "properties": {
+          "providerId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ProviderVisibilityResult": {
+        "required": [
+          "id",
+          "slug",
+          "isVisible"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "slug": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isVisible": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RatingInput": {
+        "type": "object",
+        "properties": {
+          "score": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Score, 0 to the scale. Required.",
+            "format": "double"
+          },
+          "scale": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "description": "Top of the scale, greater than 0; default 5.",
+            "format": "double"
+          },
+          "reviewCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Number of reviews, >= 0; default 0.",
+            "format": "int32"
+          },
+          "sourceUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The provider's page on the platform (absolute http(s) URL)."
+          },
+          "verifiedOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Date the rating was checked (yyyy-MM-dd).",
+            "format": "date"
+          }
+        }
+      },
+      "RatingRow": {
+        "required": [
+          "platform",
+          "score",
+          "scale",
+          "reviewCount",
+          "sourceUrl",
+          "verifiedOn",
+          "sourceItemId"
+        ],
+        "type": "object",
+        "properties": {
+          "platform": {
+            "type": "string"
+          },
+          "score": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "scale": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "reviewCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "sourceUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "verifiedOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "sourceItemId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ServicesInput": {
+        "type": "object",
+        "properties": {
+          "services": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Service slugs, e.g. [\"employer-of-record\", \"global-payroll\"] (old names such as GlobalPayroll or eor are accepted). Replaces the provider's services; [] removes all."
+          }
+        }
+      },
+      "TermInput": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "NotPublished, Charged, None, Offered or NotOffered. Required."
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The term as stated, e.g. \"1 month's gross salary plus 20%\"."
+          },
+          "sourceUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Vendor page that states the term (absolute http(s) URL)."
+          },
+          "verifiedOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Date the term was checked (yyyy-MM-dd).",
+            "format": "date"
+          }
+        }
+      },
+      "TermRow": {
+        "required": [
+          "kind",
+          "status",
+          "text",
+          "sourceUrl",
+          "verifiedOn",
+          "sourceItemId"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sourceUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "verifiedOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "sourceItemId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "UpsertSourceItemResponse": {
+        "required": [
+          "sourceItemId",
+          "providerId",
+          "contentHash",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "sourceItemId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "providerId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "contentHash": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "VisibilityInput": {
+        "type": "object",
+        "properties": {
+          "isVisible": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "True: listed on the public site, API, MCP and SEO files. False: hidden everywhere public (404 for its page)."
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "ImportKey": {
+        "type": "apiKey",
+        "description": "Access key (config Import:ApiKey).",
+        "name": "X-Import-Key",
+        "in": "header"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "UpsertSourceItemEndpoint"
+    },
+    {
+      "name": "Admin: providers"
+    },
+    {
+      "name": "Admin: visibility"
+    },
+    {
+      "name": "Admin: services"
+    },
+    {
+      "name": "Admin: prices"
+    },
+    {
+      "name": "Admin: countries"
+    },
+    {
+      "name": "Admin: terms"
+    },
+    {
+      "name": "Admin: ratings"
+    },
+    {
+      "name": "Admin: aliases"
+    }
+  ]
+}

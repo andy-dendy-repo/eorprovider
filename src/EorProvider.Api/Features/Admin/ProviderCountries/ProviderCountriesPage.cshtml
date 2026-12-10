@@ -1,0 +1,104 @@
+@page "providers/{id:int}/countries"
+@using EorProvider.Api.Features.Admin.ProviderCountries
+@model ProviderCountriesPageModel
+@inject AdminSettings Admin
+@{
+    Layout = "_AdminLayout";
+    var tabUrl = Admin.Url(ProviderAdminTabs.Url(Model.Header.Id, ProviderAdminTabs.Countries));
+}
+
+<partial name="_ProviderAdminTabs" model="Model.Header" />
+
+@if (Model.Rows.Count == 0)
+{
+    <p>No countries yet.</p>
+}
+else
+{
+    <div class="table-responsive mb-4">
+        <table class="table table-sm table-hover align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Country</th>
+                    <th scope="col">Coverage</th>
+                    <th scope="col">Legal entity</th>
+                    <th scope="col">Verified</th>
+                    <th scope="col">Origin</th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <td>@row.CountryName (@row.CountryCode)</td>
+                        <td>@row.Coverage</td>
+                        <td>@row.LegalEntityName</td>
+                        <td>@(row.VerifiedOn is { } verified ? Display.IsoDate(verified) : "")</td>
+                        <td>@(row.SourceItemId is null ? "Manual" : "Import")</td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-outline-primary btn-sm" href="@tabUrl?edit=@row.CountryCode">Edit</a>
+                            <form class="d-inline" method="post" action="@tabUrl?handler=delete&code=@row.CountryCode" asp-antiforgery="true">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<h2 class="h5">Add or update a country</h2>
+<form method="post" action="@tabUrl?handler=upsert" asp-antiforgery="true" class="col-lg-8" novalidate>
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-danger" role="alert">Fix the errors below; nothing was saved.</div>
+    }
+
+    <div class="row">
+        <div class="col-sm-6 mb-3">
+            <label class="form-label" for="code">Country</label>
+            <select class="form-select" id="code" name="code">
+                <option value="">Choose…</option>
+                @foreach (var country in Model.Choices)
+                {
+                    <option value="@country.Code" selected="@(string.Equals(country.Code, Model.Code, StringComparison.OrdinalIgnoreCase))">@country.Name</option>
+                }
+            </select>
+            @Html.ValidationMessage("Input.countryCode", new { @class = "text-danger small" })
+        </div>
+        <div class="col-sm-6 mb-3">
+            <label class="form-label" asp-for="Input.Coverage"></label>
+            <select class="form-select" asp-for="Input.Coverage">
+                @foreach (var option in ProviderCountriesPageModel.CoverageOptions)
+                {
+                    <option value="@option">@option</option>
+                }
+            </select>
+            <span class="text-danger small" asp-validation-for="Input.Coverage"></span>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label" asp-for="Input.LegalEntityName"></label>
+        <input class="form-control" asp-for="Input.LegalEntityName">
+        <span class="text-danger small" asp-validation-for="Input.LegalEntityName"></span>
+    </div>
+
+    <div class="row">
+        <div class="col-sm-8 mb-3">
+            <label class="form-label" asp-for="Input.SourceUrl"></label>
+            <input class="form-control" asp-for="Input.SourceUrl" type="url" placeholder="https://">
+            <span class="text-danger small" asp-validation-for="Input.SourceUrl"></span>
+        </div>
+        <div class="col-sm-4 mb-3">
+            <label class="form-label" for="Input_VerifiedOn">Verified on</label>
+            <input class="form-control" id="Input_VerifiedOn" name="Input.VerifiedOn" type="date"
+                   value="@(Model.Input.VerifiedOn is { } date ? Display.IsoDate(date) : "")">
+            <span class="text-danger small" asp-validation-for="Input.VerifiedOn"></span>
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Save country</button>
+</form>

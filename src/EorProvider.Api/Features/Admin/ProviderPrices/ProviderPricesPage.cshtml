@@ -1,0 +1,178 @@
+@page "providers/{id:int}/prices"
+@using System.Globalization
+@using EorProvider.Api.Features.Admin.ProviderPrices
+@model ProviderPricesPageModel
+@inject AdminSettings Admin
+@{
+    Layout = "_AdminLayout";
+    var tabUrl = Admin.Url(ProviderAdminTabs.Url(Model.Header.Id, ProviderAdminTabs.Prices));
+    var formAction = Model.EditingId is { } editingId
+        ? $"{tabUrl}?handler=update&priceId={editingId}"
+        : $"{tabUrl}?handler=add";
+}
+
+<partial name="_ProviderAdminTabs" model="Model.Header" />
+
+@if (Model.Rows.Count == 0)
+{
+    <p>No prices yet.</p>
+}
+else
+{
+    <div class="table-responsive mb-4">
+        <table class="table table-sm table-hover align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Service</th>
+                    <th scope="col">Country</th>
+                    <th scope="col">Plan</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="text-end">Amount</th>
+                    <th scope="col">Period</th>
+                    <th scope="col">As stated</th>
+                    <th scope="col">Verified</th>
+                    <th scope="col">Origin</th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <tr class="@(row.Id == Model.EditingId ? "table-active" : null)">
+                        <td>@row.Service</td>
+                        <td>@(row.CountryCode ?? "Global")</td>
+                        <td>@row.Plan</td>
+                        <td>@row.Status</td>
+                        <td class="text-end">@(row.AmountMinor is { } minor ? (minor / 100m).ToString("N2", CultureInfo.InvariantCulture) + " " + row.Currency : "")</td>
+                        <td>@row.Period</td>
+                        <td>@row.AsStated</td>
+                        <td>@(row.VerifiedOn is { } verified ? Display.IsoDate(verified) : "")</td>
+                        <td>@(row.SourceItemId is null ? "Manual" : "Import")</td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-outline-primary btn-sm" href="@tabUrl?edit=@row.Id">Edit</a>
+                            <form class="d-inline" method="post" action="@tabUrl?handler=delete&priceId=@row.Id" asp-antiforgery="true">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<h2 class="h5">@(Model.EditingId is null ? "Add a price" : "Edit price")</h2>
+<form method="post" action="@formAction" asp-antiforgery="true" class="col-lg-10" novalidate>
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-danger" role="alert">Fix the errors below; nothing was saved.</div>
+    }
+    <span class="text-danger small" asp-validation-for="Input"></span>
+
+    <div class="row">
+        <div class="col-sm-4 mb-3">
+            <label class="form-label" asp-for="Input.Service"></label>
+            <select class="form-select" asp-for="Input.Service">
+                <option value="">Choose…</option>
+                @foreach (var option in ProviderPricesPageModel.ServiceOptions)
+                {
+                    <option value="@option">@option</option>
+                }
+            </select>
+            <span class="text-danger small" asp-validation-for="Input.Service"></span>
+        </div>
+        <div class="col-sm-4 mb-3">
+            <label class="form-label" asp-for="Input.CountryCode"></label>
+            <input class="form-control" asp-for="Input.CountryCode" maxlength="2" placeholder="Empty = global">
+            <span class="text-danger small" asp-validation-for="Input.CountryCode"></span>
+        </div>
+        <div class="col-sm-4 mb-3">
+            <label class="form-label" asp-for="Input.Plan"></label>
+            <input class="form-control" asp-for="Input.Plan">
+            <span class="text-danger small" asp-validation-for="Input.Plan"></span>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-sm-4 mb-3">
+            <label class="form-label" asp-for="Input.Status"></label>
+            <select class="form-select" asp-for="Input.Status">
+                <option value="">Choose…</option>
+                @foreach (var option in ProviderPricesPageModel.StatusOptions)
+                {
+                    <option value="@option">@option</option>
+                }
+            </select>
+            <span class="text-danger small" asp-validation-for="Input.Status"></span>
+        </div>
+        <div class="col-sm-4 mb-3">
+            <label class="form-label" asp-for="Input.Period"></label>
+            <select class="form-select" asp-for="Input.Period">
+                @foreach (var option in ProviderPricesPageModel.PeriodOptions)
+                {
+                    <option value="@option">@option</option>
+                }
+            </select>
+            <span class="text-danger small" asp-validation-for="Input.Period"></span>
+        </div>
+        <div class="col-sm-4 mb-3">
+            <label class="form-label" asp-for="Input.Billing"></label>
+            <select class="form-select" asp-for="Input.Billing">
+                @foreach (var option in ProviderPricesPageModel.BillingOptions)
+                {
+                    <option value="@option">@option</option>
+                }
+            </select>
+            <span class="text-danger small" asp-validation-for="Input.Billing"></span>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-sm-4 mb-3">
+            <label class="form-label" asp-for="Input.AmountMinor"></label>
+            <input class="form-control" asp-for="Input.AmountMinor" type="number" min="0">
+            <span class="text-danger small" asp-validation-for="Input.AmountMinor"></span>
+        </div>
+        <div class="col-sm-4 mb-3">
+            <label class="form-label" asp-for="Input.Currency"></label>
+            <input class="form-control" asp-for="Input.Currency" maxlength="3" placeholder="USD">
+            <span class="text-danger small" asp-validation-for="Input.Currency"></span>
+        </div>
+        <div class="col-sm-4 mb-3">
+            <label class="form-label" asp-for="Input.AmountUsdMinor"></label>
+            <input class="form-control" asp-for="Input.AmountUsdMinor" type="number" min="0">
+            <span class="text-danger small" asp-validation-for="Input.AmountUsdMinor"></span>
+        </div>
+    </div>
+
+    <div class="mb-3 form-check">
+        <input class="form-check-input" asp-for="Input.IsStartingPrice">
+        <label class="form-check-label" asp-for="Input.IsStartingPrice"></label>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label" asp-for="Input.AsStated"></label>
+        <input class="form-control" asp-for="Input.AsStated">
+        <span class="text-danger small" asp-validation-for="Input.AsStated"></span>
+    </div>
+
+    <div class="row">
+        <div class="col-sm-8 mb-3">
+            <label class="form-label" asp-for="Input.SourceUrl"></label>
+            <input class="form-control" asp-for="Input.SourceUrl" type="url" placeholder="https://">
+            <span class="text-danger small" asp-validation-for="Input.SourceUrl"></span>
+        </div>
+        <div class="col-sm-4 mb-3">
+            <label class="form-label" for="Input_VerifiedOn">Verified on</label>
+            <input class="form-control" id="Input_VerifiedOn" name="Input.VerifiedOn" type="date"
+                   value="@(Model.Input.VerifiedOn is { } date ? Display.IsoDate(date) : "")">
+            <span class="text-danger small" asp-validation-for="Input.VerifiedOn"></span>
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">@(Model.EditingId is null ? "Add price" : "Save price")</button>
+    @if (Model.EditingId is not null)
+    {
+        <a class="btn btn-link" href="@tabUrl">Cancel</a>
+    }
+</form>

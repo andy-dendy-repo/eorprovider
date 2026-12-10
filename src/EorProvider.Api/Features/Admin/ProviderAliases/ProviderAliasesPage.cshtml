@@ -1,0 +1,46 @@
+@page "providers/{id:int}/aliases"
+@model EorProvider.Api.Features.Admin.ProviderAliases.ProviderAliasesPageModel
+@inject AdminSettings Admin
+@{
+    Layout = "_AdminLayout";
+    var tabUrl = Admin.Url(ProviderAdminTabs.Url(Model.Header.Id, ProviderAdminTabs.Aliases));
+}
+
+<partial name="_ProviderAdminTabs" model="Model.Header" />
+
+<p class="text-body-secondary">Imports match a provider by its aliases (lower-case, whitespace collapsed). An alias belongs to one provider only.</p>
+
+@if (Model.Rows.Count == 0)
+{
+    <p>No aliases yet.</p>
+}
+else
+{
+    <ul class="list-group mb-4 col-lg-6">
+        @foreach (var row in Model.Rows)
+        {
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+                <span>@row.Alias</span>
+                <form method="post" action="@tabUrl?handler=delete&aliasId=@row.Id" asp-antiforgery="true">
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                </form>
+            </li>
+        }
+    </ul>
+}
+
+<h2 class="h5">Add an alias</h2>
+<form method="post" action="@tabUrl?handler=add" asp-antiforgery="true" class="col-lg-6" novalidate>
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-danger" role="alert">Fix the errors below; nothing was saved.</div>
+    }
+
+    <div class="mb-3">
+        <label class="form-label" asp-for="Input.Alias">Alias</label>
+        <input class="form-control" asp-for="Input.Alias" required>
+        <span class="text-danger small" asp-validation-for="Input.Alias"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Add alias</button>
+</form>

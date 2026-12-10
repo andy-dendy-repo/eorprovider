@@ -1,0 +1,104 @@
+@page "providers/{id:int}/ratings"
+@using System.Globalization
+@using EorProvider.Api.Features.Admin.ProviderRatings
+@model ProviderRatingsPageModel
+@inject AdminSettings Admin
+@{
+    Layout = "_AdminLayout";
+    var tabUrl = Admin.Url(ProviderAdminTabs.Url(Model.Header.Id, ProviderAdminTabs.Ratings));
+}
+
+<partial name="_ProviderAdminTabs" model="Model.Header" />
+
+@if (Model.Rows.Count == 0)
+{
+    <p>No ratings yet.</p>
+}
+else
+{
+    <div class="table-responsive mb-4">
+        <table class="table table-sm table-hover align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Platform</th>
+                    <th scope="col" class="text-end">Score</th>
+                    <th scope="col" class="text-end">Reviews</th>
+                    <th scope="col">Verified</th>
+                    <th scope="col">Origin</th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <td>@row.Platform</td>
+                        <td class="text-end">@row.Score.ToString(CultureInfo.InvariantCulture) / @row.Scale.ToString(CultureInfo.InvariantCulture)</td>
+                        <td class="text-end">@row.ReviewCount.ToString(CultureInfo.InvariantCulture)</td>
+                        <td>@(row.VerifiedOn is { } verified ? Display.IsoDate(verified) : "")</td>
+                        <td>@(row.SourceItemId is null ? "Manual" : "Import")</td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-outline-primary btn-sm" href="@tabUrl?edit=@row.Platform">Edit</a>
+                            <form class="d-inline" method="post" action="@tabUrl?handler=delete&platform=@row.Platform" asp-antiforgery="true">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<h2 class="h5">Add or update a rating</h2>
+<form method="post" action="@tabUrl?handler=upsert" asp-antiforgery="true" class="col-lg-8" novalidate>
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-danger" role="alert">Fix the errors below; nothing was saved.</div>
+    }
+
+    <div class="row">
+        <div class="col-sm-3 mb-3">
+            <label class="form-label" for="platform">Platform</label>
+            <select class="form-select" id="platform" name="platform">
+                <option value="">Choose…</option>
+                @foreach (var option in ProviderRatingsPageModel.PlatformOptions)
+                {
+                    <option value="@option" selected="@(string.Equals(option, Model.Platform, StringComparison.OrdinalIgnoreCase))">@option</option>
+                }
+            </select>
+            @Html.ValidationMessage("Input.platform", new { @class = "text-danger small" })
+        </div>
+        <div class="col-sm-3 mb-3">
+            <label class="form-label" asp-for="Input.Score"></label>
+            <input class="form-control" asp-for="Input.Score" type="number" min="0" step="0.1">
+            <span class="text-danger small" asp-validation-for="Input.Score"></span>
+        </div>
+        <div class="col-sm-3 mb-3">
+            <label class="form-label" asp-for="Input.Scale"></label>
+            <input class="form-control" asp-for="Input.Scale" type="number" min="1" step="0.1" placeholder="5">
+            <span class="text-danger small" asp-validation-for="Input.Scale"></span>
+        </div>
+        <div class="col-sm-3 mb-3">
+            <label class="form-label" asp-for="Input.ReviewCount"></label>
+            <input class="form-control" asp-for="Input.ReviewCount" type="number" min="0">
+            <span class="text-danger small" asp-validation-for="Input.ReviewCount"></span>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-sm-8 mb-3">
+            <label class="form-label" asp-for="Input.SourceUrl"></label>
+            <input class="form-control" asp-for="Input.SourceUrl" type="url" placeholder="https://">
+            <span class="text-danger small" asp-validation-for="Input.SourceUrl"></span>
+        </div>
+        <div class="col-sm-4 mb-3">
+            <label class="form-label" for="Input_VerifiedOn">Verified on</label>
+            <input class="form-control" id="Input_VerifiedOn" name="Input.VerifiedOn" type="date"
+                   value="@(Model.Input.VerifiedOn is { } date ? Display.IsoDate(date) : "")">
+            <span class="text-danger small" asp-validation-for="Input.VerifiedOn"></span>
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Save rating</button>
+</form>

@@ -4,7 +4,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EorProvider.Api.Features.Import.UpsertSourceItem;
 
-/// <summary>Upserts one source item and merges its provider payload, in one transaction. Expects a normalized request.</summary>
+/// <summary>
+/// Upserts one source item and merges its provider payload, in one transaction. Expects a normalized request. Every query on
+/// providers, aliases, services and facts ignores the visibility filters, so a hidden provider is matched (never duplicated)
+/// and stays hidden: the import never changes <see cref="Provider.IsVisible"/>.
+/// </summary>
 public static class UpsertSourceItemHandler
 {
     public static async Task<UpsertSourceItemResponse> HandleAsync(
@@ -77,7 +81,7 @@ public static class UpsertSourceItemHandler
         }
 
         item.Provider = provider;
-        var knownAliases = await db.ProviderAliases
+        var knownAliases = await db.ProviderAliases.IgnoreQueryFilters()
             .Where(a => aliases.Contains(a.Alias))
             .Select(a => a.Alias)
             .ToListAsync(cancellationToken);
@@ -109,7 +113,7 @@ public static class UpsertSourceItemHandler
                 .ToListAsync(cancellationToken);
             var existingIds = provider.Id == 0
                 ? []
-                : await db.ProviderServices
+                : await db.ProviderServices.IgnoreQueryFilters()
                     .Where(ps => ps.ProviderId == provider.Id)
                     .Select(ps => ps.ServiceId)
                     .ToListAsync(cancellationToken);
@@ -144,7 +148,7 @@ public static class UpsertSourceItemHandler
         await CollapseCountryPricesAsync(db, provider.Id, cancellationToken);
 
         // 8. Denormalized values.
-        var lowestUsdMinor = await db.ProviderPrices
+        var lowestUsdMinor = await db.ProviderPrices.IgnoreQueryFilters()
             .Where(p => p.ProviderId == provider.Id
                 && p.Service == ServiceKind.Eor
                 && p.Status == PriceStatus.Published
@@ -161,7 +165,7 @@ public static class UpsertSourceItemHandler
         // Only a gap is filled from the rows: a claimed number (often larger than the listed countries) is kept.
         if (provider.CountriesCovered is null)
         {
-            var countries = await db.ProviderCountries.CountAsync(c => c.ProviderId == provider.Id, cancellationToken);
+            var countries = await db.ProviderCountries.IgnoreQueryFilters().CountAsync(c => c.ProviderId == provider.Id, cancellationToken);
             provider.CountriesCovered = countries > 0 ? countries : null;
         }
 
@@ -182,7 +186,7 @@ public static class UpsertSourceItemHandler
     /// </summary>
     private static async Task CollapseCountryPricesAsync(AppDbContext db, int providerId, CancellationToken cancellationToken)
     {
-        var prices = await db.ProviderPrices.Where(p => p.ProviderId == providerId).ToListAsync(cancellationToken);
+        var prices = await db.ProviderPrices.IgnoreQueryFilters().Where(p => p.ProviderId == providerId).ToListAsync(cancellationToken);
         var global = prices
             .Where(p => p.CountryCode is null)
             .Select(p => (p.Service, p.Plan, p.Status, p.AmountMinor, p.Currency, p.Period))
@@ -203,29 +207,33 @@ public static class UpsertSourceItemHandler
     private static async Task<Provider?> MatchProviderAsync(
         AppDbContext db, int? itemProviderId, string normalizedName, List<string> aliases, CancellationToken cancellationToken)
     {
-        if (itemProviderId is { } id && await db.Providers.FindAsync([id], cancellationToken) is { } existing)
+        if (itemProviderId is { } id && await FindProviderAsync(db, id, cancellationToken) is { } existing)
         {
             return existing;
         }
 
-        var matches = await db.ProviderAliases
+        var matches = await db.ProviderAliases.IgnoreQueryFilters()
             .Where(a => aliases.Contains(a.Alias))
             .OrderBy(a => a.ProviderId)
             .ToListAsync(cancellationToken);
         var match = matches.Find(a => a.Alias == normalizedName) ?? matches.FirstOrDefault();
         if (match is not null)
         {
-            return await db.Providers.FindAsync([match.ProviderId], cancellationToken);
+            return await FindProviderAsync(db, match.ProviderId, cancellationToken);
         }
 
         // Providers entered before imports existed have no aliases.
 #pragma warning disable CA1304, CA1311, CA1862 // ToLower() is translated to SQLite lower(); culture does not apply.
-        return await db.Providers
+        return await db.Providers.IgnoreQueryFilters()
             .Where(p => aliases.Contains(p.Name.ToLower()))
             .OrderBy(p => p.Id)
             .FirstOrDefaultAsync(cancellationToken);
 #pragma warning restore CA1304, CA1311, CA1862
     }
+
+    /// <summary>Like <c>FindAsync</c>, but also finds hidden providers (a tracked instance is returned as is).</summary>
+    private static Task<Provider?> FindProviderAsync(AppDbContext db, int id, CancellationToken cancellationToken) =>
+        db.Providers.IgnoreQueryFilters().FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
 
     private static async Task<string> UniqueSlugAsync(AppDbContext db, string name, CancellationToken cancellationToken)
     {
@@ -237,7 +245,7 @@ public static class UpsertSourceItemHandler
 
         slug = slug[..Math.Min(slug.Length, FieldLengths.Slug - 10)].TrimEnd('-');
         var prefix = slug + "-";
-        var taken = await db.Providers
+        var taken = await db.Providers.IgnoreQueryFilters()
             .Where(p => p.Slug == slug || (p.Slug != null && p.Slug.StartsWith(prefix)))
             .Select(p => p.Slug!)
             .ToListAsync(cancellationToken);
@@ -266,7 +274,7 @@ public static class UpsertSourceItemHandler
         CancellationToken cancellationToken)
         where TFact : class, IProviderFact
     {
-        var existing = await facts.Where(f => f.ProviderId == providerId).ToListAsync(cancellationToken);
+        var existing = await facts.IgnoreQueryFilters().Where(f => f.ProviderId == providerId).ToListAsync(cancellationToken);
         var comparer = EqualityComparer<TKey>.Default;
         var incomingKeys = new List<TKey>();
 

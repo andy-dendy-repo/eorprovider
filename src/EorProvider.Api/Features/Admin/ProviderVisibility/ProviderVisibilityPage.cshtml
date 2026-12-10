@@ -1,0 +1,12 @@
+@page "providers/{id:int}/visibility"
+@model EorProvider.Api.Features.Admin.ProviderVisibility.ProviderVisibilityPageModel
+@inject AdminSettings Admin
+@{
+    Layout = "_AdminLayout";
+}
+
+<h1 class="h3 mb-3">Visibility not changed</h1>
+<div class="alert alert-danger" role="alert">
+    <div asp-validation-summary="All"></div>
+</div>
+<a href="@Admin.Url()">Back to providers</a>

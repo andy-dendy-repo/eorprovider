@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.RegularExpressions;
 using EorProvider.Api.Domain;
 using EorProvider.Api.Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
@@ -52,8 +51,7 @@ public sealed class EditProviderPageTests : IAsyncLifetime
         gamma.FoundedYear.ShouldBe(2019);
         gamma.HeadquartersCountry.ShouldBe("DE");
         gamma.EntityModel.ShouldBe(EntityModel.Hybrid);
-        (await _factory.QueryAsync(db => db.ProviderServices.Where(ps => ps.ProviderId == gamma.Id).Select(ps => ps.Service!.Slug).ToListAsync()))
-            .ShouldBe(["employer-of-record", "global-payroll"], ignoreOrder: true);
+        gamma.IsVisible.ShouldBeTrue();
         gamma.OwnedEntities.ShouldBe(12);
         gamma.UpdatedAt.ShouldBeGreaterThan(DateTimeOffset.UtcNow.AddMinutes(-5));
     }
@@ -74,9 +72,9 @@ public sealed class EditProviderPageTests : IAsyncLifetime
     {
         var response = await PostAsync("providers/new",
         [
-            new("Form.Name", "Minimal Co"), new("Form.Slug", "minimal-co"), new("Form.Website", " "), new("Form.BasePriceUsd", ""),
-            new("Form.CountriesCovered", ""), new("Form.FoundedYear", ""), new("Form.HeadquartersCountry", ""),
-            new("Form.EntityModel", "Unknown"), new("Form.OwnedEntities", ""),
+            new("Input.Name", "Minimal Co"), new("Input.Slug", "minimal-co"), new("Input.Website", " "), new("Input.BasePriceUsd", ""),
+            new("Input.CountriesCovered", ""), new("Input.FoundedYear", ""), new("Input.HeadquartersCountry", ""),
+            new("Input.EntityModel", "Unknown"), new("Input.OwnedEntities", ""),
         ]);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
@@ -103,44 +101,6 @@ public sealed class EditProviderPageTests : IAsyncLifetime
         (await ReadPublicAsync(client, "/providers/gamma-eor")).ShouldContain("Gamma EOR");
     }
 
-    [Fact]
-    public async Task Get_New_RendersEveryServiceCheckboxInSortOrder()
-    {
-        var html = await _admin.ReadAsync(_admin.Url("providers/new"));
-
-        Regex.Matches(html, "<input[^>]*id=\"service-([a-z-]+)\"[^>]*name=\"Form.Services\"[^>]*value=\"([a-z-]+)\"")
-            .Select(m => (m.Groups[1].Value, m.Groups[2].Value))
-            .ShouldBe(ServiceSeed.Slugs.Select(slug => (slug, slug)));
-    }
-
-    [Fact]
-    public async Task Get_New_LabelsServiceCheckboxesWithNames()
-    {
-        var html = System.Net.WebUtility.HtmlDecode(await _admin.ReadAsync(_admin.Url("providers/new")));
-
-        foreach (var row in ServiceSeed.All)
-        {
-            html.ShouldContain($"<label class=\"form-check-label\" for=\"service-{row.Slug}\">{row.Name}</label>", Case.Sensitive);
-        }
-    }
-
-    [Fact]
-    public async Task Get_New_NoServiceIsChecked() =>
-        Regex.IsMatch(await _admin.ReadAsync(_admin.Url("providers/new")), "id=\"service-[a-z-]+\"[^>]*checked").ShouldBeFalse();
-
-    [Fact]
-    public async Task Post_NewDuplicateAndUpperCaseServices_SavesEachOnce()
-    {
-        var fields = Gamma().Where(f => f.Key != "Form.Services")
-            .Append(new("Form.Services", "PEO")).Append(new("Form.Services", "peo")).Append(new("Form.Services", " hris "))
-            .ToList();
-
-        (await PostAsync("providers/new", fields)).StatusCode.ShouldBe(HttpStatusCode.Redirect);
-
-        var id = await _factory.QueryAsync(db => db.Providers.Where(p => p.Slug == "gamma-eor").Select(p => p.Id).SingleAsync());
-        (await ServiceSlugsAsync(id)).ShouldBe(["peo", "hris"]);
-    }
-
     // ---- edit ----
 
     [Fact]
@@ -153,10 +113,36 @@ public sealed class EditProviderPageTests : IAsyncLifetime
         html.ShouldContain("value=\"399\"", Case.Sensitive);
         html.ShouldContain("<option value=\"US\" selected=\"selected\">", Case.Sensitive);
         html.ShouldContain("<option value=\"OwnedEntities\" selected=\"selected\">", Case.Sensitive);
-        Regex.IsMatch(html, "id=\"service-employer-of-record\"[^>]*checked=\"checked\"").ShouldBeTrue("EOR service is not checked");
-        Regex.IsMatch(html, "id=\"service-peo\"[^>]*checked").ShouldBeFalse("PEO service is checked");
+        html.ShouldNotContain("name=\"Input.Services\"", Case.Sensitive); // services moved to their own tab
         html.ShouldContain("Save changes");
         html.ShouldContain("href=\"/providers/alpha-eor\"", Case.Sensitive);
+    }
+
+    [Fact]
+    public async Task Get_Existing_RendersTabBarWithCoreActive()
+    {
+        var html = await _admin.ReadAsync(_admin.Url($"providers/{_alphaId}"));
+
+        foreach (var tab in new[] { "services", "prices", "countries", "terms", "ratings", "aliases" })
+        {
+            html.ShouldContain($"href=\"{_admin.Url($"providers/{_alphaId}/{tab}")}\"", Case.Sensitive);
+        }
+
+        html.ShouldContain($"aria-current=\"page\" href=\"{_admin.Url($"providers/{_alphaId}")}\"", Case.Sensitive);
+        html.ShouldContain($"action=\"{_admin.Url($"providers/{_alphaId}/visibility")}\"", Case.Sensitive);
+        html.ShouldContain(">Hide</button>", Case.Sensitive);
+        html.ShouldNotContain(">Hidden</span>", Case.Sensitive);
+    }
+
+    [Fact]
+    public async Task Get_ExistingHidden_ShowsHiddenBadgeAndShowButton()
+    {
+        await _factory.QueryAsync(db => db.Providers.Where(p => p.Id == _alphaId).ExecuteUpdateAsync(s => s.SetProperty(p => p.IsVisible, false)));
+
+        var html = await _admin.ReadAsync(_admin.Url($"providers/{_alphaId}"));
+
+        html.ShouldContain(">Hidden</span>", Case.Sensitive);
+        html.ShouldContain(">Show</button>", Case.Sensitive);
     }
 
     [Fact]
@@ -181,60 +167,11 @@ public sealed class EditProviderPageTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Post_ExistingServices_ReplacesTheSet()
+    public async Task Post_Existing_KeepsServices()
     {
-        // Alpha starts with eor only: eor is removed, global-payroll and compliance are added.
-        var fields = Gamma(name: "Alpha EOR", slug: "alpha-eor").Where(f => f.Key != "Form.Services")
-            .Append(new("Form.Services", "compliance")).Append(new("Form.Services", "global-payroll"))
-            .ToList();
+        (await PostAsync($"providers/{_alphaId}", Gamma(name: "Alpha EOR", slug: "alpha-eor"))).StatusCode.ShouldBe(HttpStatusCode.Redirect);
 
-        (await PostAsync($"providers/{_alphaId}", fields)).StatusCode.ShouldBe(HttpStatusCode.Redirect);
-
-        (await ServiceSlugsAsync(_alphaId)).ShouldBe(["global-payroll", "compliance"]);
-    }
-
-    [Fact]
-    public async Task Post_ExistingSameServices_KeepsThem()
-    {
-        var fields = Gamma(name: "Alpha EOR", slug: "alpha-eor").Where(f => f.Key != "Form.Services").Append(new("Form.Services", "employer-of-record")).ToList();
-
-        (await PostAsync($"providers/{_alphaId}", fields)).StatusCode.ShouldBe(HttpStatusCode.Redirect);
-
-        (await ServiceSlugsAsync(_alphaId)).ShouldBe(["employer-of-record"]);
-    }
-
-    [Fact]
-    public async Task Post_ExistingNoServiceChecked_RemovesAllServices()
-    {
-        var fields = Gamma(name: "Alpha EOR", slug: "alpha-eor").Where(f => f.Key != "Form.Services").ToList();
-
-        (await PostAsync($"providers/{_alphaId}", fields)).StatusCode.ShouldBe(HttpStatusCode.Redirect);
-
-        (await ServiceSlugsAsync(_alphaId)).ShouldBeEmpty();
-    }
-
-    [Fact]
-    public async Task Post_ExistingServices_OtherProvidersKeepTheirServices()
-    {
-        var fields = Gamma(name: "Alpha EOR", slug: "alpha-eor").Where(f => f.Key != "Form.Services").ToList();
-
-        await PostAsync($"providers/{_alphaId}", fields);
-
-        var betaId = await _factory.QueryAsync(db => db.Providers.Where(p => p.Slug == "beta-eor").Select(p => p.Id).SingleAsync());
-        (await ServiceSlugsAsync(betaId)).ShouldBe(["employer-of-record"]);
-    }
-
-    [Fact]
-    public async Task Post_ExistingServicesChanged_PublicPageShowsNewNames()
-    {
-        var client = _factory.CreateClient();
-        (await ReadPublicAsync(client, "/providers/alpha-eor")).ShouldContain("Employer of Record");
-        var fields = Gamma(name: "Alpha EOR", slug: "alpha-eor").Where(f => f.Key != "Form.Services").Append(new("Form.Services", "peo")).ToList();
-
-        await PostAsync($"providers/{_alphaId}", fields);
-
-        var html = await ReadPublicAsync(client, "/providers/alpha-eor");
-        Regex.Match(html, "<dt>Services</dt>\\s*<dd>([^<]*)</dd>").Groups[1].Value.ShouldBe("PEO");
+        (await ServiceSlugsAsync(_alphaId)).ShouldBe(["employer-of-record"]); // services have their own tab
     }
 
     [Fact]
@@ -366,79 +303,49 @@ public sealed class EditProviderPageTests : IAsyncLifetime
     public async Task Post_NewNonHttpWebsite_Returns400WithError(string website) =>
         await AssertRejectedAsync(Gamma(website: website), "Enter an absolute http:// or https:// URL.");
 
-    [Theory]
-    [InlineData("ZZ")]
-    [InlineData("Germany")]
-    [InlineData("D")]
-    public async Task Post_NewUnknownCountry_Returns400WithError(string country) =>
-        await AssertRejectedAsync(Gamma(country: country), "Choose a country from the list.");
+    [Fact]
+    public async Task Post_NewCountryNameInsteadOfCode_Returns400WithLengthError() =>
+        await AssertRejectedAsync(Gamma(country: "Germany"), "At most 2 characters.");
 
     [Theory]
-    [InlineData("Form.BasePriceUsd", "-1")]
-    [InlineData("Form.BasePriceUsd", "100001")]
-    [InlineData("Form.CountriesCovered", "-1")]
-    [InlineData("Form.CountriesCovered", "301")]
-    [InlineData("Form.OwnedEntities", "-1")]
-    [InlineData("Form.OwnedEntities", "301")]
-    [InlineData("Form.FoundedYear", "1799")]
-    [InlineData("Form.BasePriceUsd", "abc")]
-    public async Task Post_NewNumberOutOfRange_Returns400(string field, string value)
+    [InlineData("ZZ")]
+    [InlineData("D")]
+    public async Task Post_NewUnknownCountry_Returns400WithError(string country) =>
+        await AssertRejectedAsync(Gamma(country: country), "Choose a country from the list (ISO 3166-1 alpha-2 code).");
+
+    [Theory]
+    [InlineData("Input.BasePriceUsd", "-1", "Must be between 0 and 100000.")]
+    [InlineData("Input.BasePriceUsd", "100001", "Must be between 0 and 100000.")]
+    [InlineData("Input.CountriesCovered", "-1", "Must be between 0 and 300.")]
+    [InlineData("Input.CountriesCovered", "301", "Must be between 0 and 300.")]
+    [InlineData("Input.OwnedEntities", "-1", "Must be between 0 and 300.")]
+    [InlineData("Input.OwnedEntities", "301", "Must be between 0 and 300.")]
+    [InlineData("Input.FoundedYear", "1799", "Enter a year between 1800 and")]
+    [InlineData("Input.BasePriceUsd", "abc", null)]
+    public async Task Post_NewNumberOutOfRange_Returns400(string field, string value, string? error)
     {
         var fields = Gamma().Where(f => f.Key != field).Append(new(field, value)).ToList();
 
-        await AssertRejectedAsync(fields, error: null);
+        await AssertRejectedAsync(fields, error);
     }
 
     [Fact]
     public async Task Post_NewFoundedYearAfterNextYear_Returns400WithError()
     {
         var tooLate = (DateTimeOffset.UtcNow.Year + 2).ToString(System.Globalization.CultureInfo.InvariantCulture);
-        var fields = Gamma().Where(f => f.Key != "Form.FoundedYear").Append(new("Form.FoundedYear", tooLate)).ToList();
+        var fields = Gamma().Where(f => f.Key != "Input.FoundedYear").Append(new("Input.FoundedYear", tooLate)).ToList();
 
         await AssertRejectedAsync(fields, "Enter a year between 1800 and");
     }
 
     [Theory]
-    [InlineData("Form.EntityModel", "99")]
-    [InlineData("Form.Services", "None")]
-    [InlineData("Form.Services", "64")]
-    [InlineData("Form.Services", "payroll")]
-    [InlineData("Form.Services", "")]
+    [InlineData("Input.EntityModel", "99")]
+    [InlineData("Input.EntityModel", "Big")]
     public async Task Post_NewUnknownEnumValue_Returns400(string field, string value)
     {
         var fields = Gamma().Where(f => f.Key != field).Append(new(field, value)).ToList();
 
-        await AssertRejectedAsync(fields, error: null);
-    }
-
-    [Fact]
-    public async Task Post_NewUnknownServiceAmongValid_Returns400WithError()
-    {
-        var fields = Gamma().Append(new("Form.Services", "payroll")).ToList();
-
-        await AssertRejectedAsync(fields, "Choose services from the list.");
-    }
-
-    [Fact]
-    public async Task Post_ExistingUnknownService_KeepsStoredServices()
-    {
-        var fields = Gamma(name: "Alpha EOR", slug: "alpha-eor").Append(new("Form.Services", "payroll")).ToList();
-
-        var response = await PostAsync($"providers/{_alphaId}", fields);
-
-        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        (await ServiceSlugsAsync(_alphaId)).ShouldBe(["employer-of-record"]);
-    }
-
-    [Fact]
-    public async Task Post_NewUnknownService_RerendersPostedValidChecks()
-    {
-        var fields = Gamma().Append(new("Form.Services", "payroll")).ToList();
-
-        var html = await (await PostAsync("providers/new", fields)).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-
-        Regex.IsMatch(html, "id=\"service-global-payroll\"[^>]*checked=\"checked\"").ShouldBeTrue("posted service is not re-checked");
-        Regex.IsMatch(html, "id=\"service-peo\"[^>]*checked").ShouldBeFalse("PEO service is checked");
+        await AssertRejectedAsync(fields, "Use one of: Unknown, OwnedEntities, Partner, Hybrid, Aggregator.");
     }
 
     [Fact]
@@ -511,16 +418,14 @@ public sealed class EditProviderPageTests : IAsyncLifetime
     private static List<KeyValuePair<string, string>> Gamma(
         string name = "Gamma EOR", string slug = "gamma-eor", string website = "https://gamma.example", string country = "DE") =>
     [
-        new("Form.Name", name),
-        new("Form.Slug", slug),
-        new("Form.Website", website),
-        new("Form.BasePriceUsd", "450"),
-        new("Form.CountriesCovered", "80"),
-        new("Form.FoundedYear", "2019"),
-        new("Form.HeadquartersCountry", country),
-        new("Form.EntityModel", "Hybrid"),
-        new("Form.Services", "employer-of-record"),
-        new("Form.Services", "global-payroll"),
-        new("Form.OwnedEntities", "12"),
+        new("Input.Name", name),
+        new("Input.Slug", slug),
+        new("Input.Website", website),
+        new("Input.BasePriceUsd", "450"),
+        new("Input.CountriesCovered", "80"),
+        new("Input.FoundedYear", "2019"),
+        new("Input.HeadquartersCountry", country),
+        new("Input.EntityModel", "Hybrid"),
+        new("Input.OwnedEntities", "12"),
     ];
 }
