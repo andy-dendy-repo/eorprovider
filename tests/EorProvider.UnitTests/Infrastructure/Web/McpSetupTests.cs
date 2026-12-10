@@ -27,4 +27,14 @@ public sealed class McpSetupTests
     [InlineData("pageUrl")]
     public void Instructions_Always_NameToolsAndCitation(string expected) =>
         McpSetup.Instructions.ShouldContain(expected, Case.Sensitive);
+
+    [Fact]
+    public void Instructions_Always_SayEditorsSetTheOrder() =>
+        McpSetup.Instructions.ShouldContain("the EOR Provider editors set the list order", Case.Sensitive);
+
+    [Theory]
+    [InlineData("sort by")]
+    [InlineData("completeness")]
+    public void Instructions_Always_OfferNoSorting(string removed) =>
+        McpSetup.Instructions.ShouldNotContain(removed);
 }

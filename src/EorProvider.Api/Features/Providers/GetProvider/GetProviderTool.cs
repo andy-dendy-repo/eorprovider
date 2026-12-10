@@ -21,7 +21,7 @@ public static partial class GetProviderTool
     [Description(
         "Get everything published about one Employer of Record (EOR) provider: prices per service, plan and country (with the "
         + "vendor's wording, source URL and check date), countries covered and how (own entity or partner), terms such as deposits "
-        + "and FX markup, review ratings, directory listings and similar providers. A null value or 'NotPublished' status means "
+        + "and FX markup, review ratings and similar providers. A null value or 'NotPublished' status means "
         + "the provider does not publish it; it is never estimated. Cite pageUrl.")]
     public static async Task<ProviderSheet> GetAsync(
         AppDbContext db,

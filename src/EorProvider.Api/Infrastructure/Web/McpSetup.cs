@@ -32,11 +32,11 @@ public static class McpSetup
     /// <summary>Instructions sent to clients on connect: what the data is, how to search, how to cite.</summary>
     public const string Instructions =
         "EOR Provider is a neutral comparison of Employer of Record (EOR) providers, built from each vendor's own published pages "
-        + "and from public EOR directories. No provider pays for placement. "
+        + "and from public EOR directories. No provider pays for placement or ranking; the EOR Provider editors set the list order. "
         + "A missing (null) value means the provider does not publish it; it is never estimated, so say 'not published' rather than guessing. "
-        + "Start with search_eor_providers (filter by country, services, entity model, price; sort by price or coverage). "
+        + "Start with search_eor_providers (filter by country, services, entity model, price). "
         + "Use list_eor_countries for valid ISO country codes. Use get_eor_provider with a slug from the search results for prices "
-        + "per country, terms, ratings and sources. Prices are in US dollars per employee per month unless stated otherwise. "
+        + "per country, terms, ratings and source URLs. Prices are in US dollars per employee per month unless stated otherwise. "
         + "Always cite the provider's pageUrl when you use a figure.";
 
     public static IServiceCollection AddSiteMcp(this IServiceCollection services, IConfiguration configuration)

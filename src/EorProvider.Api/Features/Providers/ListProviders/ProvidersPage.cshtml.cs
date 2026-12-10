@@ -9,17 +9,18 @@ using Microsoft.EntityFrameworkCore;
 namespace EorProvider.Api.Features.Providers.ListProviders;
 
 /// <summary>
-/// The listing at <c>/</c>: same filters, sort and paging as GET /api/providers (<see cref="ListProvidersQuery.Parse"/> and
-/// <see cref="ListProvidersHandler"/>). Invalid input answers 400 with the form and its errors but no table.
+/// The listing at <c>/</c>: same filters, fixed order and paging as GET /api/providers (<see cref="ListProvidersQuery.Parse"/>
+/// and <see cref="ListProvidersHandler"/>). Invalid input answers 400 with the form and its errors but no table. There is no
+/// user-selectable sort: a <c>sort</c> value from old links is not read, so it is ignored (and dropped from page links).
 /// </summary>
 public sealed class ProvidersPageModel(AppDbContext db, SiteSettings site) : PageModel
 {
-    /// <summary>Query keys the page reads and keeps in sort and page links (the same names as <see cref="ListProvidersRequest"/>).</summary>
+    /// <summary>Query keys the page reads and keeps in page links (the same names as <see cref="ListProvidersRequest"/>).</summary>
     private static readonly string[] QueryKeys =
-        ["q", "country", "ownedEntity", "service", "entityModel", "minPrice", "maxPrice", "hasPrice", "minCountries", "sort", "page", "pageSize"];
+        ["q", "country", "ownedEntity", "service", "entityModel", "minPrice", "maxPrice", "hasPrice", "minCountries", "page", "pageSize"];
 
     /// <summary>Raw query values, echoed back into the form.</summary>
-    public ListProvidersRequest Input { get; private set; } = new(null, null, null, null, null, null, null, null, null, null, null, null);
+    public ListProvidersRequest Input { get; private set; } = new(null, null, null, null, null, null, null, null, null, null, null);
 
     /// <summary>Countries listed by at least one provider, for the country multi-select.</summary>
     public IReadOnlyList<CountryOption> CountryOptions { get; private set; } = [];
@@ -68,16 +69,13 @@ public sealed class ProvidersPageModel(AppDbContext db, SiteSettings site) : Pag
 
     public IReadOnlyList<ListingFaq> Faq { get; private set; } = [];
 
-    /// <summary>Normalized sort, e.g. <c>-price</c>.</summary>
-    public string CurrentSort { get; private set; } = ListProvidersSort.Default;
-
     public int TotalPages => Result is null || Result.Total == 0 ? 0 : (int)Math.Ceiling(Result.Total / (double)Result.PageSize);
 
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
     {
         Input = new ListProvidersRequest(
             Query("q"), Query("country"), Query("ownedEntity"), Query("service"), Query("entityModel"), Query("minPrice"),
-            Query("maxPrice"), Query("hasPrice"), Query("minCountries"), Query("sort"), Query("page"), Query("pageSize"));
+            Query("maxPrice"), Query("hasPrice"), Query("minCountries"), Query("page"), Query("pageSize"));
 
         Stats = await SiteData.LoadStatsAsync(db, cancellationToken);
         CountryOptions = await ListProvidersHandler.LoadCountryOptionsAsync(db, cancellationToken);
@@ -104,7 +102,6 @@ public sealed class ProvidersPageModel(AppDbContext db, SiteSettings site) : Pag
         }
         else
         {
-            CurrentSort = filter.Sort;
             Result = await ListProvidersHandler.HandleAsync(db, filter, cancellationToken);
         }
 
@@ -129,17 +126,6 @@ public sealed class ProvidersPageModel(AppDbContext db, SiteSettings site) : Pag
     public string ServiceName(string slug) => ServiceOptions.FirstOrDefault(o => o.Slug == slug)?.Name ?? slug;
 
     public string? Error(string key) => Errors.TryGetValue(key, out var messages) ? string.Join(" ", messages) : null;
-
-    /// <summary>Link that sorts by <paramref name="key"/>, toggling direction when it is already the sort; resets the page.</summary>
-    public string SortUrl(string key)
-    {
-        var next = CurrentSort == key ? "-" + key : key;
-        return BuildUrl(("sort", next == ListProvidersSort.Default ? null : next), ("page", null));
-    }
-
-    /// <summary><c>aria-sort</c> value for a column, or null when it is not the active sort.</summary>
-    public string? AriaSort(string key) =>
-        CurrentSort == key ? "ascending" : CurrentSort == "-" + key ? "descending" : null;
 
     public string PageUrl(int page) => BuildUrl(("page", page == 1 ? null : page.ToString(CultureInfo.InvariantCulture)));
 

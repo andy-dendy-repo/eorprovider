@@ -43,12 +43,6 @@ public static partial class ListProvidersQuery
         var hasPrice = ParseBool(request.HasPrice, "hasPrice", errors);
         var minCountries = ParseInt(request.MinCountries, "minCountries", 0, int.MaxValue, errors);
 
-        var sort = Blank(request.Sort) ? ListProvidersSort.Default : request.Sort!.Trim().ToLowerInvariant();
-        if (!ListProvidersSort.IsKnown(sort))
-        {
-            errors["sort"] = [$"Use one of: {string.Join(", ", ListProvidersSort.Keys)}; prefix with '-' for descending."];
-        }
-
         var page = ParseInt(request.Page, "page", 1, int.MaxValue, errors) ?? 1;
         var pageSize = ParseInt(request.PageSize, "pageSize", 1, MaxPageSize, errors) ?? DefaultPageSize;
 
@@ -58,12 +52,25 @@ public static partial class ListProvidersQuery
         }
 
         var filter = new ListProvidersFilter(
-            text, countries, ownedEntity == true, services, entityModels, minPrice, maxPrice, hasPrice, minCountries,
-            sort, page, pageSize);
+            text, countries, ownedEntity == true, services, entityModels, minPrice, maxPrice, hasPrice, minCountries, page, pageSize);
         return (filter, errors);
     }
 
-    /// <summary>Applies the filter predicates (not sorting or paging). Every predicate is a fixed expression; values are parameters.</summary>
+    /// <summary>
+    /// The only public order: <see cref="Provider.SortOrder"/> ascending (set by the editors in the admin; null last), then name,
+    /// then id. Not user-selectable; providers cannot pay for placement.
+    /// </summary>
+    public static IOrderedQueryable<Provider> Order(IQueryable<Provider> providers)
+    {
+        ArgumentNullException.ThrowIfNull(providers);
+        return providers
+            .OrderBy(p => p.SortOrder == null)
+            .ThenBy(p => p.SortOrder)
+            .ThenBy(p => p.Name)
+            .ThenBy(p => p.Id);
+    }
+
+    /// <summary>Applies the filter predicates (not ordering or paging). Every predicate is a fixed expression; values are parameters.</summary>
     public static IQueryable<Provider> Apply(IQueryable<Provider> providers, ListProvidersFilter filter)
     {
         ArgumentNullException.ThrowIfNull(providers);

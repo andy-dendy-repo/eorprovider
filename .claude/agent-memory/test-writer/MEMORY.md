@@ -1,7 +1,7 @@
 # test-writer memory
 
 Non-obvious lessons for this agent. One line each; edit rather than duplicate.
-- [Integration setup gotchas](integration_setup.md) — start Server before seeding; per-test factory; UseSetting keys; rate limit bucket; opt-in seeds; IgnoreQueryFilters for hidden; CA1861
+- [Integration setup gotchas](integration_setup.md) — start Server before seeding; per-test factory; rate limit; opt-in seeds; IgnoreQueryFilters; CA1861; SortOrder order seeds
 - [OpenAPI metadata and snapshot](openapi_metadata.md) — .Accepts<T>() causes 415 before filters; regenerate openapi.v1.json with UPDATE_SNAPSHOTS=1
 - [ArchUnitNET rules](archunit_rules.md) — empty subjects fail; enums aren't Classes(); MethodCallDependency via type.Dependencies; mutate to prove
 - [Environment](environment.md) — dotnet not on PATH: `export PATH=$HOME/.dotnet:$PATH` in every command

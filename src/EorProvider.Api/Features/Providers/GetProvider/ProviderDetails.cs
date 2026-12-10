@@ -8,7 +8,6 @@ namespace EorProvider.Api.Features.Providers.GetProvider;
 /// <param name="EntityModel">Entity model name, e.g. <c>OwnedEntities</c>.</param>
 /// <param name="Services">Service slugs in display order, e.g. <c>["employer-of-record", "global-payroll"]</c>.</param>
 /// <param name="Aliases">Other (normalized, lower-case) spellings used by sources; excludes the name itself.</param>
-/// <param name="Sources">Directory listings matched to this provider.</param>
 /// <param name="Alternatives">Up to 5 other providers: closest published price, else widest coverage.</param>
 public sealed record ProviderDetails(
     string Slug,
@@ -30,7 +29,6 @@ public sealed record ProviderDetails(
     IReadOnlyList<ProviderTermDetails> Terms,
     IReadOnlyList<ProviderCountryDetails> Countries,
     IReadOnlyList<ProviderRatingDetails> Ratings,
-    IReadOnlyList<ProviderSourceDetails> Sources,
     IReadOnlyList<ProviderAlternative> Alternatives);
 
 /// <param name="Service">E.g. <c>Eor</c>.</param>
@@ -69,8 +67,5 @@ public sealed record ProviderCountryDetails(string CountryCode, string Name, str
 /// <param name="Platform"><c>G2</c>, <c>Trustpilot</c> or <c>Capterra</c>.</param>
 public sealed record ProviderRatingDetails(
     string Platform, decimal Score, decimal Scale, int ReviewCount, string? SourceUrl, DateOnly? VerifiedOn);
-
-/// <summary>A directory listing of this provider.</summary>
-public sealed record ProviderSourceDetails(string SourceName, string Url);
 
 public sealed record ProviderAlternative(string Slug, string Name, int? BasePriceUsd, int? CountriesCovered);

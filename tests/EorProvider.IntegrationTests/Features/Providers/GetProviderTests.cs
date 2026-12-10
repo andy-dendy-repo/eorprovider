@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using EorProvider.Api.Domain;
 using EorProvider.Api.Features.Providers.GetProvider;
 using EorProvider.Api.Infrastructure.Database;
@@ -86,13 +87,19 @@ public sealed class GetProviderTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Get_KnownSlug_StillReturnsSourcesTheProviderPageHides()
+    public async Task Get_ProviderWithDirectoryListing_JsonHasNoSources()
     {
-        var details = await ReadAsync("/api/providers/alpha-eor");
+        var json = await (await GetAsync("/api/providers/alpha-eor")).Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
-        details.Sources.ShouldHaveSingleItem().ShouldBe(new ProviderSourceDetails("Best EOR", "https://besteor.example/alpha"));
-        details.Prices.ShouldHaveSingleItem().SourceUrl.ShouldBe("https://alpha.example/pricing");
+        using var document = JsonDocument.Parse(json);
+        document.RootElement.EnumerateObject().Select(p => p.Name).ShouldNotContain("sources");
+        json.ShouldNotContain("besteor.example", Case.Sensitive);
+        json.ShouldNotContain("Best EOR", Case.Sensitive);
     }
+
+    [Fact]
+    public async Task Get_KnownSlug_StillReturnsFactSourceUrls() =>
+        (await ReadAsync("/api/providers/alpha-eor")).Prices.ShouldHaveSingleItem().SourceUrl.ShouldBe("https://alpha.example/pricing");
 
     [Fact]
     public async Task Get_KnownSlug_AlternativesAreClosestPricedProvidersWithSlugs() =>

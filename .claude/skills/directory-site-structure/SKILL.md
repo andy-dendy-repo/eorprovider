@@ -11,7 +11,7 @@ eorprovider.com is a neutral EOR comparison directory. Competitors that AI assis
 
 | # | Page type | URL | Purpose | Status |
 | --- | --- | --- | --- | --- |
-| 1 | Listing | `/` | Every provider in one sortable, filterable table | planned |
+| 1 | Listing | `/` | Every provider in one filterable table (order set by editors, no public sort) | planned |
 | 2 | Provider data sheet | `/providers/{slug}` | All sourced facts about one provider | planned |
 | 3 | About + contact | `/about` | Who runs it, neutrality, listing inquiries email | planned |
 | 4 | Methodology | `/methodology` | Sources, check frequency, conflict rules | next |
@@ -28,7 +28,7 @@ Every page type needs: one Razor page in its own slice under `Features/`, a site
 - Lowercase, hyphenated, no trailing slash, no file extension except data and `.md` copies.
 - Provider slug = `^[a-z0-9]+(-[a-z0-9]+)*$`, stable forever; a rename keeps the slug or adds a 301.
 - Providers live under `/providers/{slug}` (decided 2026-12-08), like every competitor; the prefix leaves the root free for new page types with no slug collisions. `/providers` itself redirects (301) to `/`.
-- Filters and sort are query strings on the same URL (`/?country=de&sort=-price`), never new paths.
+- Filters are query strings on the same URL (`/?country=de&hasPrice=true`); there is no public sort, never new paths.
 - Country slugs are English names (`united-kingdom`), not ISO codes, matching how people search.
 
 ## Section order

@@ -11,5 +11,6 @@ metadata:
 - With `WithHttpTransport(o => o.Stateless = true)`, a separate `MapGet("/mcp")` does not clash with `MapMcp("/mcp")` (GET hits ours; DELETE gets the SDK's 405).
 - Smoke: POST with `Content-Type: application/json`, `Accept: application/json, text/event-stream`; answers are SSE (`data: ` lines). After initialize, send `MCP-Protocol-Version: 2025-11-25`. Seed a copy of the dev DB in /tmp (`ConnectionStrings__Default`) rather than writing to `src/EorProvider.Api/eorprovider.db`.
 - System.Text.Json default encoder writes `+` as `+` (e.g. in media types); use `JavaScriptEncoder.UnsafeRelaxedJsonEscaping` only for bodies served as JSON, never inside HTML.
+- Unknown tool arguments (e.g. a removed `sort`) are ignored by the SDK binding: the call succeeds, no `isError`. Removing a tool parameter does not break old callers.
 
 **How to apply:** check before touching MCP setup or tools. Related: [[gotchas-razor-pages]], [[gotchas-dotnet-env]]

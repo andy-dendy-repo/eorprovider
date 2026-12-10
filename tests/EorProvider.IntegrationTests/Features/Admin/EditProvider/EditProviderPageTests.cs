@@ -321,7 +321,10 @@ public sealed class EditProviderPageTests : IAsyncLifetime
     [InlineData("Input.OwnedEntities", "-1", "Must be between 0 and 300.")]
     [InlineData("Input.OwnedEntities", "301", "Must be between 0 and 300.")]
     [InlineData("Input.FoundedYear", "1799", "Enter a year between 1800 and")]
+    [InlineData("Input.SortOrder", "-1", "Must be between 0 and 10000.")]
+    [InlineData("Input.SortOrder", "10001", "Must be between 0 and 10000.")]
     [InlineData("Input.BasePriceUsd", "abc", null)]
+    [InlineData("Input.SortOrder", "first", null)]
     public async Task Post_NewNumberOutOfRange_Returns400(string field, string value, string? error)
     {
         var fields = Gamma().Where(f => f.Key != field).Append(new(field, value)).ToList();
@@ -383,6 +386,94 @@ public sealed class EditProviderPageTests : IAsyncLifetime
         html.ShouldContain("value=\"Unique Name\"", Case.Sensitive);
         html.ShouldContain("<option value=\"DE\" selected=\"selected\">Germany</option>", Case.Sensitive);
     }
+
+    // ---- sort order ----
+
+    [Fact]
+    public async Task Get_New_RendersEmptySortOrderNumberField()
+    {
+        var html = await _admin.ReadAsync(_admin.Url("providers/new"));
+
+        var input = SortOrderInput(html);
+        input.ShouldContain("type=\"number\"", Case.Sensitive);
+        input.ShouldContain("min=\"0\"", Case.Sensitive);
+        input.ShouldContain("max=\"10000\"", Case.Sensitive);
+        input.ShouldContain("value=\"\"", Case.Sensitive);
+        html.ShouldContain("<label class=\"form-label\" for=\"Input_SortOrder\">Sort order</label>", Case.Sensitive);
+    }
+
+    [Fact]
+    public async Task Get_Existing_PrefillsSortOrder()
+    {
+        await _factory.QueryAsync(db => db.Providers.Where(p => p.Id == _alphaId).ExecuteUpdateAsync(s => s.SetProperty(p => p.SortOrder, 42)));
+
+        var html = await _admin.ReadAsync(_admin.Url($"providers/{_alphaId}"));
+
+        SortOrderInput(html).ShouldContain("value=\"42\"", Case.Sensitive);
+    }
+
+    [Fact]
+    public async Task Post_NewWithSortOrder_StoresIt()
+    {
+        var response = await PostAsync("providers/new", [.. Gamma(), new("Input.SortOrder", "15")]);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        (await StoredSortOrderAsync("gamma-eor")).ShouldBe(15);
+    }
+
+    [Theory]
+    [InlineData("0", 0)]
+    [InlineData("10000", 10000)]
+    [InlineData("", null)]
+    public async Task Post_NewSortOrderAtBoundsOrEmpty_IsStored(string value, int? expected)
+    {
+        var response = await PostAsync("providers/new", [.. Gamma(), new("Input.SortOrder", value)]);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        (await StoredSortOrderAsync("gamma-eor")).ShouldBe(expected);
+    }
+
+    [Fact]
+    public async Task Post_ExistingEmptySortOrder_ClearsIt()
+    {
+        await _factory.QueryAsync(db => db.Providers.Where(p => p.Id == _alphaId).ExecuteUpdateAsync(s => s.SetProperty(p => p.SortOrder, 42)));
+
+        var response = await PostAsync($"providers/{_alphaId}", [.. Gamma(name: "Alpha EOR", slug: "alpha-eor"), new("Input.SortOrder", "")]);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        (await StoredSortOrderAsync("alpha-eor")).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Post_ExistingSortOrderOutOfRange_Returns400AndKeepsStoredValue()
+    {
+        await _factory.QueryAsync(db => db.Providers.Where(p => p.Id == _alphaId).ExecuteUpdateAsync(s => s.SetProperty(p => p.SortOrder, 42)));
+
+        var response = await PostAsync($"providers/{_alphaId}", [.. Gamma(name: "Alpha EOR", slug: "alpha-eor"), new("Input.SortOrder", "10001")]);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldContain("Must be between 0 and 10000.");
+        (await StoredSortOrderAsync("alpha-eor")).ShouldBe(42);
+    }
+
+    [Fact]
+    public async Task Post_NewInvalid_RerendersPostedSortOrder()
+    {
+        var response = await PostAsync("providers/new", [.. Gamma(website: "ftp://gamma.example"), new("Input.SortOrder", "33")]);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        SortOrderInput(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldContain("value=\"33\"", Case.Sensitive);
+    }
+
+    private static string SortOrderInput(string html)
+    {
+        var match = System.Text.RegularExpressions.Regex.Match(html, "<input[^>]*name=\"Input.SortOrder\"[^>]*>");
+        match.Success.ShouldBeTrue("form has no Input.SortOrder field");
+        return match.Value;
+    }
+
+    private Task<int?> StoredSortOrderAsync(string slug) =>
+        _factory.QueryAsync(db => db.Providers.IgnoreQueryFilters().Where(p => p.Slug == slug).Select(p => p.SortOrder).SingleAsync());
 
     private async Task AssertRejectedAsync(IEnumerable<KeyValuePair<string, string>> fields, string? error)
     {

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace EorProvider.Api.Features.Providers.GetProvider;
 
 /// <summary>
-/// Loads one provider by slug with its facts, directory sources and alternatives. Shared by the JSON endpoint and the page.
+/// Loads one provider by slug with its facts and alternatives. Shared by the JSON endpoint and the page.
 /// Each part is a small AsNoTracking projection; enums and dates are ordered in memory (SQLite cannot order DateOnly/decimal safely),
 /// and country names too (culture-aware, so "Åland Islands" sorts under A).
 /// </summary>
@@ -109,13 +109,6 @@ public static class GetProviderQuery
             .Select(f => new ProviderRatingDetails(f.Platform.ToString(), f.Score, f.Scale, f.ReviewCount, f.SourceUrl, f.VerifiedOn))
             .ToList();
 
-        var sources = await db.SourceItems.AsNoTracking()
-            .Where(s => s.ProviderId == id)
-            .OrderBy(s => s.Source.Name)
-            .ThenBy(s => s.Url)
-            .Select(s => new ProviderSourceDetails(s.Source.Name, s.Url))
-            .ToListAsync(cancellationToken);
-
         var others = db.Providers.AsNoTracking().Where(p => p.Id != id && p.Slug != null);
         var alternatives = await (provider.BasePriceUsd is { } price
                 ? others.Where(p => p.BasePriceUsd != null)
@@ -150,7 +143,6 @@ public static class GetProviderQuery
             terms,
             countries,
             ratings,
-            sources,
             alternatives);
     }
 }

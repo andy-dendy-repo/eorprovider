@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace EorProvider.Api.Features.Admin.ListProviders;
 
 /// <summary>
-/// Admin home <c>/{Admin:Path}/</c>: every provider (hidden ones badged) sorted by name, <see cref="PageSize"/> per page,
+/// Admin home <c>/{Admin:Path}/</c>: every provider (hidden ones badged) in the public list order (sort order, then name), <see cref="PageSize"/> per page,
 /// searchable by name or slug (<c>?q=</c>, case-insensitive), with Show/Hide buttons and links to edit, delete and create;
 /// same query as <c>GET /api/admin/providers</c> (<see cref="AdminListProvidersHandler"/>). <c>?saved=</c> / <c>?deleted=</c> /
 /// <c>?notice=</c> show the result of the previous write.

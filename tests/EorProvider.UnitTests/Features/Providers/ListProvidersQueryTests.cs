@@ -8,7 +8,7 @@ public sealed class ListProvidersQueryTests
 {
     private static readonly ListProvidersRequest Empty = new(
         Q: null, Country: null, OwnedEntity: null, Service: null, EntityModel: null, MinPrice: null, MaxPrice: null,
-        HasPrice: null, MinCountries: null, Sort: null, Page: null, PageSize: null);
+        HasPrice: null, MinCountries: null, Page: null, PageSize: null);
 
     private static ListProvidersFilter ParseOk(ListProvidersRequest request)
     {
@@ -41,7 +41,6 @@ public sealed class ListProvidersQueryTests
         filter.MaxPrice.ShouldBeNull();
         filter.HasPrice.ShouldBeNull();
         filter.MinCountries.ShouldBeNull();
-        filter.Sort.ShouldBe("name");
         filter.Page.ShouldBe(1);
         filter.PageSize.ShouldBe(50);
     }
@@ -49,11 +48,10 @@ public sealed class ListProvidersQueryTests
     [Fact]
     public void Parse_WhitespaceOnlyParameters_AreTreatedAsMissing()
     {
-        var filter = ParseOk(new ListProvidersRequest(" ", " ", " ", " ", " ", " ", " ", " ", " ", " ", " ", " "));
+        var filter = ParseOk(new ListProvidersRequest(" ", " ", " ", " ", " ", " ", " ", " ", " ", " ", " "));
 
         filter.Text.ShouldBeNull();
         filter.Countries.ShouldBeEmpty();
-        filter.Sort.ShouldBe("name");
         filter.Page.ShouldBe(1);
         filter.PageSize.ShouldBe(50);
     }
@@ -283,31 +281,79 @@ public sealed class ListProvidersQueryTests
     public void Parse_NegativeMinCountries_ReturnsErrorUnderMinCountries() =>
         ParseErrors(Empty with { MinCountries = "-5" }).Keys.ShouldBe(["minCountries"]);
 
-    // ---- sort ----
-
-    [Theory]
-    [InlineData("name", "name")]
-    [InlineData(" -PRICE ", "-price")]
-    [InlineData("-countries", "-countries")]
-    [InlineData("Founded", "founded")]
-    [InlineData("-sources", "-sources")]
-    public void Parse_KnownSort_IsNormalized(string sort, string expected) =>
-        ParseOk(Empty with { Sort = sort }).Sort.ShouldBe(expected);
-
-    [Theory]
-    [InlineData("updated")]
-    [InlineData("-updated")]
-    [InlineData("bogus")]
-    public void Parse_UnknownSort_ReturnsErrorUnderSort(string sort) =>
-        ParseErrors(Empty with { Sort = sort }).Keys.ShouldBe(["sort"]);
+    // ---- order ----
 
     [Fact]
-    public void Parse_UnknownSort_ListsAllowedKeys()
+    public void Order_SortOrderSet_LowerFirst()
     {
-        var message = ParseErrors(Empty with { Sort = "updated" })["sort"].ShouldHaveSingleItem();
+        var providers = Providers(
+            new() { Id = 1, Name = "Alpha", SortOrder = 30 },
+            new() { Id = 2, Name = "Beta", SortOrder = 10 },
+            new() { Id = 3, Name = "Gamma", SortOrder = 20 });
 
-        message.ShouldContain("name, price, countries, founded, sources");
+        ListProvidersQuery.Order(providers).Select(p => p.Name).ShouldBe(["Beta", "Gamma", "Alpha"]);
     }
+
+    [Fact]
+    public void Order_NullSortOrder_GoesAfterNumberedProviders()
+    {
+        var providers = Providers(
+            new() { Id = 1, Name = "Alpha", SortOrder = null },
+            new() { Id = 2, Name = "Beta", SortOrder = 10_000 },
+            new() { Id = 3, Name = "Gamma", SortOrder = 0 });
+
+        ListProvidersQuery.Order(providers).Select(p => p.Name).ShouldBe(["Gamma", "Beta", "Alpha"]);
+    }
+
+    [Fact]
+    public void Order_SameSortOrder_BreaksTieByName()
+    {
+        var providers = Providers(
+            new() { Id = 1, Name = "Gamma", SortOrder = 5 },
+            new() { Id = 2, Name = "Alpha", SortOrder = 5 },
+            new() { Id = 3, Name = "Beta", SortOrder = 1 });
+
+        ListProvidersQuery.Order(providers).Select(p => p.Name).ShouldBe(["Beta", "Alpha", "Gamma"]);
+    }
+
+    [Fact]
+    public void Order_SeveralWithoutSortOrder_OrdersThemByName()
+    {
+        var providers = Providers(
+            new() { Id = 1, Name = "Delta" },
+            new() { Id = 2, Name = "Bravo" },
+            new() { Id = 3, Name = "Charlie", SortOrder = 7 });
+
+        ListProvidersQuery.Order(providers).Select(p => p.Name).ShouldBe(["Charlie", "Bravo", "Delta"]);
+    }
+
+    [Fact]
+    public void Order_SameSortOrderAndName_BreaksTieById()
+    {
+        var providers = Providers(
+            new() { Id = 7, Name = "Same", SortOrder = 1 },
+            new() { Id = 3, Name = "Same", SortOrder = 1 },
+            new() { Id = 5, Name = "Same", SortOrder = 1 });
+
+        ListProvidersQuery.Order(providers).Select(p => p.Id).ShouldBe([3, 5, 7]);
+    }
+
+    [Fact]
+    public void Order_Data_DoesNotAffectOrder()
+    {
+        // The removed completeness/price sorts would put Zeta (all facts, cheapest) first.
+        var providers = Providers(
+            new() { Id = 1, Name = "Zeta", BasePriceUsd = 1, CountriesCovered = 200, FoundedYear = 2000, HeadquartersCountry = "US" },
+            new() { Id = 2, Name = "Alpha" });
+
+        ListProvidersQuery.Order(providers).Select(p => p.Name).ShouldBe(["Alpha", "Zeta"]);
+    }
+
+    [Fact]
+    public void Order_Null_Throws() =>
+        Should.Throw<ArgumentNullException>(() => ListProvidersQuery.Order(null!));
+
+    private static IQueryable<Provider> Providers(params Provider[] providers) => providers.AsQueryable();
 
     // ---- paging ----
 
@@ -338,8 +384,8 @@ public sealed class ListProvidersQueryTests
     [Fact]
     public void Parse_SeveralInvalidParameters_ReturnsOneErrorPerParameter()
     {
-        var errors = ParseErrors(Empty with { Country = "USA", Service = "None", Sort = "updated", PageSize = "0" });
+        var errors = ParseErrors(Empty with { Country = "USA", Service = "None", MinPrice = "x", PageSize = "0" });
 
-        errors.Keys.ShouldBe(["country", "service", "sort", "pageSize"], ignoreOrder: true);
+        errors.Keys.ShouldBe(["country", "service", "minPrice", "pageSize"], ignoreOrder: true);
     }
 }

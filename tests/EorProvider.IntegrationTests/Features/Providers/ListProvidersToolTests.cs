@@ -8,7 +8,8 @@ namespace EorProvider.IntegrationTests.Features.Providers;
 
 /// <summary>
 /// MCP tools <c>search_eor_providers</c> and <c>list_eor_countries</c> over /mcp. Seed: <see cref="SiteSeed"/> plus
-/// Beta covering DE (partner) and GB (own entity), so Alpha covers US (own entity).
+/// Beta covering DE (partner) and GB (own entity), so Alpha covers US (own entity). Editor order: Thin 1, Beta 2, Alpha and
+/// Legacy unset, so the public order (Thin, Beta, Alpha, Legacy) differs from name order.
 /// </summary>
 public sealed class ListProvidersToolTests : IAsyncLifetime
 {
@@ -27,6 +28,8 @@ public sealed class ListProvidersToolTests : IAsyncLifetime
             db.ProviderCountries.AddRange(
                 new ProviderCountry { ProviderId = beta.Id, CountryCode = "DE", Coverage = CountryCoverage.Partner },
                 new ProviderCountry { ProviderId = beta.Id, CountryCode = "GB", Coverage = CountryCoverage.OwnedEntity });
+            beta.SortOrder = 2;
+            db.Providers.Single(p => p.Slug == "thin-co").SortOrder = 1;
         });
         _client = await Mcp.ConnectAsync(_factory);
     }
@@ -43,16 +46,16 @@ public sealed class ListProvidersToolTests : IAsyncLifetime
     public static TheoryData<string, string> EquivalentQueries() => new()
     {
         { "{}", "pageSize=20" },
-        { """{"services":["Eor"],"hasPrice":true,"sort":"-price"}""", "service=Eor&hasPrice=true&sort=-price&pageSize=20" },
+        { """{"services":["Eor"],"hasPrice":true}""", "service=Eor&hasPrice=true&pageSize=20" },
         { """{"countries":["US"],"ownedEntity":true}""", "country=US&ownedEntity=true&pageSize=20" },
         { """{"countries":["DE","GB"]}""", "country=DE,GB&pageSize=20" },
         { """{"countries":["DE"],"ownedEntity":true}""", "country=DE&ownedEntity=true&pageSize=20" },
         { """{"text":"alpha global"}""", "q=alpha%20global&pageSize=20" },
         { """{"minPrice":400,"maxPrice":700}""", "minPrice=400&maxPrice=700&pageSize=20" },
-        { """{"entityModels":["Partner","OwnedEntities"],"sort":"-countries"}""", "entityModel=Partner,OwnedEntities&sort=-countries&pageSize=20" },
+        { """{"entityModels":["Partner","OwnedEntities"]}""", "entityModel=Partner,OwnedEntities&pageSize=20" },
         { """{"hasPrice":false}""", "hasPrice=false&pageSize=20" },
         { """{"minCountries":120}""", "minCountries=120&pageSize=20" },
-        { """{"sort":"name","page":2,"pageSize":1}""", "sort=name&page=2&pageSize=1" },
+        { """{"page":2,"pageSize":1}""", "page=2&pageSize=1" },
     };
 
     [Theory]
@@ -76,9 +79,9 @@ public sealed class ListProvidersToolTests : IAsyncLifetime
     public async Task Search_Filters_FindsExpectedProviders()
     {
         // Guard: the equivalence theory is not comparing two empty lists.
-        var result = Mcp.Structured(await Mcp.CallAsync(_client, Search, Arguments("""{"services":["Eor"],"hasPrice":true,"sort":"-price"}""")));
+        var result = Mcp.Structured(await Mcp.CallAsync(_client, Search, Arguments("""{"services":["Eor"],"hasPrice":true}""")));
 
-        Items(result).Select(i => Str(i, "name")).ShouldBe(["Legacy EOR", "Beta EOR", "Alpha EOR"]);
+        Items(result).Select(i => Str(i, "name")).ShouldBe(["Beta EOR", "Alpha EOR", "Legacy EOR"]);
         result.GetProperty("total").GetInt32().ShouldBe(3);
     }
 
@@ -90,6 +93,76 @@ public sealed class ListProvidersToolTests : IAsyncLifetime
         result.GetProperty("pageSize").GetInt32().ShouldBe(ListProvidersTool.DefaultPageSize);
         result.GetProperty("page").GetInt32().ShouldBe(1);
         result.GetProperty("total").GetInt32().ShouldBe(4);
+    }
+
+    [Fact]
+    public async Task Search_NoArguments_OrdersBySortOrderWithUnsetLastByName()
+    {
+        var result = Mcp.Structured(await Mcp.CallAsync(_client, Search));
+
+        Items(result).Select(i => Str(i, "name")).ShouldBe(["Thin Co", "Beta EOR", "Alpha EOR", "Legacy EOR"]);
+    }
+
+    [Fact]
+    public async Task Search_SameSortOrder_BreaksTieByName()
+    {
+        await _factory.SeedAsync(db => db.Providers.Add(new Provider { Name = "Aaa EOR", Slug = "aaa-eor", SortOrder = 2 }));
+
+        var result = Mcp.Structured(await Mcp.CallAsync(_client, Search));
+
+        Items(result).Select(i => Str(i, "name")).ShouldBe(["Thin Co", "Aaa EOR", "Beta EOR", "Alpha EOR", "Legacy EOR"]);
+    }
+
+    [Theory]
+    [InlineData("name")]
+    [InlineData("-price")]
+    [InlineData("-completeness")]
+    [InlineData("sources")]
+    [InlineData("rating")]
+    public async Task Search_SortArgument_IsIgnored(string sort)
+    {
+        var result = Mcp.Structured(await Mcp.CallAsync(_client, Search, Arguments($$"""{"sort":"{{sort}}"}""")));
+
+        Items(result).Select(i => Str(i, "name")).ShouldBe(["Thin Co", "Beta EOR", "Alpha EOR", "Legacy EOR"]);
+    }
+
+    [Fact]
+    public async Task Search_ItemWithSortOrder_HasNoSortOrderProperty()
+    {
+        var thin = Items(Mcp.Structured(await Mcp.CallAsync(_client, Search, Arguments("""{"text":"thin"}""")))).ShouldHaveSingleItem();
+
+        thin.EnumerateObject().Select(p => p.Name).ShouldNotContain("sortOrder");
+    }
+
+    [Fact]
+    public async Task Search_Result_TextContentHasNoSortOrder()
+    {
+        var result = await Mcp.CallAsync(_client, Search);
+
+        result.Content.OfType<ModelContextProtocol.Protocol.TextContentBlock>().ShouldHaveSingleItem().Text
+            .ShouldNotContain("sortOrder", Case.Insensitive);
+    }
+
+    [Fact]
+    public async Task Search_ProviderWithDirectoryListing_ItemHasNoSourceCount()
+    {
+        await _factory.SeedAsync(db =>
+        {
+            var source = new Source { Key = "besteor", Name = "Best EOR", BaseUrl = "https://besteor.example" };
+            db.SourceItems.Add(new SourceItem
+            {
+                Source = source,
+                ProviderId = db.Providers.Single(p => p.Slug == "alpha-eor").Id,
+                Url = "https://besteor.example/alpha",
+                ContentHash = new string('a', 64),
+            });
+        });
+
+        var alpha = Items(Mcp.Structured(await Mcp.CallAsync(_client, Search, Arguments("""{"text":"alpha"}""")))).ShouldHaveSingleItem();
+
+        var names = alpha.EnumerateObject().Select(p => p.Name).ToList();
+        names.ShouldNotContain("sourceCount");
+        names.ShouldNotContain("completeness");
     }
 
     [Fact]
@@ -173,11 +246,6 @@ public sealed class ListProvidersToolTests : IAsyncLifetime
     public async Task Search_InvalidCountryCode_ErrorUsesCountriesParameter() =>
         Mcp.Error(await Mcp.CallAsync(_client, Search, Arguments("""{"countries":["USA"]}""")))
             .ShouldContain("countries: Use ISO 3166-1 alpha-2 codes", Case.Sensitive);
-
-    [Fact]
-    public async Task Search_UnknownSort_ErrorListsSortKeys() =>
-        Mcp.Error(await Mcp.CallAsync(_client, Search, Arguments("""{"sort":"rating"}""")))
-            .ShouldContain("sort: Use one of: ", Case.Sensitive);
 
     [Fact]
     public async Task Search_SeveralInvalidArguments_ErrorHasOneLineEach()
