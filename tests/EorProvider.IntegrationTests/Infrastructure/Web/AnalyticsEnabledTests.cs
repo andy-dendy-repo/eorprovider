@@ -58,7 +58,7 @@ public sealed partial class AnalyticsEnabledTests : IAsyncLifetime
         var html = await ReadAsync("/providers/alpha-eor");
 
         html.ShouldContain(
-            "<a href=\"https://alpha.example\" rel=\"nofollow noopener\" data-ga-event=\"provider_website_click\" data-ga-provider=\"alpha-eor\">",
+            "<a class=\"btn btn-primary\" href=\"https://alpha.example\" rel=\"noopener\" data-ga-event=\"provider_website_click\" data-ga-provider=\"alpha-eor\">",
             Case.Sensitive);
     }
 

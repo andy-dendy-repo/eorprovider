@@ -82,15 +82,22 @@ public sealed class ProviderServicesPageTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Post_AfterProviderPageWasCached_PageShowsNewNames()
+    public async Task Post_AfterListingWasCached_ListingShowsNewNames()
     {
         var client = _factory.CreateClient();
-        (await client.GetStringAsync(new Uri("/providers/alpha-eor", UriKind.Relative), TestContext.Current.CancellationToken)).ShouldContain("Employer of Record");
+        AlphaChips(await client.GetStringAsync(new Uri("/", UriKind.Relative), TestContext.Current.CancellationToken)).ShouldBe(["Employer of Record"]);
 
         await PostAsync(("Input.Services", "peo"));
 
-        var html = await client.GetStringAsync(new Uri("/providers/alpha-eor", UriKind.Relative), TestContext.Current.CancellationToken);
-        Regex.Match(html, "<dt>Services</dt>\\s*<dd>([^<]*)</dd>").Groups[1].Value.ShouldBe("PEO");
+        AlphaChips(await client.GetStringAsync(new Uri("/", UriKind.Relative), TestContext.Current.CancellationToken)).ShouldBe(["PEO"]);
+    }
+
+    /// <summary>Service chip texts in Alpha's row of the listing table.</summary>
+    private static List<string> AlphaChips(string html)
+    {
+        var row = Regex.Match(html, "href=\"/providers/alpha-eor\".*?</tr>", RegexOptions.Singleline);
+        row.Success.ShouldBeTrue("no Alpha row");
+        return Regex.Matches(row.Value, "<span class=\"chip\">([^<]*)</span>").Select(m => m.Groups[1].Value).ToList();
     }
 
     [Fact]
