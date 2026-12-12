@@ -615,7 +615,7 @@ public sealed partial class ServicePageTests : IAsyncLifetime
     [GeneratedRegex("<a href=\"/providers/corb\">Corb</a>\\s*</th>\\s*<td class=\"num[^\"]*\"[^>]*>([^<]*)</td>")]
     private static partial Regex ListingPrice();
 
-    [GeneratedRegex("<dt>EOR from</dt>\\s*<dd>([^<]*) per employee per month</dd>")]
+    [GeneratedRegex("EOR starts at ([^ <]*) per employee per month")]
     private static partial Regex ProviderPagePrice();
 
     [GeneratedRegex("<h3>([^<]*)</h3>\\s*<p>([^<]*)</p>")]

@@ -235,9 +235,60 @@ public sealed partial class ProviderPageTests : IAsyncLifetime
     public async Task Get_NoCheckedFacts_ShowsLastUpdateAsCheckDate() =>
         (await GetOkAsync("/providers/beta-eor")).ShouldContain("<p>Data checked <time datetime=\"2026-11-20\">20 Nov 2026</time>.</p>");
 
+    // ---- header: website button and check date (issue #44) ----
+
     [Fact]
-    public async Task Get_ProviderWithWebsite_StillLinksWebsite() =>
-        (await GetOkAsync("/providers/gamma-eor")).ShouldContain("<a href=\"https://gamma.example\" rel=\"nofollow noopener\"");
+    public async Task Get_Provider_HasNoAtAGlanceBlock()
+    {
+        var html = await GetOkAsync("/providers/gamma-eor");
+
+        html.ShouldNotContain("At a glance");
+        html.ShouldNotContain("id=\"glance\"");
+    }
+
+    [Fact]
+    public async Task Get_ProviderWithWebsite_LinksWebsiteOnceAsButtonWithHost()
+    {
+        var html = await GetOkAsync("/providers/gamma-eor");
+
+        Regex.Count(html, "href=\"https://gamma.example\"").ShouldBe(1);
+        html.ShouldContain(
+            "<a class=\"btn btn-primary\" href=\"https://gamma.example\" rel=\"noopener\" data-ga-event=\"provider_website_click\" data-ga-provider=\"gamma-eor\">Visit Gamma EOR website</a>",
+            Case.Sensitive);
+        html.ShouldContain("<span class=\"text-body-secondary\">gamma.example</span>", Case.Sensitive);
+    }
+
+    [Fact]
+    public async Task Get_ProviderWithWebsite_WebsiteLinkIsNotNofollow()
+    {
+        var anchor = WebsiteAnchor().Match(await GetOkAsync("/providers/gamma-eor"));
+
+        anchor.Success.ShouldBeTrue("no website link");
+        anchor.Value.ShouldNotContain("nofollow");
+    }
+
+    [Theory]
+    [InlineData("/providers/thin-co")]
+    [InlineData("/providers/evil")]
+    public async Task Get_ProviderWithoutHttpWebsite_HasNoWebsiteButton(string url)
+    {
+        var html = await GetOkAsync(url);
+
+        html.ShouldNotContain("provider-cta");
+        html.ShouldNotContain("website</a>");
+        html.ShouldNotContain("Not published", Case.Sensitive);
+    }
+
+    [Fact]
+    public async Task Get_ProviderWithWebsite_JsonLdOrganizationKeepsUrl()
+    {
+        using var jsonLd = Html.JsonLd(await GetOkAsync("/providers/gamma-eor"));
+
+        Html.Nodes(jsonLd, "Organization").ShouldHaveSingleItem().GetProperty("url").GetString().ShouldBe("https://gamma.example");
+    }
+
+    [GeneratedRegex("<a [^>]*data-ga-event=\"provider_website_click\"[^>]*>")]
+    private static partial Regex WebsiteAnchor();
 
     [Fact]
     public async Task Get_ThinProvider_IsNoIndexWithoutServiceOrFaq()
@@ -307,25 +358,6 @@ public sealed partial class ProviderPageTests : IAsyncLifetime
 
     [GeneratedRegex("<th scope=\"col\"[^>]*>([^<]*)</th>")]
     private static partial Regex HeaderCells();
-
-    [Fact]
-    public async Task Get_ProviderWithServices_ShowsServiceNamesInSortOrder()
-    {
-        var html = WebUtility.HtmlDecode(await GetOkAsync("/providers/gamma-eor"));
-
-        ServicesFact().Match(html).Groups[1].Value.ShouldBe("Employer of Record, Global payroll, Visa & immigration");
-    }
-
-    [Fact]
-    public async Task Get_ProviderWithoutServices_ServicesNotPublished()
-    {
-        var html = await GetOkAsync("/providers/evil");
-
-        ServicesFact().Match(html).Groups[1].Value.ShouldBe("Not published");
-    }
-
-    [GeneratedRegex(@"<dt>Services</dt>\s*<dd>([^<]*)</dd>")]
-    private static partial Regex ServicesFact();
 
     private async Task<string> GetOkAsync(string url)
     {

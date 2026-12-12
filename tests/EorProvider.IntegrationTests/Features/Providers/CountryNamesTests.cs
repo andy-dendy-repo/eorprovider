@@ -117,13 +117,8 @@ public sealed partial class CountryNamesTests : IAsyncLifetime
     // ---- provider page ----
 
     [Fact]
-    public async Task ProviderPage_Headquarters_ShowsNameInFactsAndLead()
-    {
-        var html = WebUtility.HtmlDecode(await GetHtmlAsync("/providers/gamma-eor"));
-
-        html.ShouldContain("<dt>Headquarters</dt>\n        <dd>United Kingdom</dd>");
-        html.ShouldContain("headquartered in the United Kingdom.");
-    }
+    public async Task ProviderPage_Headquarters_ShowsNameInLead() =>
+        WebUtility.HtmlDecode(await GetHtmlAsync("/providers/gamma-eor")).ShouldContain("headquartered in the United Kingdom.");
 
     [Fact]
     public async Task ProviderPage_Prices_ShowGlobalAndCountryNames()
