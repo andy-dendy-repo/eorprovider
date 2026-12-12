@@ -24,9 +24,6 @@ public sealed class ProviderPageModel(AppDbContext db, SiteSettings site, TimePr
     /// <summary>Pricing table rows: identical prices grouped across countries (see <see cref="PriceGroups.Build"/>).</summary>
     public IReadOnlyList<ProviderPriceGroup> PriceGroups { get; private set; } = [];
 
-    /// <summary>Names of the provider's services, in display order.</summary>
-    public IReadOnlyList<string> ServiceNames { get; private set; } = [];
-
     /// <summary>Latest fact check date, else the provider's last update.</summary>
     public DateOnly LastChecked { get; private set; }
 
@@ -41,12 +38,6 @@ public sealed class ProviderPageModel(AppDbContext db, SiteSettings site, TimePr
         }
 
         Provider = provider;
-        var serviceSlugs = provider.Services;
-        ServiceNames = await db.Services.AsNoTracking()
-            .Where(s => serviceSlugs.Contains(s.Slug))
-            .OrderBy(s => s.SortOrder)
-            .Select(s => s.Name)
-            .ToListAsync(cancellationToken);
         Lead = ProviderCopy.Lead(
             provider.Name, provider.HeadquartersCountry, provider.HeadquartersCountryName, provider.BasePriceUsd, provider.BasePriceCheckedOn, provider.CountriesCovered);
         // Admin-written page copy only: not part of ProviderDetails, so the public API, MCP and JSON-LD stay unchanged.

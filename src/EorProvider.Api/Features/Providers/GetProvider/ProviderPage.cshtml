@@ -6,6 +6,7 @@
     var p = Model.Provider;
     var inv = CultureInfo.InvariantCulture;
     var website = Display.HttpUrl(p.Website);
+    var host = website is null ? null : new Uri(website).Host;
     var owned = p.Countries.Count(c => c.Coverage == "OwnedEntity");
     var partner = p.Countries.Count(c => c.Coverage == "Partner");
     var unspecified = p.Countries.Count - owned - partner;
@@ -32,38 +33,13 @@ else
     <p class="lead page-lead">@Model.Lead</p>
 }
 
-<section aria-labelledby="glance">
-    <h2 id="glance">At a glance</h2>
-    <dl class="facts">
-        <dt>Website</dt>
-        <dd>
-            @if (website is not null)
-            {
-                <a href="@website" rel="nofollow noopener" data-ga-event="provider_website_click" data-ga-provider="@p.Slug">@website</a>
-            }
-            else
-            {
-                @:Not published
-            }
-        </dd>
-        <dt>Headquarters</dt>
-        <dd>@(p.HeadquartersCountryName ?? p.HeadquartersCountry ?? "Not published")</dd>
-        <dt>Founded</dt>
-        <dd>@(p.FoundedYear?.ToString(inv) ?? "Not published")</dd>
-        <dt>Entity model</dt>
-        <dd>@(Display.EntityModelLabel(p.EntityModel) ?? "Not published")</dd>
-        <dt>Countries covered</dt>
-        <dd>@(p.CountriesCovered?.ToString(inv) ?? "Not published")</dd>
-        <dt>Owned entities</dt>
-        <dd>@(p.OwnedEntities is { } ownedEntities ? $"{ownedEntities.ToString(inv)} {(ownedEntities == 1 ? "country" : "countries")}" : "Not published")</dd>
-        <dt>Services</dt>
-        <dd>@(Model.ServiceNames.Count == 0 ? "Not published" : string.Join(", ", Model.ServiceNames))</dd>
-        <dt>EOR from</dt>
-        <dd>@(p.BasePriceUsd is { } from ? $"{Display.Usd(from)} per employee per month" : "Not published")</dd>
-        <dt>Last updated</dt>
-        <dd><time datetime="@Display.IsoDate(Display.UtcDate(p.UpdatedAt))">@Display.Date(Display.UtcDate(p.UpdatedAt))</time></dd>
-    </dl>
-</section>
+@if (website is not null)
+{
+    <p class="provider-cta">
+        <a class="btn btn-primary" href="@website" rel="noopener" data-ga-event="provider_website_click" data-ga-provider="@p.Slug">Visit @p.Name website</a>
+        <span class="text-body-secondary">@host</span>
+    </p>
+}
 
 <section aria-labelledby="pricing">
     <h2 id="pricing">Pricing</h2>

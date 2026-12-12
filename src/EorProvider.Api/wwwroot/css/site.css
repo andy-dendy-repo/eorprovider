@@ -74,6 +74,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .page-body { padding-top: 2rem; }
 .page-title { font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.5rem); font-weight: 750; letter-spacing: -.025em; line-height: 1.15; margin-bottom: .75rem; }
 .page-lead { font-size: 1.125rem; color: #3a4556; max-width: 70ch; margin-bottom: 2rem; }
+.page-lead:has(+ .provider-cta) { margin-bottom: 1rem; }
+.provider-cta { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: 0; }
 
 /* Hero */
 .hero {
