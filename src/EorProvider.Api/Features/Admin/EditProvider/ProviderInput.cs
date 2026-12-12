@@ -25,6 +25,10 @@ public sealed record ProviderInput
     [Description("Absolute http(s) URL.")]
     public string? Website { get; set; }
 
+    [Description("Plain-text description shown under the name on the provider page: 2 to 4 short, neutral paragraphs separated by a "
+        + "blank line, no HTML or Markdown, at most 2000 characters. Empty = the page shows its template sentence.")]
+    public string? Description { get; set; }
+
     [Display(Name = "EOR from (USD per employee per month)")]
     [Description("\"EOR from\" price, whole USD per employee per month, 0 to 100000. Not recomputed from the price rows by admin edits.")]
     public int? BasePriceUsd { get; set; }
@@ -56,6 +60,7 @@ public sealed record ProviderInput
 }
 
 /// <summary>A provider's core fields as stored: the admin API response and the source of the edit form.</summary>
+/// <param name="Description">Plain text, paragraphs separated by a blank line (<c>\n\n</c>); null = template lead.</param>
 /// <param name="EntityModel">Enum name, e.g. <c>OwnedEntities</c>.</param>
 /// <param name="IsVisible">False: hidden from the public site (see the visibility endpoint).</param>
 /// <param name="SortOrder">Editor-set position in public lists (lower first, null last); admin-only.</param>
@@ -64,6 +69,7 @@ public sealed record ProviderCore(
     string Name,
     string? Slug,
     string? Website,
+    string? Description,
     int? BasePriceUsd,
     int? CountriesCovered,
     int? FoundedYear,

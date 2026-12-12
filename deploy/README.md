@@ -29,7 +29,7 @@ Browser ─https─▶ Cloudflare (proxy, SSL "Full") ─https─▶ Caddy :443 
 | Secret (optional) | `CLOUDFLARE_ZONE_ID` | Skip the zone lookup (domain **Overview** page → **API** → Zone ID) |
 | Variable (optional) | `DOMAIN` | Defaults to `eorprovider.com` (set in the workflow); override here if it changes |
 | Variable (optional) | `DROPLET_NAME` | Needed only if the account has more than one droplet |
-| Secret (optional) | `IMPORT_API_KEY` | Opens `PUT /api/import/items` and the whole admin API under `/api/admin` (read, create, edit, hide and delete providers; admin OpenAPI at `/api/admin/openapi.json`), header `X-Import-Key`. Written to `/etc/eorprovider/env` (root, mode 600) as `Import__ApiKey`; without it the file is removed and the endpoint returns 404. Use letters and digits only (e.g. `openssl rand -hex 32`) |
+| Secret (optional) | `IMPORT_API_KEY` | Opens `PUT /api/import/items` and the whole admin API under `/api/admin` (read, create, edit, hide and delete providers; admin OpenAPI at `/api/admin/openapi.json`), header `X-Import-Key` or `Authorization: Bearer <key>`; also opens the admin MCP server at `/api/admin/mcp`. Written to `/etc/eorprovider/env` (root, mode 600) as `Import__ApiKey`; without it the file is removed and the endpoint returns 404. Use letters and digits only (e.g. `openssl rand -hex 32`) |
 | Secret (optional) | `ADMIN_PATH` | Secret URL prefix of the admin panel (provider create/edit/delete): pages live at `https://<domain>/<ADMIN_PATH>/`, login with the `IMPORT_API_KEY` value. Written to `/etc/eorprovider/env` as `Admin__Path`. 8-64 letters, digits, `-` or `_` (e.g. `openssl rand -hex 12`), not a path the site uses (`api`, `providers`, ...); an invalid value fails the deploy. Without it (or without `IMPORT_API_KEY`) there is no admin panel. Never put it in robots.txt or links |
 | Variable (optional) | `GA_MEASUREMENT_ID` | Google Analytics 4 measurement ID (public, e.g. `G-XXXXXXX`). Written to `/etc/eorprovider/env` as `Analytics__GaMeasurementId`; the site then loads GA only after the visitor accepts the cookie banner (Consent Mode v2, basic). Without it no analytics code is rendered; an invalid ID fails the deploy. To see the `provider` parameter of the `provider_website_click` event in reports, register it as a custom dimension in GA |
 
@@ -41,6 +41,17 @@ Browser ─https─▶ Cloudflare (proxy, SSL "Full") ─https─▶ Caddy :443 
 ## Hardening later (recommended)
 
 Root password login over SSH is what this setup relies on today. When convenient: add an SSH key for deploys, switch the workflow to it, and set `PasswordAuthentication no` on the droplet.
+
+## Connect Claude to the admin MCP
+
+With `IMPORT_API_KEY` set, the admin MCP server at `https://<domain>/api/admin/mcp` (Streamable HTTP) exposes the admin
+API as `admin_*` tools. It is not listed anywhere public; without the key it answers 404, with a wrong key 401.
+
+- Claude (web/desktop): **Settings > Connectors > Add custom connector**, URL `https://<domain>/api/admin/mcp`, request
+  header `Authorization` = `Bearer <IMPORT_API_KEY>`. Never put the key in the URL.
+- Scheduled tasks run unattended: in the connector's tool permissions set the write tools to **Always allow**.
+- Claude Code: an `http` server in `.mcp.json` with the same URL and header (key from an environment variable).
+- How to add and recheck providers with it: `.claude/skills/provider-data/SKILL.md`.
 
 ## Operations
 

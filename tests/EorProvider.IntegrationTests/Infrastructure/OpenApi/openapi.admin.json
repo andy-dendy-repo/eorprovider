@@ -2241,6 +2241,7 @@
           "name",
           "slug",
           "website",
+          "description",
           "basePriceUsd",
           "countriesCovered",
           "foundedYear",
@@ -2271,6 +2272,12 @@
             ]
           },
           "website": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "description": {
             "type": [
               "null",
               "string"
@@ -2362,6 +2369,13 @@
               "string"
             ],
             "description": "Absolute http(s) URL."
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Plain-text description shown under the name on the provider page: 2 to 4 short, neutral paragraphs separated by a blank line, no HTML or Markdown, at most 2000 characters. Empty = the page shows its template sentence."
           },
           "basePriceUsd": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",

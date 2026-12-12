@@ -13,4 +13,7 @@ metadata:
 - Recipe that verified #admin-api (2026-12-10): run the built app with `ConnectionStrings__Default`, `Admin__Path`, `Import__ApiKey`, `ASPNETCORE_URLS` and `dotnet run --no-build --no-launch-profile`; create/hide a provider via the API and grep `/`, `/api/providers`, `/providers/{slug}`, sitemap, llms.txt, service pages, `?country=`, MCP `tools/call`; log in with curl (scrape `__RequestVerificationToken`) to test page POSTs, returnUrl and admin Swagger (`//`, case, `./` variants).
 - Accepted design (plan approved by Andrii): the import key also opens the full admin API (incl. DELETE); admin API is not rate limited. Do not re-report as Critical.
 
+- Admin MCP (#45, 2026-12-12): one SDK registration, tool set picked per request in `ConfigureSessionOptions` by endpoint metadata (stateless only). Split is by namespace (`Features.Admin` = admin): fail-closed for public tools moved under Admin, but an admin tool placed OUTSIDE `Features.Admin` is served publicly. Arch rule ties `admin_` names to the namespace. Verified live: `/API/Admin/MCP` and trailing slash hit the guard, `/sse`/`/message` not mapped, public `/mcp` with Bearer still public tools, 200 carries `no-cache,no-store`.
+  **How to apply:** any new `[McpServerToolType]` or change to `McpToolSets`/`ConfigureSessionOptions`/`Stateless`: check namespace, name prefix, and that no `WithToolsFromAssembly`/`WithTools` DI registration came back (it adds tools to both servers).
+
 Related: [[review-lessons]]

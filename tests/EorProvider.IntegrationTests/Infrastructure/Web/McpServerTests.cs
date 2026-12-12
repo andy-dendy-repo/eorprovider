@@ -79,6 +79,28 @@ public sealed class McpServerTests : IAsyncLifetime
         tools.Select(t => t.Name).ShouldBe(ToolNames, ignoreOrder: true);
     }
 
+    [Theory]
+    [InlineData("admin_list_providers")]
+    [InlineData("admin_get_provider")]
+    [InlineData("admin_update_provider")]
+    public async Task CallTool_AdminToolOnPublicServer_IsRejected(string name)
+    {
+        await using var client = await Mcp.ConnectAsync(_factory);
+
+        await Should.ThrowAsync<ModelContextProtocol.McpException>(async () =>
+            await client.CallToolAsync(name, new Dictionary<string, object?> { ["providerId"] = 1 }, cancellationToken: TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task ListTools_Public_HasNoAdminTools()
+    {
+        await using var client = await Mcp.ConnectAsync(_factory);
+
+        var tools = await client.ListToolsAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+        tools.Select(t => t.Name).ShouldNotContain(name => name.StartsWith("admin_", StringComparison.Ordinal));
+    }
+
     public static TheoryData<string> Tools() => [.. ToolNames];
 
     [Theory]

@@ -387,6 +387,67 @@ public sealed class EditProviderPageTests : IAsyncLifetime
         html.ShouldContain("<option value=\"DE\" selected=\"selected\">Germany</option>", Case.Sensitive);
     }
 
+    // ---- description ----
+
+    [Fact]
+    public async Task Get_ExistingWithDescription_RendersItInTextarea()
+    {
+        await _factory.QueryAsync(db => db.Providers.Where(p => p.Id == _alphaId)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.Description, "One & two.\n\nThree.")));
+
+        var html = await _admin.ReadAsync(_admin.Url($"providers/{_alphaId}"));
+
+        var textarea = System.Text.RegularExpressions.Regex.Match(
+            html, "<textarea[^>]*name=\"Input.Description\"[^>]*>(.*?)</textarea>", System.Text.RegularExpressions.RegexOptions.Singleline);
+        textarea.Success.ShouldBeTrue();
+        textarea.Value.ShouldContain("maxlength=\"2000\"", Case.Sensitive);
+        System.Net.WebUtility.HtmlDecode(textarea.Groups[1].Value).Trim().ShouldBe("One & two.\n\nThree.");
+    }
+
+    [Fact]
+    public async Task Post_ExistingDescription_SavesNormalizedText()
+    {
+        var fields = Gamma(name: "Alpha EOR", slug: "alpha-eor");
+        fields.Add(new("Input.Description", "First.  \r\n\r\n\r\n\r\nSecond.\r\n"));
+
+        var response = await PostAsync($"providers/{_alphaId}", fields);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        (await StoredDescriptionAsync()).ShouldBe("First.\n\nSecond.");
+    }
+
+    [Fact]
+    public async Task Post_ExistingEmptyDescription_StoresNull()
+    {
+        await _factory.QueryAsync(db => db.Providers.Where(p => p.Id == _alphaId)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.Description, "Old.")));
+        var fields = Gamma(name: "Alpha EOR", slug: "alpha-eor");
+        fields.Add(new("Input.Description", "  "));
+
+        (await PostAsync($"providers/{_alphaId}", fields)).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+
+        (await StoredDescriptionAsync()).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Post_ExistingDescriptionOverMaxLength_Returns400AndKeepsStoredValue()
+    {
+        await _factory.QueryAsync(db => db.Providers.Where(p => p.Id == _alphaId)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.Description, "Old.")));
+        var fields = Gamma(name: "Alpha EOR", slug: "alpha-eor");
+        fields.Add(new("Input.Description", new string('a', FieldLengths.ProviderDescription + 1)));
+
+        var response = await PostAsync($"providers/{_alphaId}", fields);
+
+        var html = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        html.ShouldContain("At most 2000 characters.");
+        (await StoredDescriptionAsync()).ShouldBe("Old.");
+    }
+
+    private Task<string?> StoredDescriptionAsync() =>
+        _factory.QueryAsync(db => db.Providers.Where(p => p.Id == _alphaId).Select(p => p.Description).SingleAsync());
+
     // ---- sort order ----
 
     [Fact]

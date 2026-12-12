@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using EorProvider.Api.Infrastructure.Web;
 
 namespace EorProvider.Api.Features.Providers.GetProvider;
@@ -7,7 +8,7 @@ namespace EorProvider.Api.Features.Providers.GetProvider;
 public sealed record ProviderFaq(string Question, string Answer);
 
 /// <summary>Pure, data-driven copy for the provider page: lead, title, description, FAQ and labels. No I/O.</summary>
-public static class ProviderCopy
+public static partial class ProviderCopy
 {
     public const int MaxDescriptionLength = 160;
     public const int MaxTitleLength = 65;
@@ -16,6 +17,18 @@ public static class ProviderCopy
 
     /// <summary>Country codes whose names read with "the" in a sentence ("headquartered in the United States").</summary>
     private static readonly HashSet<string> CountriesWithArticle = ["US", "GB", "NL", "AE", "PH", "BS", "GM", "DO", "MV", "KY", "CF", "CK", "FO", "FK", "MH", "SB", "TC", "VA", "VG", "VI", "UM"];
+
+    /// <summary>
+    /// The paragraphs of an editor-written plain-text description: split on blank lines, each trimmed, empty ones dropped.
+    /// Null or blank → no paragraphs (the page shows <see cref="Lead"/>). The page HTML-encodes them.
+    /// </summary>
+    public static IReadOnlyList<string> Paragraphs(string? description) =>
+        string.IsNullOrWhiteSpace(description)
+            ? []
+            : ParagraphBreak().Split(description.ReplaceLineEndings("\n"))
+                .Select(paragraph => paragraph.Trim())
+                .Where(paragraph => paragraph.Length > 0)
+                .ToList();
 
     /// <summary>
     /// "{Name} is an Employer of Record provider headquartered in {country}. EOR starts at ${price} per employee per month
@@ -245,4 +258,8 @@ public static class ProviderCopy
             _ => null,
         };
     }
+
+    /// <summary>A blank line: a line break, optional whitespace-only lines, another line break.</summary>
+    [GeneratedRegex(@"\n[ \t]*\n\s*", RegexOptions.CultureInvariant)]
+    private static partial Regex ParagraphBreak();
 }

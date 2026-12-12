@@ -52,6 +52,7 @@ public sealed class EditProviderPageModel(AppDbContext db, IOutputCacheStore out
                 Name = p.Name,
                 Slug = p.Slug,
                 Website = p.Website,
+                Description = p.Description,
                 BasePriceUsd = p.BasePriceUsd,
                 CountriesCovered = p.CountriesCovered,
                 FoundedYear = p.FoundedYear,

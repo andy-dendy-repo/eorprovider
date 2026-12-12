@@ -10,6 +10,7 @@ namespace EorProvider.Api.Features.Admin.EditProvider;
 /// <summary>
 /// Reads, creates and updates a provider's core fields (child facts, services and visibility stay as they are). Shared by the
 /// admin API and the Core tab. All validation lives here: name and slug required and unique, slug format, http(s) website,
+/// plain-text description (<see cref="NormalizeDescription"/>, at most <see cref="FieldLengths.ProviderDescription"/> characters),
 /// number ranges (including the public list <c>SortOrder</c>), founded year, entity model name, headquarters country from the Countries table. A save sets
 /// <c>UpdatedAt</c> and evicts the public pages. Hidden providers are included.
 /// </summary>
@@ -70,6 +71,12 @@ public static partial class EditProviderHandler
         var name = errors.Text(input.Name, "name", FieldLengths.Name, required: true, "Enter the provider name.");
         var slug = errors.Text(input.Slug, "slug", FieldLengths.Slug, required: true, "Enter a slug.")?.ToLowerInvariant();
         var website = errors.Url(input.Website, "website", FieldLengths.Website);
+        var description = NormalizeDescription(input.Description);
+        if (description?.Length > FieldLengths.ProviderDescription)
+        {
+            errors.Add("description", $"At most {FieldLengths.ProviderDescription} characters.");
+        }
+
         errors.Range(input.BasePriceUsd, "basePriceUsd", 0, ProviderInput.MaxPriceUsd);
         errors.Range(input.CountriesCovered, "countriesCovered", 0, ProviderInput.MaxCountries);
         errors.Range(input.OwnedEntities, "ownedEntities", 0, ProviderInput.MaxCountries);
@@ -125,6 +132,7 @@ public static partial class EditProviderHandler
         provider.Name = name!;
         provider.Slug = slug!;
         provider.Website = website;
+        provider.Description = description;
         provider.BasePriceUsd = input.BasePriceUsd;
         provider.CountriesCovered = input.CountriesCovered;
         provider.FoundedYear = input.FoundedYear;
@@ -141,6 +149,7 @@ public static partial class EditProviderHandler
         p.Name,
         p.Slug,
         p.Website,
+        p.Description,
         p.BasePriceUsd,
         p.CountriesCovered,
         p.FoundedYear,
@@ -151,7 +160,25 @@ public static partial class EditProviderHandler
         p.IsVisible,
         p.UpdatedAt);
 
+    /// <summary>
+    /// Plain-text description as stored: line endings become <c>\n</c>, trailing spaces of each line and the whole text are
+    /// trimmed, and runs of blank lines collapse to one blank line (the paragraph separator). Empty → null.
+    /// </summary>
+    public static string? NormalizeDescription(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        var lines = value.ReplaceLineEndings("\n").Split('\n').Select(line => line.TrimEnd());
+        return BlankLines().Replace(string.Join('\n', lines), "\n\n").Trim();
+    }
+
     /// <summary>Same format as the public route <c>/providers/{slug}</c>.</summary>
     [GeneratedRegex("^[a-z0-9]+(-[a-z0-9]+)*$", RegexOptions.CultureInvariant)]
     private static partial Regex SlugPattern();
+
+    [GeneratedRegex("\n{3,}", RegexOptions.CultureInvariant)]
+    private static partial Regex BlankLines();
 }

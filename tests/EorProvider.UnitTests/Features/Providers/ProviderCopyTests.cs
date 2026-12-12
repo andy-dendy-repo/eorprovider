@@ -87,6 +87,35 @@ public sealed class ProviderCopyTests
         ProviderCopy.Title("Very Long Provider Name Global Holdings", 2026)
             .ShouldBe("Very Long Provider Name Global Holdings EOR pricing and coverage (2026)");
 
+    // ---- Paragraphs ----
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" \n\t\n ")]
+    public void Paragraphs_NullOrBlank_ReturnsNone(string? description) =>
+        ProviderCopy.Paragraphs(description).ShouldBeEmpty();
+
+    [Fact]
+    public void Paragraphs_BlankLineSeparated_SplitsIntoParagraphs() =>
+        ProviderCopy.Paragraphs("One.\n\nTwo.\n\nThree.").ShouldBe(["One.", "Two.", "Three."]);
+
+    [Fact]
+    public void Paragraphs_SingleLineBreak_StaysInOneParagraph() =>
+        ProviderCopy.Paragraphs("One.\nStill one.").ShouldBe(["One.\nStill one."]);
+
+    [Fact]
+    public void Paragraphs_CrLf_SplitsLikeLf() =>
+        ProviderCopy.Paragraphs("One.\r\n\r\nTwo.").ShouldBe(["One.", "Two."]);
+
+    [Fact]
+    public void Paragraphs_WhitespaceOnlyAndRepeatedBlankLines_AreOneBreak() =>
+        ProviderCopy.Paragraphs("One.\n  \t \n\n\nTwo.").ShouldBe(["One.", "Two."]);
+
+    [Fact]
+    public void Paragraphs_SurroundingWhitespace_IsTrimmedAndEmptyDropped() =>
+        ProviderCopy.Paragraphs("\n\n  One.  \n\n   Two.\n\n").ShouldBe(["One.", "Two."]);
+
     // ---- Faq ----
 
     [Fact]

@@ -2113,6 +2113,10 @@ namespace EorProvider.Api.Infrastructure.Database.Migrations
                     b.Property<int?>("CountriesCovered")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("EntityModel")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
