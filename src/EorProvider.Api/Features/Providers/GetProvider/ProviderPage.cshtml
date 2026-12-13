@@ -20,7 +20,18 @@
 </nav>
 
 <h1 class="page-title">@p.Name</h1>
-<p class="lead page-lead">@Model.Lead</p>
+@if (Model.DescriptionParagraphs.Count > 0)
+{
+    <p class="lead page-lead">@Model.DescriptionParagraphs[0]</p>
+    @foreach (var paragraph in Model.DescriptionParagraphs.Skip(1))
+    {
+        <p>@paragraph</p>
+    }
+}
+else
+{
+    <p class="lead page-lead">@Model.Lead</p>
+}
 
 @if (website is not null)
 {

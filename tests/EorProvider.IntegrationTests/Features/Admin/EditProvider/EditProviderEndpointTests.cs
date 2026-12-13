@@ -373,6 +373,48 @@ public sealed class EditProviderEndpointTests : IAsyncLifetime
     private Task<int?> StoredSortOrderAsync(int id) =>
         _factory.QueryAsync(db => db.Providers.IgnoreQueryFilters().Where(p => p.Id == id).Select(p => p.SortOrder).SingleAsync());
 
+    // ---- description ----
+
+    [Fact]
+    public async Task Put_Description_StoresNormalizedAndGetReturnsIt()
+    {
+        await AdminApiClient.JsonAsync(await _api.PutAsync($"/{_alphaId}", Body(AlphaBody(), "description", "One.\r\n\r\n\r\nTwo.  ")));
+
+        var body = await AdminApiClient.JsonAsync(await _api.GetAsync($"/{_alphaId}"));
+
+        body.GetProperty("description").GetString().ShouldBe("One.\n\nTwo.");
+    }
+
+    [Fact]
+    public async Task Put_WithoutDescriptionProperty_ClearsItAsFullReplace()
+    {
+        await _factory.QueryAsync(db => db.Providers.Where(p => p.Id == _alphaId).ExecuteUpdateAsync(s => s.SetProperty(p => p.Description, "Old.")));
+
+        await AdminApiClient.JsonAsync(await _api.PutAsync($"/{_alphaId}", AlphaBody()));
+
+        (await _factory.QueryAsync(db => db.Providers.Where(p => p.Id == _alphaId).Select(p => p.Description).SingleAsync())).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Post_DescriptionOverMaxLength_Returns400KeyedDescription()
+    {
+        var errors = await AdminApiClient.ErrorsAsync(await _api.PostAsync("", Body(Gamma(), "description", new string('a', 2001))));
+
+        errors["description"].ShouldBe(["At most 2000 characters."]);
+        (await _factory.QueryAsync(db => db.Providers.CountAsync())).ShouldBe(4);
+    }
+
+    [Fact]
+    public async Task Get_WithBearerKey_Returns200()
+    {
+        var http = _factory.CreateClient();
+        http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", AdminClient.Key);
+
+        var response = await http.GetAsync(new Uri(AdminApiClient.Url($"/{_alphaId}"), UriKind.Relative), TestContext.Current.CancellationToken);
+
+        (await AdminApiClient.JsonAsync(response)).GetProperty("slug").GetString().ShouldBe("alpha-eor");
+    }
+
     /// <summary>A valid body for Alpha (its own name and slug), without <c>sortOrder</c>.</summary>
     private static Dictionary<string, object?> AlphaBody()
     {

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using ModelContextProtocol;
 
 namespace EorProvider.Api.Infrastructure.Web;
 
@@ -25,7 +26,8 @@ public static class AdminResult
 /// <summary>
 /// Result of an admin handler (shared by the admin API endpoints and the admin pages): <see cref="AdminOutcome.Ok"/> with a
 /// value, <see cref="AdminOutcome.NotFound"/>, or <see cref="AdminOutcome.Invalid"/> with errors keyed by camelCase field name
-/// (e.g. <c>name</c>, <c>sourceUrl</c>). Endpoints turn it into an HTTP result; pages copy the errors into <c>ModelState</c>.
+/// (e.g. <c>name</c>, <c>sourceUrl</c>). Endpoints turn it into an HTTP result, pages copy the errors into <c>ModelState</c>,
+/// admin MCP tools turn it into a tool error (<see cref="ToToolResult"/>).
 /// </summary>
 public sealed class AdminResult<T>
 {
@@ -68,6 +70,18 @@ public sealed class AdminResult<T>
 
     /// <summary>204, 404, or 400 ValidationProblem.</summary>
     public IResult ToNoContentResult() => ToResult(_ => TypedResults.NoContent());
+
+    /// <summary>
+    /// For admin MCP tools: the value, or an <see cref="McpException"/> (a tool error the model sees) with
+    /// <paramref name="notFoundMessage"/> or one <c>field: message</c> line per invalid field.
+    /// </summary>
+    public T ToToolResult(string notFoundMessage) => Outcome switch
+    {
+        AdminOutcome.Ok => Value!,
+        AdminOutcome.NotFound => throw new McpException(notFoundMessage),
+        _ => throw new McpException("Invalid input, nothing was saved:\n" + string.Join('\n', Errors.Select(error =>
+            (error.Key.Length == 0 ? string.Empty : error.Key + ": ") + string.Join(' ', error.Value)))),
+    };
 
     /// <summary>Adds the errors to <paramref name="modelState"/> under <c>{prefix}.{field}</c> (the page's bound input property).</summary>
     public void CopyErrorsTo(ModelStateDictionary modelState, string prefix = "Input")

@@ -432,6 +432,28 @@ public sealed class UpsertSourceItemTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Put_ReimportChanged_LeavesDescriptionUntouched()
+    {
+        var first = await PutOkAsync(Item(provider: Provider(prices: [EorPrice(59900)])));
+        await _factory.QueryAsync(db => db.Providers.Where(p => p.Id == first.ProviderId)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.Description, "Written by the editors.")));
+
+        var second = await PutOkAsync(Item(provider: Provider(prices: [EorPrice(49900)])));
+
+        second.Status.ShouldBe("changed");
+        (await _factory.QueryAsync(db => db.Providers.Where(p => p.Id == first.ProviderId).Select(p => p.Description).SingleAsync()))
+            .ShouldBe("Written by the editors.");
+    }
+
+    [Fact]
+    public async Task Put_NewProvider_HasNoDescription()
+    {
+        var created = await PutOkAsync(Item());
+
+        (await _factory.QueryAsync(db => db.Providers.Where(p => p.Id == created.ProviderId).Select(p => p.Description).SingleAsync())).ShouldBeNull();
+    }
+
+    [Fact]
     public async Task Put_DifferentProviderWithSameSlug_AppendsSuffix()
     {
         await PutOkAsync(Item(provider: Provider(name: "Acme Inc")));

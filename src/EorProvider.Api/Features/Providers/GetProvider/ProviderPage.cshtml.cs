@@ -2,6 +2,7 @@ using EorProvider.Api.Infrastructure.Database;
 using EorProvider.Api.Infrastructure.Web;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
 
 namespace EorProvider.Api.Features.Providers.GetProvider;
 
@@ -14,6 +15,9 @@ public sealed class ProviderPageModel(AppDbContext db, SiteSettings site, TimePr
     public ProviderDetails Provider { get; private set; } = null!;
 
     public string Lead { get; private set; } = string.Empty;
+
+    /// <summary>The editor-written description's paragraphs (<see cref="ProviderCopy.Paragraphs"/>); empty → the page shows <see cref="Lead"/>.</summary>
+    public IReadOnlyList<string> DescriptionParagraphs { get; private set; } = [];
 
     public IReadOnlyList<ProviderFaq> Faq { get; private set; } = [];
 
@@ -36,6 +40,12 @@ public sealed class ProviderPageModel(AppDbContext db, SiteSettings site, TimePr
         Provider = provider;
         Lead = ProviderCopy.Lead(
             provider.Name, provider.HeadquartersCountry, provider.HeadquartersCountryName, provider.BasePriceUsd, provider.BasePriceCheckedOn, provider.CountriesCovered);
+        // Admin-written page copy only: not part of ProviderDetails, so the public API, MCP and JSON-LD stay unchanged.
+        var description = await db.Providers.AsNoTracking()
+            .Where(p => p.Slug == provider.Slug)
+            .Select(p => p.Description)
+            .FirstOrDefaultAsync(cancellationToken);
+        DescriptionParagraphs = ProviderCopy.Paragraphs(description);
         Faq = ProviderCopy.Faq(provider);
         PriceGroups = GetProvider.PriceGroups.Build(provider.Prices);
         var checkedDates = provider.Prices.Select(p => p.VerifiedOn)

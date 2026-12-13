@@ -42,9 +42,9 @@ app.UseForwardedHeaders();
 app.UseSiteStatusCodePages();
 app.UseSiteStaticFiles();
 app.UseRouting();
-app.UseMcpRequestSizeLimit(); // /mcp bodies capped at 64 KB
+app.UseMcpRequestSizeLimit(); // /mcp and /api/admin/mcp bodies capped at 64 KB
 app.UseRateLimiter(); // after UseRouting; only the public API (PublicApiPolicy), admin login POSTs (AdminLoginPolicy) and contact form POSTs (ContactPolicy) are limited
-app.UseImportKey(); // X-Import-Key for the import, /api/admin and the admin OpenAPI document; before any body is read
+app.UseImportKey(); // access key (X-Import-Key or Authorization: Bearer) for the import, /api/admin (API and MCP) and the admin OpenAPI document; before any body is read
 app.UseAuthentication(); // admin cookie (scoped to /{Admin:Path}); public pages see an anonymous user
 app.UseAuthorization(); // only the admin pages require a user
 app.UseOutputCache(); // after UseRouting; only endpoints with CacheOutput(SiteCache.PagesPolicy) are cached (not [NeverOutputCache] pages)
@@ -69,7 +69,7 @@ app.MapProviderAliases();
 app.MapRobots();
 app.MapSitemap();
 app.MapLlmsTxt();
-app.MapSiteMcp(); // POST /mcp: rate limited like the API, never output-cached
+app.MapSiteMcp(); // POST /mcp (public tools, rate limited like the API) and POST /api/admin/mcp (admin tools, access key); never output-cached
 app.MapMcpBrowserRedirect();
 app.MapServerCard();
 app.MapAiCatalog();

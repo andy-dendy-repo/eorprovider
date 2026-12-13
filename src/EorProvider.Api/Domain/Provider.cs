@@ -10,6 +10,12 @@ public sealed class Provider
     public string? Slug { get; set; }
     public required string Name { get; set; }
     public string? Website { get; set; }
+    /// <summary>
+    /// Editor-written plain-text description (no HTML or Markdown): short paragraphs separated by a blank line, at most 2,000
+    /// characters. Shown under the name on the provider page; null falls back to the template lead. Admin-only input; the
+    /// import leaves it alone.
+    /// </summary>
+    public string? Description { get; set; }
     /// <summary>"EOR from" price: monthly per employee, whole USD. Recomputed from <see cref="Prices"/> after each import.</summary>
     public int? BasePriceUsd { get; set; }
     /// <summary>The provider's own claim of countries covered.</summary>

@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace EorProvider.IntegrationTests.Infrastructure.Web;
 
 /// <summary>
-/// The <c>X-Import-Key</c> guard on the admin API, the admin OpenAPI document and the import: 404 with no key configured,
+/// The access-key guard (<c>X-Import-Key</c> or <c>Authorization: Bearer</c>) on the admin API, the admin OpenAPI document and the import: 404 with no key configured,
 /// 401 for a missing or wrong key (before any body is read), and <c>Cache-Control: no-store</c> on every guarded answer.
 /// </summary>
 public sealed class ImportKeyFilterTests : IAsyncLifetime
@@ -50,6 +50,7 @@ public sealed class ImportKeyFilterTests : IAsyncLifetime
         { "DELETE", "/api/admin/providers/1/aliases/1" },
         { "GET", "/api/admin/openapi.json" },
         { "PUT", "/api/import/items" },
+        { "POST", "/api/admin/mcp" },
     };
 
     [Theory]
@@ -90,6 +91,55 @@ public sealed class ImportKeyFilterTests : IAsyncLifetime
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         response.Headers.CacheControl?.NoStore.ShouldBe(true);
+    }
+
+    [Theory]
+    [InlineData("Bearer")]
+    [InlineData("bearer")]
+    public async Task Get_BearerKey_Returns200NoStore(string scheme)
+    {
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", $"{scheme} {AdminClient.Key}");
+
+        var response = await client.GetAsync(new Uri(AdminApiClient.Url(), UriKind.Relative), TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        response.Headers.CacheControl?.NoStore.ShouldBe(true);
+    }
+
+    [Theory]
+    [MemberData(nameof(GuardedRoutes))]
+    public async Task Request_WrongBearerKey_Returns401(string method, string url)
+    {
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", "wrong-key");
+
+        var response = await SendAsync(client, method, url);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Theory]
+    [MemberData(nameof(GuardedRoutes))]
+    public async Task Request_BearerKeyNoKeyConfigured_Returns404(string method, string url)
+    {
+        await using var closed = new ApiFactory();
+        var client = closed.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", AdminClient.Key);
+
+        var response = await SendAsync(client, method, url);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Get_BasicSchemeWithRightKey_Returns401()
+    {
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Basic", AdminClient.Key);
+
+        (await client.GetAsync(new Uri(AdminApiClient.Url(), UriKind.Relative), TestContext.Current.CancellationToken))
+            .StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
     [Fact]

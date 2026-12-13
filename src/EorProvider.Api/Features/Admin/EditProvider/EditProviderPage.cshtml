@@ -1,5 +1,6 @@
 @page "providers/{id:regex(^(new|[0-9]+)$)}"
 @using EorProvider.Api.Features.Admin.EditProvider
+@using EorProvider.Api.Infrastructure.Database
 @model EditProviderPageModel
 @inject AdminSettings Admin
 @{
@@ -44,6 +45,13 @@ else
         <label class="form-label" asp-for="Input.Website">Website</label>
         <input class="form-control" asp-for="Input.Website" type="url" placeholder="https://">
         <span class="text-danger small" asp-validation-for="Input.Website"></span>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label" asp-for="Input.Description">Description</label>
+        <textarea class="form-control" asp-for="Input.Description" rows="8" maxlength="@FieldLengths.ProviderDescription" aria-describedby="description-help"></textarea>
+        <div id="description-help" class="form-text">2–4 short, neutral paragraphs from the provider's own site; plain text (no HTML or Markdown), a blank line between paragraphs, at most @FieldLengths.ProviderDescription characters. Shown under the name on the provider page; empty shows the one-sentence summary.</div>
+        <span class="text-danger small" asp-validation-for="Input.Description"></span>
     </div>
 
     <div class="row">

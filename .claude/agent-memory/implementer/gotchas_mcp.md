@@ -13,4 +13,7 @@ metadata:
 - System.Text.Json default encoder writes `+` as `+` (e.g. in media types); use `JavaScriptEncoder.UnsafeRelaxedJsonEscaping` only for bodies served as JSON, never inside HTML.
 - Unknown tool arguments (e.g. a removed `sort`) are ignored by the SDK binding: the call succeeds, no `isError`. Removing a tool parameter does not break old callers.
 
+- Per-endpoint tool sets (2.4.1, verified in StreamableHttpHandler.CreateSessionAsync): stateless → `IOptionsFactory<McpServerOptions>.Create` builds FRESH options per request, then `ConfigureSessionOptions(ctx, options, ct)`; assigning `options.ToolCollection`/`ServerInfo`/`ServerInstructions` there is per request. `McpServerOptionsSetup` *adds* DI-registered tools into any pre-set collection, so with shared prebuilt collections (`McpToolSets`) never use `WithTools*`. Stateless servers don't subscribe to collection `Changed`. SDK source: raw.githubusercontent.com/modelcontextprotocol/csharp-sdk/v2.4.1/... (gh api to that repo is blocked).
+- Complex record tool params (e.g. `ProviderInput provider`) bind camelCase from JSON args and their `[Description]`s land in the schema.
+
 **How to apply:** check before touching MCP setup or tools. Related: [[gotchas-razor-pages]], [[gotchas-dotnet-env]]

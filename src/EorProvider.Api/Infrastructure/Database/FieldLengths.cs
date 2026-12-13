@@ -7,6 +7,7 @@ public static class FieldLengths
     public const int Slug = 200;
     public const int Url = 1000;
     public const int Website = 500;
+    public const int ProviderDescription = 2000;
     public const int SourceKey = 50;
     public const int License = 100;
     public const int Attribution = 500;

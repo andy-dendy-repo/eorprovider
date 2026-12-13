@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using ArchUnitNET.Domain.Dependencies;
+using EorProvider.Api.Infrastructure.Web;
 using Microsoft.AspNetCore.Routing;
 using ModelContextProtocol.Server;
 using static EorProvider.ArchTests.ArchFixture;
@@ -74,8 +75,38 @@ public sealed partial class ConventionTests
     // ---- MCP tools: [McpServerToolType] XxxTool classes inside a slice ----
 
     [Fact]
-    public void McpToolTypes_AreFound() =>
-        McpToolTypes().Select(t => t.Name).ShouldBe(["GetProviderTool", "ListProvidersTool"], ignoreOrder: true);
+    public void McpToolTypes_Public_AreFound() =>
+        McpToolTypes().Where(t => !IsUnderAdmin(t)).Select(t => t.Name).ShouldBe(["GetProviderTool", "ListProvidersTool"], ignoreOrder: true);
+
+    [Fact]
+    public void McpToolTypes_Admin_AreFound() =>
+        McpToolTypes().Where(IsUnderAdmin).Select(t => t.Name).ShouldBe(
+            [
+                "AdminListProvidersTool", "EditProviderTool", "DeleteProviderTool", "ProviderVisibilityTool", "ProviderServicesTool",
+                "ProviderPricesTool", "ProviderCountriesTool", "ProviderTermsTool", "ProviderRatingsTool", "ProviderAliasesTool",
+            ],
+            ignoreOrder: true);
+
+    [Fact]
+    public void McpToolTypes_UnderFeaturesAdmin_AreTheAdminToolSet() =>
+        // McpToolSets splits by namespace: whatever lives under Features.Admin is served only on /api/admin/mcp.
+        McpToolTypes().Where(t => IsUnderAdmin(t) != McpToolSets.IsAdminToolType(t)).Select(t => t.FullName).ShouldBeEmpty(
+            "admin MCP tool types are exactly the [McpServerToolType] classes under Features.Admin");
+
+    [Fact]
+    public void McpToolMethods_NamedAdmin_LiveUnderFeaturesAdmin() =>
+        McpToolMethods()
+            .Where(m => m.Attribute.Name!.StartsWith("admin_", StringComparison.Ordinal) != IsUnderAdmin(m.Method.DeclaringType!))
+            .Select(m => m.Method.DeclaringType!.FullName + "." + m.Method.Name + " (" + m.Attribute.Name + ")")
+            .ShouldBeEmpty("admin_* tools live in Features.Admin.<Slice> (admin tool set); public tool types live outside Features.Admin and never use the admin_ prefix");
+
+    [Fact]
+    public void McpToolSets_IsAdminToolType_SeparatesAdminFromPublic()
+    {
+        // Guard: the split rule above is not vacuous; both sides of the namespace split are non-empty.
+        McpToolTypes().Count(McpToolSets.IsAdminToolType).ShouldBeGreaterThan(0);
+        McpToolTypes().Count(t => !McpToolSets.IsAdminToolType(t)).ShouldBeGreaterThan(0);
+    }
 
     [Fact]
     public void McpToolTypes_AreNamedToolAndLiveInASlice()
@@ -99,17 +130,32 @@ public sealed partial class ConventionTests
             .ShouldBeEmpty();
 
     [Fact]
-    public void McpToolMethods_AreFoundOnToolTypes() =>
-        // Guard: the detection above sees the attribute (3 tools in 2 classes).
-        McpToolTypes()
-            .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly))
-            .Count(m => m.IsDefined(typeof(McpServerToolAttribute), inherit: false))
-            .ShouldBe(3);
+    public void McpToolMethods_Public_AreFoundOnToolTypes() =>
+        // Guard: the detection above sees the attribute (3 public tools in 2 classes).
+        McpToolMethods().Count(m => !IsUnderAdmin(m.Method.DeclaringType!)).ShouldBe(3);
+
+    [Fact]
+    public void McpToolMethods_Admin_AreFoundOnToolTypes() =>
+        // 24 admin tools in 10 classes (one per admin API action).
+        McpToolMethods().Count(m => IsUnderAdmin(m.Method.DeclaringType!)).ShouldBe(24);
 
     // ---- helpers ----
 
     private static IEnumerable<Type> McpToolTypes() =>
         typeof(Program).Assembly.GetTypes().Where(t => t.IsDefined(typeof(McpServerToolTypeAttribute), inherit: false));
+
+    private static IEnumerable<(MethodInfo Method, McpServerToolAttribute Attribute)> McpToolMethods() =>
+        McpToolTypes()
+            .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+            .Select(m => (Method: m, Attribute: m.GetCustomAttribute<McpServerToolAttribute>()))
+            .Where(m => m.Attribute is not null)
+            .Select(m => (m.Method, m.Attribute!));
+
+    private static bool IsUnderAdmin(Type type) =>
+        type.Namespace is { } ns && (ns == AdminFeatures || ns.StartsWith(AdminFeatures + ".", StringComparison.Ordinal));
+
+    /// <summary>Written out (not <c>McpSetup.AdminToolsNamespace</c>) so the rule does not just repeat the production constant.</summary>
+    private const string AdminFeatures = Features + ".Admin";
 
     private static IEnumerable<Type> EndpointTypes() =>
         typeof(Program).Assembly.GetTypes()

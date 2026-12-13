@@ -57,6 +57,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             provider.Property(p => p.Slug).HasMaxLength(FieldLengths.Slug);
             provider.Property(p => p.Name).HasMaxLength(FieldLengths.Name);
             provider.Property(p => p.Website).HasMaxLength(FieldLengths.Website);
+            provider.Property(p => p.Description).HasMaxLength(FieldLengths.ProviderDescription);
             provider.Property(p => p.HeadquartersCountry).HasMaxLength(FieldLengths.CountryCode);
             provider.Property(p => p.EntityModel).HasConversion<string>().HasMaxLength(FieldLengths.Enum)
                 .HasDefaultValue(EntityModel.Unknown);
