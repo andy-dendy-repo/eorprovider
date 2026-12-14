@@ -69,6 +69,7 @@ public static class LlmsTxtEndpoint
         text.Append(inv, $"- [About and contact]({site.Absolute("/about")}): who runs the site, listing inquiries\n");
         text.Append(inv, $"- [API and MCP server]({site.Absolute("/developers")}): public read-only MCP server at {site.Absolute("/mcp")} (Streamable HTTP, no auth) and JSON API\n");
         text.Append(inv, $"- [JSON API]({site.Absolute("/api/providers")}): the same data as JSON\n");
+        text.Append(inv, $"- [Open dataset]({site.Absolute("/dataset")}): every provider as CSV and JSON downloads, CC BY 4.0\n");
 
         if (servicePages.Count > 0)
         {

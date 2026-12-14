@@ -32,6 +32,7 @@ public sealed class LlmsTxtEndpointTests
         text.ShouldContain("- [All EOR providers compared](https://eorprovider.com/)");
         text.ShouldContain("- [About and contact](https://eorprovider.com/about)");
         text.ShouldContain("- [JSON API](https://eorprovider.com/api/providers)");
+        text.ShouldContain("- [Open dataset](https://eorprovider.com/dataset): every provider as CSV and JSON downloads, CC BY 4.0");
     }
 
     [Fact]
