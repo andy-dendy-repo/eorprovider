@@ -16,6 +16,7 @@ using EorProvider.Api.Features.Seo.LlmsTxt;
 using EorProvider.Api.Features.Seo.Robots;
 using EorProvider.Api.Features.Seo.ServerCard;
 using EorProvider.Api.Features.Seo.Sitemap;
+using EorProvider.Api.Features.Site.Dataset;
 using EorProvider.Api.Features.Site.Developers;
 using EorProvider.Api.Infrastructure.Database;
 using EorProvider.Api.Infrastructure.OpenApi;
@@ -69,6 +70,7 @@ app.MapProviderAliases();
 app.MapRobots();
 app.MapSitemap();
 app.MapLlmsTxt();
+app.MapDatasetDownloads();
 app.MapSiteMcp(); // POST /mcp (public tools, rate limited like the API) and POST /api/admin/mcp (admin tools, access key); never output-cached
 app.MapMcpBrowserRedirect();
 app.MapServerCard();

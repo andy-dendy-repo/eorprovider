@@ -1,0 +1,86 @@
+@page "/dataset"
+@using EorProvider.Api.Features.Site.Dataset
+@model DatasetPageModel
+
+<h1 class="page-title">EOR provider dataset</h1>
+<p class="lead page-lead">
+    A free, open dataset of @(Model.ProviderCount == 0 ? "" : Model.ProviderCount + " ")Employer of Record (EOR) providers with
+    their published EOR price, countries covered, owned entities, entity model, headquarters and services, available as CSV and
+    JSON under the <a href="@DatasetFiles.LicenseUrl" rel="license">@DatasetFiles.LicenseName</a> license.
+    @if (Model.LastUpdated is { } updated)
+    {
+        <text>Last updated <time datetime="@Display.IsoDate(updated)">@Display.Date(updated)</time>.</text>
+    }
+</p>
+
+<section aria-labelledby="download">
+    <h2 id="download">Download the dataset</h2>
+    <ul>
+        <li><a href="@DatasetFiles.CsvPath" download>eor-providers.csv</a>: one row per provider, UTF-8, comma-separated, header row.</li>
+        <li><a href="@DatasetFiles.JsonPath" download>eor-providers.json</a>: the same rows plus dataset metadata (license, source, last updated).</li>
+    </ul>
+    <p>
+        Both files are generated from the same database as this site, so they always match the provider pages. For prices per
+        country and service, terms, ratings and source links, use the <a href="/developers">JSON API and MCP server</a>.
+    </p>
+    @if (Model.Links.All.Count > 0)
+    {
+        <p>The dataset is also published on:</p>
+        <ul>
+            @if (Model.Links.GitHubUrl is { } github)
+            {
+                <li><a href="@github" rel="noopener">GitHub</a></li>
+            }
+            @if (Model.Links.HuggingFaceUrl is { } huggingFace)
+            {
+                <li><a href="@huggingFace" rel="noopener">Hugging Face</a></li>
+            }
+        </ul>
+    }
+</section>
+
+<section aria-labelledby="about-data">
+    <h2 id="about-data">What is in the dataset?</h2>
+    <p>@DatasetFiles.Description</p>
+    <div class="table-wrap">
+        <table class="table">
+            <caption>Columns of eor-providers.csv</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Column</th>
+                    <th scope="col">Description</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var (column, description) in DatasetFiles.Columns)
+                {
+                    <tr>
+                        <th scope="row"><code>@column</code></th>
+                        <td>@description</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section aria-labelledby="source">
+    <h2 id="source">Where does the data come from?</h2>
+    <p>
+        @SiteSettings.SiteName collects each figure from the provider's own published pages (pricing, coverage and terms pages)
+        and from public EOR directories, and records the source and the date it was checked. An empty value means the provider
+        does not publish it; nothing is estimated. Providers do not pay for inclusion or placement. Read more on the
+        <a href="/about">About page</a>. To report a correction, use the <a href="/contact">contact form</a>.
+    </p>
+</section>
+
+<section aria-labelledby="license">
+    <h2 id="license">License and attribution</h2>
+    <p>
+        The dataset is licensed under <a href="@DatasetFiles.LicenseUrl" rel="license">Creative Commons Attribution 4.0 International (CC BY 4.0)</a>.
+        You may copy, share and adapt it, including commercially, as long as you credit @SiteSettings.SiteName and link to
+        <a href="@Model.PageUrl">@Model.PageUrl</a>.
+    </p>
+    <p>Suggested citation:</p>
+    <pre class="code-block"><code>@Model.Citation</code></pre>
+</section>

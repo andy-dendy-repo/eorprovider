@@ -13,6 +13,7 @@ public static class WebSetup
     {
         services.AddSingleton(new SiteSettings(configuration["Site:BaseUrl"]));
         services.AddSingleton(new AnalyticsSettings(configuration["Analytics:GaMeasurementId"]));
+        services.AddSingleton(new DatasetLinks(configuration["Dataset:GitHubUrl"], configuration["Dataset:HuggingFaceUrl"]));
         services.TryAddSingleton(TimeProvider.System);
         services.AddRazorPages(options => options.RootDirectory = "/Features");
         services.AddOutputCache(options => options.AddPolicy(SiteCache.PagesPolicy, policy => policy

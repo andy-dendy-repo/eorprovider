@@ -34,6 +34,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     /// <summary>Value for <c>DataProtection:KeysPath</c>; set the same directory on two factories to let them read each other's cookies.</summary>
     public string? DataProtectionKeysPath { get; init; }
 
+    /// <summary>Values for <c>Dataset:GitHubUrl</c> and <c>Dataset:HuggingFaceUrl</c>; null leaves the dataset mirrors unlisted.</summary>
+    public string? DatasetGitHubUrl { get; init; }
+
+    public string? DatasetHuggingFaceUrl { get; init; }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:Default", $"Data Source={_databasePath};Pooling=False");
@@ -41,6 +46,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Analytics:GaMeasurementId", GaMeasurementId ?? string.Empty);
         builder.UseSetting("Admin:Path", AdminPath ?? string.Empty);
         builder.UseSetting("DataProtection:KeysPath", DataProtectionKeysPath ?? string.Empty);
+        builder.UseSetting("Dataset:GitHubUrl", DatasetGitHubUrl ?? string.Empty);
+        builder.UseSetting("Dataset:HuggingFaceUrl", DatasetHuggingFaceUrl ?? string.Empty);
         builder.UseSetting("RateLimit:PermitPerMinute", RateLimitPermitPerMinute.ToString(CultureInfo.InvariantCulture));
     }
 
