@@ -9,7 +9,9 @@ public sealed record ServiceFaq(string Question, string Answer);
 
 /// <summary>Static wording for one service page.</summary>
 /// <param name="Heading">The H1.</param>
-/// <param name="TitleName">Subject of the &lt;title&gt;, e.g. "Global payroll providers".</param>
+/// <param name="TitleName">The providers in a heading or sentence, e.g. "Global payroll providers".</param>
+/// <param name="TitleTopic">Subject of the &lt;title&gt; and of the price-first description, with the search intent words, e.g. "Global payroll pricing".</param>
+/// <param name="TitleUnit">Short unit after the lowest price in the &lt;title&gt;, e.g. "/employee".</param>
 /// <param name="Name">The service in a sentence, e.g. "contractor of record (COR)".</param>
 /// <param name="PriceLabel">Price noun prefix, e.g. "COR" in "a COR price".</param>
 /// <param name="Unit">Unit of the compared price, e.g. "per contractor per month".</param>
@@ -23,6 +25,8 @@ public sealed record ServiceFaq(string Question, string Answer);
 public sealed record ServiceText(
     string Heading,
     string TitleName,
+    string TitleTopic,
+    string TitleUnit,
     string Name,
     string PriceLabel,
     string Unit,
@@ -54,6 +58,8 @@ public static class ServiceCopy
         [EorSlug] = new(
             "Employer of Record (EOR) providers compared",
             "Employer of Record providers",
+            "Employer of Record pricing",
+            "/employee",
             "employer of record (EOR)",
             "EOR",
             "per employee per month",
@@ -74,6 +80,8 @@ public static class ServiceCopy
         ["contractor-of-record"] = new(
             "Contractor of record (COR) providers compared",
             "Contractor of record providers",
+            "Contractor of record pricing",
+            "/contractor",
             "contractor of record (COR)",
             "COR",
             "per contractor per month",
@@ -93,6 +101,8 @@ public static class ServiceCopy
         ["global-payroll"] = new(
             "Global payroll providers compared",
             "Global payroll providers",
+            "Global payroll pricing",
+            "/employee",
             "global payroll",
             "global payroll",
             "per employee per month",
@@ -111,6 +121,8 @@ public static class ServiceCopy
         ["peo"] = new(
             "PEO providers compared",
             "PEO providers",
+            "PEO providers",
+            "/employee",
             "PEO (professional employer organization)",
             "PEO",
             "per employee per month",
@@ -150,7 +162,10 @@ public static class ServiceCopy
         return lead + Checked(stats);
     }
 
-    /// <summary>Meta description (120-160 characters when the data allows): the lead, else a shorter form, else cut at a word.</summary>
+    /// <summary>
+    /// Meta description (120-160 characters when the data allows): with at least 2 published prices the price-first form
+    /// (<see cref="PriceFirst"/>), else the lead, else a shorter form, else cut at a word.
+    /// </summary>
     public static string Description(ServiceText text, ServiceStats stats)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -163,6 +178,7 @@ public static class ServiceCopy
         // The two suffixes close the gaps where one form is just under 120 and the other over 160 (e.g. PEO's short names).
         var candidates = new[]
         {
+            PriceFirst(text, stats),
             lead,
             lead + LongSuffix,
             shortForm,
@@ -171,18 +187,36 @@ public static class ServiceCopy
             lead + ShortSuffix,
         };
 
-        return candidates.FirstOrDefault(c => c.Length is >= MinDescriptionLength and <= MaxDescriptionLength)
-            ?? candidates.FirstOrDefault(c => c.Length <= MaxDescriptionLength)
+        return candidates.FirstOrDefault(c => c is not null && c.Length is >= MinDescriptionLength and <= MaxDescriptionLength)
+            ?? candidates.FirstOrDefault(c => c is not null && c.Length <= MaxDescriptionLength)
             ?? TrimToWord(shortForm, MaxDescriptionLength);
     }
 
-    /// <summary>"{TitleName}: {n} compared on price ({year}) | EOR Provider"; the site suffix is dropped when longer than 65 characters.</summary>
-    public static string Title(ServiceText text, int providerCount, int year)
+    /// <summary>
+    /// The first candidate that fits in <see cref="MaxTitleLength"/> characters:
+    /// "{TitleTopic} ({year}): {n} compared, from {$min}{TitleUnit} | EOR Provider", the same without the site name, the same
+    /// without the unit; with no published price "{TitleTopic} ({year}): {n} providers compared", with the site name if it fits.
+    /// When nothing fits, the shortest form.
+    /// </summary>
+    public static string Title(ServiceText text, ServiceStats stats, int year)
     {
         ArgumentNullException.ThrowIfNull(text);
-        var title = $"{text.TitleName}: {providerCount.ToString(Invariant)} compared on price ({year.ToString(Invariant)})";
-        var full = $"{title} | {SiteSettings.SiteName}";
-        return full.Length <= MaxTitleLength ? full : title;
+        ArgumentNullException.ThrowIfNull(stats);
+        var head = $"{text.TitleTopic} ({year.ToString(Invariant)}): ";
+        var siteSuffix = $" | {SiteSettings.SiteName}";
+        string[] candidates;
+        if (stats.MinPriceUsd is { } min)
+        {
+            var priced = $"{head}{stats.ProviderCount.ToString(Invariant)} compared, from {Display.Usd(min)}";
+            candidates = [priced + text.TitleUnit + siteSuffix, priced + text.TitleUnit, priced];
+        }
+        else
+        {
+            var plain = $"{head}{Providers(stats.ProviderCount)} compared";
+            candidates = [plain + siteSuffix, plain];
+        }
+
+        return candidates.FirstOrDefault(c => c.Length <= MaxTitleLength) ?? candidates[^1];
     }
 
     /// <summary>The visible FAQ: definition, cost and provider count from the data, the nearest-service difference, and for EOR the entity models.</summary>
@@ -222,6 +256,28 @@ public static class ServiceCopy
         var cut = text.LastIndexOf(' ', maxLength - 1);
         var kept = (cut > 0 ? text[..cut] : text[..(maxLength - 1)]).TrimEnd(' ', ',', '.', ';', ':', '(');
         return kept + "…";
+    }
+
+    /// <summary>
+    /// Price range first, then the reason to click: "Global payroll pricing: $4-$29 per employee per month, median $19 (7 of 20
+    /// providers publish a price). No paid placements. Data checked 15 Dec 2026." Null with fewer than 2 published prices.
+    /// </summary>
+    private static string? PriceFirst(ServiceText text, ServiceStats stats)
+    {
+        if (stats is not { PricedCount: >= 2, MinPriceUsd: { } min, MaxPriceUsd: { } max, MedianPriceUsd: { } median })
+        {
+            return null;
+        }
+
+        var n = stats.ProviderCount;
+        var p = stats.PricedCount;
+        var published = p == n
+            ? $"all {Providers(n)} publish a price"
+            : p == 1
+                ? $"1 of {Providers(n)} publishes a price"
+                : $"{p.ToString(Invariant)} of {Providers(n)} publish a price";
+        return $"{text.TitleTopic}: {Display.Usd(min)}-{Display.Usd(max)} {text.Unit}, median {Display.Usd(median)} ({published}). "
+            + "No paid placements." + Checked(stats);
     }
 
     private static string CostAnswer(ServiceText text, ServiceStats stats)

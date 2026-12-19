@@ -8,7 +8,8 @@ namespace EorProvider.Api.Features.Providers.GetProvider;
 
 /// <summary>
 /// The data sheet at <c>/providers/{slug}</c>, built from <see cref="GetProviderQuery"/> (same as GET /api/providers/{slug}).
-/// Unknown slugs answer 404 (rendered by the not-found page). Pages without a price and a country count are <c>noindex</c>.
+/// Unknown slugs answer 404 (rendered by the not-found page), except <see cref="RetiredProviderSlugs"/>, which redirect
+/// permanently (301) to their target. Pages without a price and a country count are <c>noindex</c>.
 /// </summary>
 public sealed class ProviderPageModel(AppDbContext db, SiteSettings site, TimeProvider clock) : PageModel
 {
@@ -34,7 +35,7 @@ public sealed class ProviderPageModel(AppDbContext db, SiteSettings site, TimePr
         var provider = await GetProviderQuery.HandleAsync(db, slug, cancellationToken);
         if (provider is null)
         {
-            return NotFound();
+            return RetiredProviderSlugs.Target(slug) is { } target ? LocalRedirectPermanent(target) : NotFound();
         }
 
         Provider = provider;

@@ -126,7 +126,31 @@ public sealed partial class ServicePageTests : IAsyncLifetime
         Html.Canonical(html).ShouldBe($"{Base}/services/{slug}");
         var title = Title().Match(html).Groups[1].Value;
         title.Length.ShouldBeInRange(1, 65);
-        title.ShouldContain(" compared on price (");
+        title.ShouldMatch(@"^.+ \(\d{4}\): \d+ (providers )?compared");
+    }
+
+    [Fact]
+    public async Task Get_EmployerOfRecord_TitleLeadsWithPriceAndLowestPrice()
+    {
+        var title = Title().Match(await GetOkAsync("/services/employer-of-record")).Groups[1].Value;
+
+        title.ShouldStartWith("Employer of Record pricing (", Case.Sensitive);
+        title.ShouldEndWith("): 4 compared, from $300/employee", Case.Sensitive);
+    }
+
+    [Fact]
+    public async Task Get_EmployerOfRecord_MetaDescriptionIsPriceFirst() =>
+        WebUtility.HtmlDecode(await GetOkAsync("/services/employer-of-record")).ShouldContain(
+            "<meta name=\"description\" content=\"Employer of Record pricing: $300-$599 per employee per month, median $450 "
+            + "(3 of 4 providers publish a price). No paid placements. Data checked 20 Nov 2026.\"", Case.Sensitive);
+
+    [Fact]
+    public async Task Get_GlobalPayrollWithoutPrices_TitleSaysProvidersCompared()
+    {
+        var title = Title().Match(await GetOkAsync("/services/global-payroll")).Groups[1].Value;
+
+        title.ShouldStartWith("Global payroll pricing (", Case.Sensitive);
+        title.ShouldEndWith("): 3 providers compared", Case.Sensitive); // 66 characters with the site name
     }
 
     [Theory]

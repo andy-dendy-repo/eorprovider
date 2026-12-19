@@ -72,7 +72,7 @@ public sealed partial class ProvidersPageTests : IAsyncLifetime
 
     [Theory]
     [InlineData("/?q=alpha")]
-    [InlineData("/?sort=-price")]
+    [InlineData("/?hasPrice=true")]
     [InlineData("/?page=1")]
     public async Task Get_AnyQueryString_IsNoIndexWithRootCanonical(string url)
     {

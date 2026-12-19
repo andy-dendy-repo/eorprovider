@@ -48,7 +48,7 @@ public sealed class ServicePageModel(AppDbContext db, SiteSettings site, TimePro
         Faq = ServiceCopy.Faq(text, stats, Details.Providers);
 
         ViewData[PageMeta.ViewDataKey] = new PageMeta(
-            ServiceCopy.Title(text, stats.ProviderCount, clock.GetUtcNow().Year), ServiceCopy.Description(text, stats), CanonicalPath)
+            ServiceCopy.Title(text, stats, clock.GetUtcNow().Year), ServiceCopy.Description(text, stats), CanonicalPath)
         {
             Robots = Details.IsIndexable ? PageMeta.IndexRobots : PageMeta.NoIndexRobots,
             DataUpdated = stats.DataDate,

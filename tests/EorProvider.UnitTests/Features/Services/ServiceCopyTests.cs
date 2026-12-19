@@ -157,31 +157,176 @@ public sealed class ServiceCopyTests
     {
         var description = ServiceCopy.Description(Cor, SomePriced);
 
-        description.ShouldContain("4 providers");
+        description.ShouldContain("3 of 4 providers");
         description.ShouldContain("$100-$400");
-        description.ShouldContain("(median $231)");
+        description.ShouldContain("median $231");
         description.ShouldEndWith("Data checked 20 Nov 2026.");
+    }
+
+    // ---- Title and description with the production-like stats (year 2026, data date 15 Dec 2026) ----
+
+    private static readonly DateOnly Dec15 = new(2026, 12, 15);
+    private static readonly ServiceStats EorStats = new(26, 23, 99, 499, 699, Dec15);
+    private static readonly ServiceStats PayrollStats = new(20, 7, 4, 19, 29, Dec15);
+    private static readonly ServiceStats PeoStats = new(4, 4, 79, 99, 125, Dec15);
+    private static readonly ServiceStats CorStats = new(21, 15, 100, 199, 400, Dec15);
+
+    public static TheoryData<string, string> ExpectedTitles() => new()
+    {
+        { "employer-of-record", "Employer of Record pricing (2026): 26 compared, from $99/employee" },
+        { "global-payroll", "Global payroll pricing (2026): 20 compared, from $4/employee" },
+        { "peo", "PEO providers (2026): 4 compared, from $79/employee" },
+        { "contractor-of-record", "Contractor of record pricing (2026): 21 compared, from $100" },
+    };
+
+    public static TheoryData<string> CurrentSlugs() => new("employer-of-record", "global-payroll", "peo", "contractor-of-record");
+
+    private static ServiceStats CurrentStats(string slug) => slug switch
+    {
+        "employer-of-record" => EorStats,
+        "global-payroll" => PayrollStats,
+        "peo" => PeoStats,
+        "contractor-of-record" => CorStats,
+        _ => throw new ArgumentOutOfRangeException(nameof(slug), slug, null),
+    };
+
+    [Theory]
+    [MemberData(nameof(ExpectedTitles))]
+    public void Title_CurrentStats_IsPinned(string slug, string expected) =>
+        ServiceCopy.Title(ServiceCopy.For(slug)!, CurrentStats(slug), 2026).ShouldBe(expected);
+
+    [Fact]
+    public void Title_FitsWithSiteName_KeepsUnitAndSiteName() =>
+        ServiceCopy.Title(Eor with { TitleTopic = "EOR pricing" }, EorStats, 2026)
+            .ShouldBe("EOR pricing (2026): 26 compared, from $99/employee | EOR Provider");
+
+    [Fact]
+    public void Title_TooLongWithSiteName_DropsSiteNameKeepsUnit() =>
+        ServiceCopy.Title(Eor, EorStats, 2026).ShouldBe("Employer of Record pricing (2026): 26 compared, from $99/employee");
+
+    [Fact]
+    public void Title_TooLongWithUnit_DropsUnit() =>
+        ServiceCopy.Title(Cor, CorStats, 2026).ShouldBe("Contractor of record pricing (2026): 21 compared, from $100");
+
+    [Fact]
+    public void Title_NothingFits_ReturnsShortestPricedForm()
+    {
+        var text = Eor with { TitleTopic = new string('x', 60) };
+
+        ServiceCopy.Title(text, EorStats, 2026).ShouldBe($"{text.TitleTopic} (2026): 26 compared, from $99");
+    }
+
+    [Fact]
+    public void Title_NoPriceNothingFits_ReturnsShortestPlainForm()
+    {
+        var text = Eor with { TitleTopic = new string('x', 60) };
+
+        ServiceCopy.Title(text, Unpriced, 2026).ShouldBe($"{text.TitleTopic} (2026): 3 providers compared");
+    }
+
+    [Fact]
+    public void Title_NoPriceShortEnough_KeepsSiteName() =>
+        ServiceCopy.Title(ServiceCopy.For("peo")!, new ServiceStats(4, 0, null, null, null, Dec15), 2026)
+            .ShouldBe("PEO providers (2026): 4 providers compared | EOR Provider");
+
+    [Fact]
+    public void Title_NoPriceTooLongWithSiteName_DropsSiteName() =>
+        ServiceCopy.Title(Eor, new ServiceStats(26, 0, null, null, null, Dec15), 2026)
+            .ShouldBe("Employer of Record pricing (2026): 26 providers compared");
+
+    [Fact]
+    public void Title_NoPriceOneProvider_UsesSingular() =>
+        ServiceCopy.Title(ServiceCopy.For("peo")!, OneUnpriced, 2026).ShouldBe("PEO providers (2026): 1 provider compared | EOR Provider");
+
+    [Fact]
+    public void Title_NoProviders_SaysZeroProvidersCompared() =>
+        ServiceCopy.Title(ServiceCopy.For("peo")!, None, 2026).ShouldBe("PEO providers (2026): 0 providers compared | EOR Provider");
+
+    [Fact]
+    public void Title_LargePrice_UsesThousandsSeparator() =>
+        ServiceCopy.Title(Cor, new ServiceStats(21, 2, 1500, 1500, 2000, Dec15), 2026).ShouldContain("from $1,500");
+
+    [Theory]
+    [MemberData(nameof(PageSlugs))]
+    public void Title_999ProvidersAnd99999Dollars_FitsMaxLength(string slug)
+    {
+        var title = ServiceCopy.Title(ServiceCopy.For(slug)!, new ServiceStats(999, 999, 99999, 99999, 99999, Dec15), 2026);
+
+        title.Length.ShouldBeLessThanOrEqualTo(ServiceCopy.MaxTitleLength, title);
+        title.ShouldContain("(2026): 999 compared, from $99,999", Case.Sensitive);
     }
 
     [Theory]
     [MemberData(nameof(PageSlugs))]
-    public void Title_ThreeDigitProviderCount_FitsMaxLength(string slug)
+    public void Title_999ProvidersNoPrice_FitsMaxLength(string slug)
     {
-        var text = ServiceCopy.For(slug)!;
+        var title = ServiceCopy.Title(ServiceCopy.For(slug)!, new ServiceStats(999, 0, null, null, null, Dec15), 2026);
 
-        var title = ServiceCopy.Title(text, 999, 2026);
+        title.Length.ShouldBeLessThanOrEqualTo(ServiceCopy.MaxTitleLength, title);
+        title.ShouldContain("(2026): 999 providers compared", Case.Sensitive);
+    }
 
-        title.Length.ShouldBeLessThanOrEqualTo(ServiceCopy.MaxTitleLength);
-        title.ShouldStartWith($"{text.TitleName}: 999 compared on price (2026)");
+    [Theory]
+    [MemberData(nameof(SlugsAndShapes))]
+    public void Title_AnyShape_FitsMaxLength(string slug, int providers, int priced, int min, int max)
+    {
+        var title = ServiceCopy.Title(ServiceCopy.For(slug)!, Stats(providers, priced, min, max), 2026);
+
+        title.Length.ShouldBeLessThanOrEqualTo(ServiceCopy.MaxTitleLength, title);
     }
 
     [Fact]
-    public void Title_ShortEnough_KeepsSiteName() =>
-        ServiceCopy.Title(ServiceCopy.For("peo")!, 12, 2026).ShouldBe("PEO providers: 12 compared on price (2026) | EOR Provider");
+    public void Description_EorCurrentStats_IsPriceFirst() =>
+        ServiceCopy.Description(Eor, EorStats).ShouldBe(
+            "Employer of Record pricing: $99-$699 per employee per month, median $499 (23 of 26 providers publish a price). "
+            + "No paid placements. Data checked 15 Dec 2026.");
 
     [Fact]
-    public void Title_TooLongWithSiteName_DropsIt() =>
-        ServiceCopy.Title(Cor, 19, 2026).ShouldBe("Contractor of record providers: 19 compared on price (2026)");
+    public void Description_GlobalPayrollCurrentStats_IsPriceFirst() =>
+        ServiceCopy.Description(ServiceCopy.For("global-payroll")!, PayrollStats).ShouldBe(
+            "Global payroll pricing: $4-$29 per employee per month, median $19 (7 of 20 providers publish a price). "
+            + "No paid placements. Data checked 15 Dec 2026.");
+
+    [Fact]
+    public void Description_AllPriced_SaysAllProvidersPublish() =>
+        ServiceCopy.Description(ServiceCopy.For("peo")!, PeoStats).ShouldBe(
+            "PEO providers: $79-$125 per employee per month, median $99 (all 4 providers publish a price). "
+            + "No paid placements. Data checked 15 Dec 2026.");
+
+    [Fact]
+    public void Description_PriceFirstOver160_FallsBackToShortForm() =>
+        ServiceCopy.Description(Cor, CorStats).ShouldBe(
+            "Contractor of record providers compared: 21 providers, prices $100-$400 per contractor per month (median $199). "
+            + "Data checked 15 Dec 2026.");
+
+    [Fact]
+    public void Description_OnePublishedPrice_FallsBackToOldCandidates() =>
+        ServiceCopy.Description(Eor, OnePriced).ShouldBe(
+            "Employer of Record providers compared: 2 providers, 1 published price of $599 per employee per month. Data checked 20 Nov 2026.");
+
+    [Fact]
+    public void Description_NoPublishedPrice_FallsBackToLead()
+    {
+        var description = ServiceCopy.Description(Eor, new ServiceStats(26, 0, null, null, null, Dec15));
+
+        description.ShouldStartWith("26 providers list employer of record (EOR); their prices are not published.", Case.Sensitive);
+        description.ShouldNotContain("No paid placements", Case.Sensitive);
+    }
+
+    [Fact]
+    public void Description_NoDataDate_PriceFirstEndsAfterNoPaidPlacements() =>
+        ServiceCopy.Description(Eor, EorStats with { DataDate = null }).ShouldBe(
+            "Employer of Record pricing: $99-$699 per employee per month, median $499 (23 of 26 providers publish a price). "
+            + "No paid placements.");
+
+    [Theory]
+    [MemberData(nameof(CurrentSlugs))]
+    public void Description_CurrentStats_Between120And160Characters(string slug)
+    {
+        var description = ServiceCopy.Description(ServiceCopy.For(slug)!, CurrentStats(slug));
+
+        description.Length.ShouldBeInRange(ServiceCopy.MinDescriptionLength, ServiceCopy.MaxDescriptionLength, description);
+    }
 
     // ---- FAQ ----
 

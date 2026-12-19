@@ -4,7 +4,7 @@ using EorProvider.Api.Domain;
 namespace EorProvider.IntegrationTests.Features.Providers;
 
 /// <summary>
-/// The listing at <c>/</c> keeps the editors' order and has no user sorting. Seed: <see cref="SiteSeed"/> with editor order
+/// The listing at <c>/</c> keeps the editors' order and has no user sorting (old <c>sort</c> links 301: <see cref="ProvidersPageSortRedirectTests"/>). Seed: <see cref="SiteSeed"/> with editor order
 /// Thin 4826, Beta 7351, Alpha and Legacy unset, plus Aaa (no slug, unset), so the public order is Thin, Beta, then the unset
 /// ones by name (Aaa, Alpha, Legacy): different from name, price and insertion order. The odd numbers make a leak easy to spot.
 /// </summary>
@@ -45,32 +45,6 @@ public sealed class ProvidersPageOrderTests : IAsyncLifetime
     [Fact]
     public async Task Get_Filter_KeepsEditorOrder() =>
         Html.CellTexts(await GetHtmlAsync("/?hasPrice=true"), "Provider").ShouldBe(["B Beta EOR", "A Aaa EOR", "A Alpha EOR", "L Legacy EOR"]);
-
-    [Theory]
-    [InlineData("/?sort=name")]
-    [InlineData("/?sort=-price")]
-    [InlineData("/?sort=completeness")]
-    [InlineData("/?sort=bogus")]
-    [InlineData("/?sort=")]
-    public async Task Get_SortQuery_IsIgnored(string url) =>
-        Html.CellTexts(await GetHtmlAsync(url), "Provider").ShouldBe(EditorOrder);
-
-    [Fact]
-    public async Task Get_SortQuery_KeepsRootCanonical() =>
-        Html.Canonical(await GetHtmlAsync("/?sort=-price")).ShouldBe("https://eorprovider.com/");
-
-    [Fact]
-    public async Task Get_SortQuery_IsNotKeptInFilterForm() =>
-        Html.Slice(await GetHtmlAsync("/?sort=-price"), "<form id=\"filters\"", "</form>").ShouldNotContain("name=\"sort\"", Case.Sensitive);
-
-    [Fact]
-    public async Task Get_SortQuery_IsDroppedFromPageLinks()
-    {
-        var pagination = Html.Slice(await GetHtmlAsync("/?sort=name&pageSize=2"), "<ul class=\"pagination\"", "</ul>");
-
-        pagination.ShouldContain("page=2", Case.Sensitive);
-        pagination.ShouldNotContain("sort", Case.Insensitive);
-    }
 
     [Fact]
     public async Task Get_Seeded_HeadersHaveNoSortLinksOrAriaSort()
