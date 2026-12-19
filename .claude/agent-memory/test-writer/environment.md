@@ -9,3 +9,5 @@ metadata:
 
 **Why:** first `dotnet build` failed with "command not found" on 2026-12-09.
 **How to apply:** every build/test/format command.
+
+The full `dotnet test --solution EorProvider.slnx` run takes about 6 minutes (2,500 tests, 2026-12-19): pass `timeout: 600000` to Bash, and iterate with `--project` / `--filter-method` first.

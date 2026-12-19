@@ -1,9 +1,12 @@
 using System.Globalization;
+using EorProvider.Api.Domain;
 using EorProvider.Api.Infrastructure.Database;
 using EorProvider.Api.Infrastructure.Web;
 using Microsoft.AspNetCore.Html;
+using Microsoft.AspNetCore.Http.Extensions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 
 namespace EorProvider.Api.Features.Providers.ListProviders;
@@ -11,7 +14,9 @@ namespace EorProvider.Api.Features.Providers.ListProviders;
 /// <summary>
 /// The listing at <c>/</c>: same filters, fixed order and paging as GET /api/providers (<see cref="ListProvidersQuery.Parse"/>
 /// and <see cref="ListProvidersHandler"/>). Invalid input answers 400 with the form and its errors but no table. There is no
-/// user-selectable sort: a <c>sort</c> value from old links is not read, so it is ignored (and dropped from page links).
+/// user-selectable sort: a request with a <c>sort</c> key from old links (any value, even empty) redirects permanently (301),
+/// to the service page when the only other key is a single <c>service</c> that has one (<c>eor</c> alias included), otherwise
+/// to the same URL without <c>sort</c> (see <see cref="OldSortRedirect"/>).
 /// </summary>
 public sealed class ProvidersPageModel(AppDbContext db, SiteSettings site) : PageModel
 {
@@ -71,8 +76,16 @@ public sealed class ProvidersPageModel(AppDbContext db, SiteSettings site) : Pag
 
     public int TotalPages => Result is null || Result.Total == 0 ? 0 : (int)Math.Ceiling(Result.Total / (double)Result.PageSize);
 
+    /// <summary>Query key of the removed user sort.</summary>
+    private const string SortKey = "sort";
+
     public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
     {
+        if (OldSortRedirect() is { } target)
+        {
+            return LocalRedirectPermanent(target);
+        }
+
         Input = new ListProvidersRequest(
             Query("q"), Query("country"), Query("ownedEntity"), Query("service"), Query("entityModel"), Query("minPrice"),
             Query("maxPrice"), Query("hasPrice"), Query("minCountries"), Query("page"), Query("pageSize"));
@@ -207,6 +220,40 @@ public sealed class ProvidersPageModel(AppDbContext db, SiteSettings site) : Pag
         }
 
         return html.Append(".");
+    }
+
+    /// <summary>
+    /// Local redirect target for an old URL with a <c>sort</c> key; null without one. <c>/?service=eor&amp;sort=price</c> →
+    /// <c>/services/employer-of-record</c>; anything else keeps the other keys in their order (repeated keys too) without
+    /// <c>sort</c>: <c>/?country=DE&amp;sort=price</c> → <c>/?country=DE</c>, <c>/?sort=price</c> → <c>/</c>.
+    /// </summary>
+    private string? OldSortRedirect()
+    {
+        if (!Request.Query.ContainsKey(SortKey))
+        {
+            return null;
+        }
+
+        if (Request.Query.Count == 2
+            && Request.Query.TryGetValue("service", out var service)
+            && service.Count == 1
+            && ListProvidersQuery.ParseServices(service[0], new()) is [var slug]
+            && ServicePages.Find(slug) is { } page)
+        {
+            return page.Path;
+        }
+
+        var query = new QueryBuilder();
+        foreach (var pair in new QueryStringEnumerable(Request.QueryString.Value))
+        {
+            var name = pair.DecodeName().ToString();
+            if (!string.Equals(name, SortKey, StringComparison.OrdinalIgnoreCase))
+            {
+                query.Add(name, pair.DecodeValue().ToString());
+            }
+        }
+
+        return "/" + query.ToQueryString().ToUriComponent();
     }
 
     private string? Query(string key) => Request.Query.TryGetValue(key, out var values) ? values.ToString() : null;
